@@ -77,6 +77,20 @@ jobs:
           pip install -q numpy scipy || true
           timeout 900 python godot/tools/make_music.py || true
           ls -la godot/assets/music || true
+      - name: Varlık tarihlerini içerikten sabitle (değişmeyen varlık yeniden içe aktarılmasın)
+        run: |
+          python3 - <<'PY'
+          import hashlib, os
+          for root, dirs, files in os.walk('godot'):
+              dirs[:] = [d for d in dirs if not d.startswith('.') and d != 'build']
+              for f in files:
+                  if f.endswith('.import') or f.startswith('.'):
+                      continue
+                  p = os.path.join(root, f)
+                  h = int(hashlib.md5(open(p, 'rb').read()).hexdigest()[:7], 16)
+                  t = 1500000000 + h
+                  os.utime(p, (t, t))
+          PY
       - name: Varlıkları içe aktar
         working-directory: godot
         run: |
