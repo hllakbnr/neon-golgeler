@@ -18,3 +18,5 @@ data/map.png
 data/map.png.import
 __pycache__/
 data/terrain_lods.res
+data/world_g.bin
+assets/terrain/

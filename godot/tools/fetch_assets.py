@@ -294,6 +294,54 @@ def _make_skins():
     print('Özel kostümler: kaan.png, ela.png')
 
 
+# arazi zemin türleri (make_world.py GROUND_TYPES ile aynı sıra) → Poly Haven CC0 doku kimliği
+TERRAIN = [('cimen', 'leafy_grass'), ('orman', 'forest_ground_04'), ('toprak', 'dirt_floor'), ('col', 'sand_01'),
+           ('kumsal', 'coast_sand_01'), ('kar', 'snow_02'), ('kizil', 'terrain_red_01'), ('catlak', 'mud_cracked_dry_03'),
+           ('cakil', 'ganges_river_pebbles'), ('volkan', 'burned_ground_01'), ('altin', 'worn_rock_natural_01'),
+           ('kaya', 'rock_face_03')]
+IMPORT = '''[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+
+[deps]
+
+source_file="res://assets/terrain/%s/%s.jpg"
+
+[params]
+
+compress/mode=2
+compress/normal_map=%d
+mipmaps/generate=true
+detect_3d/compress_to=0
+'''
+
+
+def terrain():
+    manifest.setdefault('terrain', {})
+    for key, aid in TERRAIN:
+        try:
+            files = get('https://api.polyhaven.com/files/' + aid, False)
+        except Exception as e:
+            print('  ✗', aid, e)
+            continue
+        out = {}
+        for slot, names in (('diff', ['Diffuse', 'diff']), ('nor', ['nor_gl']), ('rough', ['Rough', 'rough'])):
+            for n in names:
+                f = files.get(n, {}).get('1k', {}).get('jpg')
+                path = os.path.join(ROOT, 'terrain', key, slot + '.jpg')
+                if f and (os.path.exists(path) or try_dl(f['url'], path)):
+                    imp = path + '.import'
+                    if not os.path.exists(imp):
+                        # VRAM sıkıştırmalı + mipmap'li: doku dizisine (Texture2DArray) aynı biçimde girsin
+                        save(imp, (IMPORT % (key, slot, 1 if slot == 'nor' else 0)).encode())
+                    out[slot] = 'res://assets/terrain/%s/%s.jpg' % (key, slot)
+                    break
+        if len(out) == 3:
+            manifest['terrain'][key] = out
+            print('Zemin', key, '→', aid)
+
+
 def fonts():
     for key, url in {
         'display': 'https://github.com/google/fonts/raw/main/ofl/bebasneue/BebasNeue-Regular.ttf',
@@ -305,7 +353,13 @@ def fonts():
 
 if __name__ == '__main__':
     only = sys.argv[1:]
-    for name, fn in [('polyhaven', polyhaven), ('kenney', kenney), ('anim', animations), ('chars', characters), ('fonts', fonts)]:
+    mp = os.path.join(ROOT, 'manifest.json')
+    if only and os.path.exists(mp):
+        # yalnız bazı kaynaklar indiriliyorsa öncekiler manifestte kalsın
+        old = json.load(open(mp, encoding='utf-8'))
+        for k, v in old.items():
+            manifest.setdefault(k, v)
+    for name, fn in [('polyhaven', polyhaven), ('terrain', terrain), ('kenney', kenney), ('anim', animations), ('chars', characters), ('fonts', fonts)]:
         # chars: yalnızca CI testinde iskeletli özel model denemesi için
         if not only or name in only:
             fn()

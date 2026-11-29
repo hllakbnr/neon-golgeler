@@ -223,6 +223,99 @@ _ts = 7.0 + 3.0 * fbm(23, 6, 2)
 _fr = (h / _ts) % 1.0
 h = h * (1 - 0.45 * _tmask) + (np.floor(h / _ts) * _ts + _ts * smoothstep(0.3, 0.7, _fr)) * 0.45 * _tmask
 del _rd, _fine, _gz, _gx, _fr
+
+
+try:
+    from numba import njit
+except ImportError:          # numba yoksa erozyon atlanır (dünya yine üretilir, dağlar daha düz görünür)
+    njit = None
+
+if njit:
+    @njit(cache=True)
+    def _droplets(hh, mask, n, seed, inertia=0.05, cap_k=6.0, min_cap=0.02, erode_k=0.3, dep_k=0.3,
+                  evap=0.015, grav=9.0, life=80, rad=2):
+        # damla erozyonu (Sebastian Lague yöntemi): her damla yokuş aşağı akar, hızına ve suyuna göre
+        # toprak taşır; yavaşlayınca bırakır → dere yatakları, keskin sırtlar, yamaç eteğinde birikinti
+        np.random.seed(seed)
+        H_, W_ = hh.shape
+        done = 0
+        tries = 0
+        while done < n and tries < n * 20:
+            tries += 1
+            x = np.random.random() * (W_ - 3) + 1
+            z = np.random.random() * (H_ - 3) + 1
+            if mask[int(z), int(x)] < np.random.random():
+                continue
+            done += 1
+            dx = 0.0
+            dz = 0.0
+            speed = 1.0
+            water = 1.0
+            sed = 0.0
+            for _ in range(life):
+                ix = int(x)
+                iz = int(z)
+                fx = x - ix
+                fz = z - iz
+                h00 = hh[iz, ix]; h10 = hh[iz, ix + 1]; h01 = hh[iz + 1, ix]; h11 = hh[iz + 1, ix + 1]
+                gx = (h10 - h00) * (1 - fz) + (h11 - h01) * fz
+                gz = (h01 - h00) * (1 - fx) + (h11 - h10) * fx
+                hcur = h00 * (1 - fx) * (1 - fz) + h10 * fx * (1 - fz) + h01 * (1 - fx) * fz + h11 * fx * fz
+                dx = dx * inertia - gx * (1 - inertia)
+                dz = dz * inertia - gz * (1 - inertia)
+                ln = np.sqrt(dx * dx + dz * dz)
+                if ln < 1e-9:
+                    break
+                dx /= ln
+                dz /= ln
+                nx = x + dx
+                nz = z + dz
+                if nx < 1 or nz < 1 or nx >= W_ - 2 or nz >= H_ - 2:
+                    break
+                jx = int(nx); jz = int(nz); ux = nx - jx; uz = nz - jz
+                hnew = (hh[jz, jx] * (1 - ux) * (1 - uz) + hh[jz, jx + 1] * ux * (1 - uz) +
+                        hh[jz + 1, jx] * (1 - ux) * uz + hh[jz + 1, jx + 1] * ux * uz)
+                dh = hnew - hcur
+                cap = max(-dh, min_cap) * speed * water * cap_k
+                if sed > cap or dh > 0:
+                    amt = min(dh, sed) if dh > 0 else (sed - cap) * dep_k
+                    sed -= amt
+                    hh[iz, ix] += amt * (1 - fx) * (1 - fz)
+                    hh[iz, ix + 1] += amt * fx * (1 - fz)
+                    hh[iz + 1, ix] += amt * (1 - fx) * fz
+                    hh[iz + 1, ix + 1] += amt * fx * fz
+                else:
+                    amt = min((cap - sed) * erode_k, -dh)
+                    # yarıçaplı fırça: tek noktada çukur açmasın
+                    tot = 0.0
+                    for oz in range(-rad, rad + 1):
+                        for ox in range(-rad, rad + 1):
+                            d = np.sqrt(ox * ox + oz * oz)
+                            if d <= rad:
+                                tot += rad - d
+                    for oz in range(-rad, rad + 1):
+                        for ox in range(-rad, rad + 1):
+                            d = np.sqrt(ox * ox + oz * oz)
+                            px_ = ix + ox
+                            pz_ = iz + oz
+                            if d <= rad and 0 <= px_ < W_ and 0 <= pz_ < H_:
+                                hh[pz_, px_] -= amt * (rad - d) / tot
+                    sed += amt
+                speed = np.sqrt(max(speed * speed + dh * -1.0 * grav * 0.1, 0.0))
+                water *= (1 - evap)
+                x = nx
+                z = nz
+        return done
+
+
+if njit:
+    print('erozyon…')
+    _m = smoothstep(10, 120, mtn).astype(np.float32)
+    _hh = h.astype(np.float32).copy()
+    _n = _droplets(_hh, _m, 900000, 7)
+    h = h + ndimage.gaussian_filter(_hh - h, 0.8) * _m
+    print('  damla', _n)
+    del _hh, _m
 REG['golden'] = np.clip(golden / 150, 0, 1)
 REG['alps'] = np.clip(alps / 200, 0, 1)
 
@@ -631,6 +724,36 @@ rs = smoothstep(0.85, 0.55, best_w) * (best_w > 0.3)
 C = mix(C, dirt, rs * 0.6)
 A = np.clip(rk + (REG['canyon'] * 0.3), 0, 1)
 
+# zemin türü ağırlıkları (gerçek dokular için; 8 m): renklerle aynı sırada karıştırılır
+GROUND_TYPES = ['cimen', 'orman', 'toprak', 'col', 'kumsal', 'kar', 'kizil', 'catlak', 'cakil', 'volkan', 'altin', 'kaya']
+GW8, GH8 = (W + 1) // 2, (H + 1) // 2
+Wt = np.zeros((GH8, GW8, len(GROUND_TYPES)), np.float32)
+Wt[..., 0] = 1.0
+
+
+def mixw(idx, w):
+    w = np.clip(w[::2, ::2], 0, 1).astype(np.float32)[..., None]
+    one = np.zeros(len(GROUND_TYPES), np.float32)
+    one[idx] = 1.0
+    Wt[:] = Wt * (1 - w) + one * w
+
+
+gi = GROUND_TYPES.index
+mixw(gi('catlak'), REG['bad'])
+mixw(gi('orman'), REG['forest'] * 0.8 + REG['tail'] * 0.3 + REG['east'] * 0.85)
+mixw(gi('col'), REG['desert'])
+mixw(gi('kizil'), cr)
+mixw(gi('toprak'), REG['haunt'] * 0.8 + vil_w * 0.3)
+mixw(gi('volkan'), REG['dark'])
+mixw(gi('kaya'), rk * (1 - np.clip(REG['golden'] * 1.2, 0, 1)) * (1 - cr) * (1 - REG['dark']))
+mixw(gi('altin'), rk * np.clip(REG['golden'] * 1.2, 0, 1))
+mixw(gi('kar'), sn)
+mixw(gi('kumsal'), bch * 1.0)
+mixw(gi('toprak'), rs * 0.7)
+Wt /= np.maximum(Wt.sum(-1, keepdims=True), 1e-6)
+Wq = np.round(Wt * 255).astype(np.uint8)
+del Wt
+
 # ------------------------------------------------------------------ şehir: bloklar, parseller, binalar
 print('şehir…')
 srng = np.random.default_rng(77)
@@ -913,8 +1036,11 @@ h32.tofile(os.path.join(OUT, 'world_h.bin'))
 col = np.concatenate([np.clip(C, 0, 1) * 255, A[..., None] * 255], -1).astype(np.uint8)
 col.tofile(os.path.join(OUT, 'world_c.bin'))
 reg.astype(np.uint8).tofile(os.path.join(OUT, 'world_r.bin'))
+# zemin türleri: 3 düzlem × (gh, gw, 4) bayt (Godot üç RGBA8 doku olarak yükler)
+np.ascontiguousarray(np.stack([Wq[..., 0:4], Wq[..., 4:8], Wq[..., 8:12]])).tofile(os.path.join(OUT, 'world_g.bin'))
 data = {
     'x0': X0, 'z0': Z0, 'step': STEP, 'w': W, 'h': H, 'sea': SEA,
+    'gw': GW8, 'gh': GH8, 'ground_types': GROUND_TYPES,
     'city': {'cell': CELL, 'road_w': ROAD_W, 'walk': WALK, 'gx': GX, 'gz': GZ, 'blocks': blocks, 'buildings': buildings,
              'dnames': DNAMES},
     'roads': ROADS, 'rivers': RIVERS, 'waterfalls': WATERFALLS, 'stair': [],

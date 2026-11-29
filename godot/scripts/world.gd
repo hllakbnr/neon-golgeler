@@ -287,7 +287,7 @@ func apply_quality() -> void:
 	env.ssil_enabled = q >= 2
 	env.ssao_enabled = q >= 1
 	env.volumetric_fog_enabled = q >= 2
-	env.volumetric_fog_density = 0.004
+	env.volumetric_fog_density = 0.0005
 	env.volumetric_fog_length = 120.0
 	env.volumetric_fog_ambient_inject = 0.25
 	env.volumetric_fog_gi_inject = 0.6
@@ -380,16 +380,7 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- arazi
 func _terrain() -> void:
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/terrain.gdshader")
-	var gt := Game.tex("grass", "diff")
-	if gt:
-		mat.set_shader_parameter("grass_tex", gt)
-		mat.set_shader_parameter("has_grass", true)
-	var rt := Game.tex("concrete", "diff")
-	if rt:
-		mat.set_shader_parameter("rock_tex", rt)
-		mat.set_shader_parameter("has_rock", true)
+	var mat := Terrain.make_material(self)
 	terrain = Terrain.new(self, mat)
 	add_child(terrain)
 	terrain.build()

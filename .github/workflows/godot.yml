@@ -39,8 +39,9 @@ jobs:
           python3 godot/tools/fetch_assets.py
       - name: Dünya verisi (kıta, yollar, şehir, harita)
         run: |
-          pip install -q numpy scipy pillow
+          pip install -q numpy scipy pillow numba
           python3 godot/tools/make_world.py
+          python3 godot/tools/test_world_data.py
           ls -la godot/data
       - name: Sürüm numarası
         run: |

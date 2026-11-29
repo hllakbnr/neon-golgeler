@@ -1,14 +1,25 @@
 shader_type spatial;
-// Kıta arazisi: renk köşe renginden (biyom: çimen/kum/çöl/kaya/kar), dünya-konumlu ayrıntı.
-// a kanalı = kaya oranı; ayrıca dik yamaçlar piksel başına kayaya döner (katman çizgili).
-// Geniş ölçekli açık/koyu lekeler çayırlara canlılık verir; kar yalnızca düz yerlere tutunur.
-uniform sampler2D grass_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform bool has_grass = false;
-uniform sampler2D rock_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
-uniform bool has_rock = false;
+// Kıta arazisi v2: 12 gerçek zemin dokusu (Poly Haven CC0) zemin türü haritasıyla karışır.
+// Dizinin renkli tarzı korunur: doku ayrıntısı biyom rengine (köşe rengi) doğru boyanır.
+// Dik yamaçlarda üç yönlü (triplanar) kaya; döşeme tekrarı uzaklıkla ikinci ölçek karışımıyla gizlenir.
+// Dokular yoksa (has_tex=false) eski sade görünüme düşer.
+
+uniform sampler2D w0 : filter_linear, repeat_disable;
+uniform sampler2D w1 : filter_linear, repeat_disable;
+uniform sampler2D w2 : filter_linear, repeat_disable;
+uniform sampler2DArray alb : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray nrm : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2DArray rgh : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool has_tex = false;
+uniform vec3 mean_col[12];
+uniform float tile[12];
+uniform vec2 origin = vec2(-2800.0, -5200.0);
+uniform vec2 gsize = vec2(10008.0, 11208.0);
+uniform float tint_amt : hint_range(0.0, 1.0) = 0.6;
+
 varying vec3 wpos;
-varying vec4 vcol;
 varying vec3 wnrm;
+varying vec4 vcol;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -19,40 +30,100 @@ void vertex() {
 	vcol = COLOR;
 }
 
+bool is_rock(int l) { return l == 6 || l == 9 || l == 10 || l == 11; }
+
+// tek katman: renk, dünya normali, pürüz (yukarıdan izdüşüm; kaya katmanında üç yönlü)
+void layer(int l, float dist, out vec3 c, out vec3 n, out float r) {
+	float t = tile[l];
+	float far = smoothstep(25.0, 140.0, dist);
+	if (is_rock(l)) {
+		vec3 bw = pow(abs(wnrm), vec3(4.0));
+		bw /= (bw.x + bw.y + bw.z);
+		vec2 uvx = wpos.zy / t, uvy = wpos.xz / t, uvz = wpos.xy / t;
+		c = texture(alb, vec3(uvx, float(l))).rgb * bw.x + texture(alb, vec3(uvy, float(l))).rgb * bw.y + texture(alb, vec3(uvz, float(l))).rgb * bw.z;
+		vec2 nx = texture(nrm, vec3(uvx, float(l))).rg * 2.0 - 1.0;
+		vec2 ny = texture(nrm, vec3(uvy, float(l))).rg * 2.0 - 1.0;
+		vec2 nz = texture(nrm, vec3(uvz, float(l))).rg * 2.0 - 1.0;
+		// whiteout karışımı (Golus): her izdüşümün normali kendi eksenine döndürülür
+		vec3 tnx = vec3(nx + wnrm.zy, sqrt(max(1.0 - dot(nx, nx), 0.0)) * wnrm.x);
+		vec3 tny = vec3(ny + wnrm.xz, sqrt(max(1.0 - dot(ny, ny), 0.0)) * wnrm.y);
+		vec3 tnz = vec3(nz + wnrm.xy, sqrt(max(1.0 - dot(nz, nz), 0.0)) * wnrm.z);
+		n = normalize(tnx.zyx * bw.x + tny.xzy * bw.y + tnz.xyz * bw.z);
+		r = texture(rgh, vec3(uvx, float(l))).r * bw.x + texture(rgh, vec3(uvy, float(l))).r * bw.y + texture(rgh, vec3(uvz, float(l))).r * bw.z;
+		if (far > 0.0) {
+			vec3 c2 = texture(alb, vec3(uvy * 0.21 + vec2(0.37), float(l))).rgb;
+			c = mix(c, (c + c2) * 0.5, far * 0.6);
+		}
+	} else {
+		vec2 uv = wpos.xz / t;
+		c = texture(alb, vec3(uv, float(l))).rgb;
+		vec2 tn = texture(nrm, vec3(uv, float(l))).rg * 2.0 - 1.0;
+		vec3 t3 = vec3(tn + wnrm.xz, sqrt(max(1.0 - dot(tn, tn), 0.0)) * wnrm.y);
+		n = normalize(t3.xzy);
+		r = texture(rgh, vec3(uv, float(l))).r;
+		if (far > 0.0) {
+			// ikinci, döndürülmüş ve büyük ölçekli örnek: uzaktan bakınca döşeme deseni görünmesin
+			vec2 uv2 = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * uv * 0.23 + vec2(0.31, 0.77);
+			vec3 c2 = texture(alb, vec3(uv2, float(l))).rgb;
+			c = mix(c, (c + c2) * 0.5, far * 0.7);
+			n = normalize(mix(n, wnrm, far * 0.5));
+		}
+	}
+	// dizinin renkli tarzı: doku ayrıntısı korunur, renk biyom rengine çekilir
+	vec3 tinted = c * (pow(vcol.rgb, vec3(2.2)) / max(mean_col[l], vec3(0.01)));
+	c = mix(c, tinted, tint_amt);
+}
+
 void fragment() {
-	vec3 base = vcol.rgb;
-	float l = dot(base, vec3(0.299, 0.587, 0.114));
-	float sat = max(base.r, max(base.g, base.b)) - min(base.r, min(base.g, base.b));
-	base = mix(vec3(l), base, 1.22);                               // biraz daha canlı
-	float n1 = noise(wpos.xz * 0.010);
-	float n2 = noise(wpos.xz * 0.055);
-	float n3 = noise(wpos.xz * 0.45);
-	float n4 = noise(wpos.xz * 2.3);
-	float greenish = clamp((base.g - max(base.r, base.b)) * 6.0, 0.0, 1.0);
-	float sandy = clamp((base.r - base.b) * 2.5, 0.0, 1.0) * (1.0 - greenish);
-	// geniş ölçekli lekeler (çayırda açık-koyu yamalar)
-	vec3 col = base * (0.80 + 0.26 * n1 + 0.14 * n2);
-	// çimen ayrıntısı
-	vec3 gd = vec3(0.86 + 0.26 * n3) * (0.92 + 0.14 * n4);
-	if (has_grass) { gd = mix(gd, texture(grass_tex, wpos.xz * 0.12).rgb / vec3(0.32, 0.42, 0.2) * 0.55, 0.55); }
-	col = mix(col, col * gd, greenish);
-	// kum dalgacıkları
-	col *= mix(1.0, 0.92 + 0.1 * sin(wpos.x * 0.32 + wpos.z * 0.21 + n2 * 6.0), sandy * 0.7);
-	// kaya: köşe alfası ya da dik yamaç
+	float dist = length(wpos - (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz);
 	float slope = 1.0 - clamp(wnrm.y, 0.0, 1.0);
-	float rk = clamp(max(vcol.a, smoothstep(0.30, 0.52, slope + (n3 - 0.5) * 0.08)), 0.0, 1.0);
-	vec3 rockc = mix(vec3(0.46, 0.44, 0.42), base, clamp(vcol.a + sat * 1.5, 0.25, 0.9));
-	float strata = 0.95 + 0.05 * sin(wpos.y * 0.6 + n2 * 9.0) * n1 + 0.18 * (noise(vec2(wpos.x + wpos.z, wpos.y * 1.5) * 0.18) - 0.5) + 0.1 * (n3 - 0.5);
-	vec3 rockd = vec3(strata * (0.9 + 0.2 * n4));
-	if (has_rock) { rockd *= texture(rock_tex, vec2(wpos.x + wpos.z, wpos.y) * 0.05).rgb * 1.5; }
-	col = mix(col, rockc * rockd, rk * 0.88);
-	// kar: parlak ve renksiz zemin; dik yamaçta kaya görünür
-	float snow = smoothstep(0.80, 0.9, l) * (1.0 - smoothstep(0.08, 0.18, sat));
-	col = mix(col, vec3(0.93, 0.95, 0.99) * (0.95 + 0.05 * n3), snow * (1.0 - smoothstep(0.38, 0.62, slope)));
+	float n2 = noise(wpos.xz * 0.055);
+	vec3 col;
+	vec3 wn = wnrm;
+	float rough = 0.9;
+	if (has_tex) {
+		vec2 guv = (wpos.xz - origin) / gsize;
+		vec4 a = texture(w0, guv), b = texture(w1, guv), d = texture(w2, guv);
+		float w[12] = float[12](a.r, a.g, a.b, a.a, b.r, b.g, b.b, b.a, d.r, d.g, d.b, d.a);
+		// dik yamaçlar kayaya döner (kızıl/volkan/altın bölgelerde kendi kayaları)
+		float rk = smoothstep(0.30, 0.50, slope + (n2 - 0.5) * 0.1);
+		float o6 = w[6], o9 = w[9], o10 = w[10];
+		float own = clamp(o6 + o9 + o10, 0.0, 1.0);
+		for (int i = 0; i < 12; i++) { w[i] *= (1.0 - rk); }
+		w[11] += rk * (1.0 - own);
+		if (own > 0.001) { w[6] += rk * o6; w[9] += rk * o9; w[10] += rk * o10; }
+		// en güçlü üç katman
+		int i1 = 0, i2 = 1, i3 = 2;
+		float b1 = -1.0, b2 = -1.0, b3 = -1.0;
+		for (int i = 0; i < 12; i++) {
+			float v = w[i];
+			if (v > b1) { b3 = b2; i3 = i2; b2 = b1; i2 = i1; b1 = v; i1 = i; }
+			else if (v > b2) { b3 = b2; i3 = i2; b2 = v; i2 = i; }
+			else if (v > b3) { b3 = v; i3 = i; }
+		}
+		float s = max(b1 + b2 + b3, 1e-4);
+		vec3 c1, c2, c3, nn1, nn2, nn3;
+		float r1, r2, r3;
+		layer(i1, dist, c1, nn1, r1);
+		col = c1 * (b1 / s);
+		wn = nn1 * (b1 / s);
+		rough = r1 * (b1 / s);
+		if (b2 > 0.02) { layer(i2, dist, c2, nn2, r2); col += c2 * (b2 / s); wn += nn2 * (b2 / s); rough += r2 * (b2 / s); }
+		if (b3 > 0.02) { layer(i3, dist, c3, nn3, r3); col += c3 * (b3 / s); wn += nn3 * (b3 / s); rough += r3 * (b3 / s); }
+		wn = normalize(wn);
+		// büyük ölçekli açık/koyu lekeler: çayırlar düz tek renk görünmesin
+		col *= 0.86 + 0.24 * noise(wpos.xz * 0.008) + 0.08 * n2;
+	} else {
+		vec3 base = vcol.rgb;
+		col = base * (0.80 + 0.26 * noise(wpos.xz * 0.010) + 0.14 * n2);
+		float rk2 = smoothstep(0.30, 0.52, slope);
+		col = mix(col, vec3(0.46, 0.44, 0.42) * (0.9 + 0.2 * noise(wpos.xz * 2.3)), rk2 * 0.88);
+	}
 	// ıslak kıyı
 	float wet = 1.0 - smoothstep(-0.9, 0.4, wpos.y + (n2 - 0.5) * 0.4);
 	col = mix(col, col * 0.62, wet);
 	ALBEDO = col;
-	ROUGHNESS = mix(mix(0.92, 0.82, rk), 0.35, wet);
-	SPECULAR = mix(0.3, 0.5, snow);
+	NORMAL = normalize((VIEW_MATRIX * vec4(wn, 0.0)).xyz);
+	ROUGHNESS = mix(clamp(rough, 0.35, 1.0), 0.3, wet);
+	SPECULAR = 0.35;
 }

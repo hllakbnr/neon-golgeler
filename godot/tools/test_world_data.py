@@ -36,6 +36,39 @@ def test_city_stays_flat():
     assert g[j0:j1, i0:i1].std() < 0.05, g[j0:j1, i0:i1].std()
 
 
+GT = ['cimen', 'orman', 'toprak', 'col', 'kumsal', 'kar', 'kizil', 'catlak', 'cakil', 'volkan', 'altin', 'kaya']
+
+
+def _ground():
+    gw, gh = int(meta['gw']), int(meta['gh'])
+    g = np.fromfile(os.path.join(D, 'world_g.bin'), np.uint8).reshape(3, gh, gw, 4)
+    return np.concatenate([g[0], g[1], g[2]], -1), gw, gh   # (gh, gw, 12)
+
+
+def _at(g, gw, gh, x, z):
+    i = int((x - meta['x0']) / (STEP * 2))
+    j = int((z - meta['z0']) / (STEP * 2))
+    return g[j, i]
+
+
+def test_ground_types_file():
+    assert meta.get('ground_types') == GT, meta.get('ground_types')
+    g, gw, gh = _ground()
+    s = g.astype(int).sum(-1)
+    land = h.reshape(H, W)[::2, ::2][:gh, :gw] > 0.5
+    assert np.abs(s[land] - 255).max() <= 6, np.abs(s[land] - 255).max()
+
+
+def test_ground_types_follow_biomes():
+    g, gw, gh = _ground()
+    assert np.argmax(_at(g, gw, gh, 2900, -900)) == GT.index('col')       # Kum Denizi
+    assert np.argmax(_at(g, gw, gh, 2050, -2300)) == GT.index('kizil')    # Kızıl Kanyon
+    hh = h.reshape(H, W)
+    j, i = np.unravel_index(np.argmax(hh), hh.shape)
+    top = g[min(j // 2, gh - 1), min(i // 2, gw - 1)]
+    assert np.argmax(top) in (GT.index('kar'), GT.index('kaya')), top
+
+
 for name, fn in list(globals().items()):
     if name.startswith('test_'):
         fn()

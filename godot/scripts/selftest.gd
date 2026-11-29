@@ -553,3 +553,8 @@ func _t_terrain() -> void:
 		if absf(v.y - world.terrain_h(v.x, v.z)) > 0.01:
 			bad += 1
 	_ok("Arazi: görünen yüzey = çarpışma yüzeyi", bad == 0, "%d uyumsuz nokta" % bad)
+	var tm := t.mat as ShaderMaterial
+	var arr = tm.get_shader_parameter("alb") if tm else null
+	var w0 = tm.get_shader_parameter("w0") if tm else null
+	_ok("Arazi: 12 gerçek zemin dokusu + zemin türü haritası", tm != null and arr is Texture2DArray and (arr as Texture2DArray).get_layers() == 12 and w0 is Texture2D,
+		"katman %d" % ((arr as Texture2DArray).get_layers() if arr is Texture2DArray else 0))

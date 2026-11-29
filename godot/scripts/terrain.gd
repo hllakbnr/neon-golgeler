@@ -25,6 +25,64 @@ var _done := {}            # Vector2i -> Array (hazır dizi)
 var _mutex := Mutex.new()
 
 
+## zemin türü başına doku döşeme boyu (metre)
+const TILE := {"cimen": 3.0, "orman": 4.0, "toprak": 3.0, "col": 6.0, "kumsal": 4.0, "kar": 6.0, "kizil": 8.0,
+	"catlak": 5.0, "cakil": 2.5, "volkan": 5.0, "altin": 8.0, "kaya": 10.0}
+
+
+## Arazi malzemesi: zemin türü haritası (world_g.bin) + 12 gerçek doku dizisi. Doku yoksa sade görünüm.
+static func make_material(w: World) -> ShaderMaterial:
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/terrain.gdshader")
+	var types: Array = w.data.get("ground_types", [])
+	var man: Dictionary = Game.manifest.get("terrain", {})
+	if types.size() != 12 or not FileAccess.file_exists("res://data/world_g.bin"):
+		return mat
+	var gw := int(w.data.gw)
+	var gh := int(w.data.gh)
+	var raw := FileAccess.get_file_as_bytes("res://data/world_g.bin")
+	var plane := gw * gh * 4
+	for k in 3:
+		var im := Image.create_from_data(gw, gh, false, Image.FORMAT_RGBA8, raw.slice(k * plane, (k + 1) * plane))
+		mat.set_shader_parameter("w%d" % k, ImageTexture.create_from_image(im))
+	mat.set_shader_parameter("origin", Vector2(w.x0 - w.step, w.z0 - w.step))
+	mat.set_shader_parameter("gsize", Vector2(gw * w.step * 2.0, gh * w.step * 2.0))
+	var albs: Array[Image] = []
+	var nrms: Array[Image] = []
+	var rghs: Array[Image] = []
+	var means := PackedVector3Array()
+	var tiles := PackedFloat32Array()
+	for t in types:
+		var e: Dictionary = man.get(t, {})
+		if e.is_empty() or not ResourceLoader.exists(e.get("diff", "")):
+			return mat
+		var a: Image = (load(e.diff) as Texture2D).get_image()
+		albs.append(a)
+		nrms.append((load(e.nor) as Texture2D).get_image())
+		rghs.append((load(e.rough) as Texture2D).get_image())
+		var small := a.duplicate() as Image
+		if small.is_compressed():
+			small.decompress()
+		small.resize(4, 4, Image.INTERPOLATE_BILINEAR)
+		var acc := Color(0, 0, 0)
+		for y in 4:
+			for x in 4:
+				acc += small.get_pixel(x, y).srgb_to_linear()
+		acc /= 16.0
+		means.append(Vector3(acc.r, acc.g, acc.b))
+		tiles.append(TILE.get(t, 4.0))
+	for pair in [["alb", albs], ["nrm", nrms], ["rgh", rghs]]:
+		var ta := Texture2DArray.new()
+		if ta.create_from_images(pair[1]) != OK:
+			push_warning("Arazi doku dizisi kurulamadı: " + String(pair[0]))
+			return mat
+		mat.set_shader_parameter(pair[0], ta)
+	mat.set_shader_parameter("mean_col", means)
+	mat.set_shader_parameter("tile", tiles)
+	mat.set_shader_parameter("has_tex", true)
+	return mat
+
+
 func _init(world: World, material: Material) -> void:
 	w = world
 	mat = material
