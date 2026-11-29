@@ -422,6 +422,7 @@ const WORLD_SHOTS := [["d01_ada", Vector3(-1500, 1300, 4500), Vector3(1800, 0, 6
 	["d05_manastir", Vector3(3650, 500, 2700), Vector3(3550, 466, 2550), 9.5], ["d06_manastir_uzak", Vector3(2760, 70, 2180), Vector3(3550, 330, 2550), 17.0],
 	["d05b_merdiven", Vector3(3472, 172, 2353), Vector3(3506, 167, 2377), 10.0],
 	["d05c_merdiven_basi", Vector3(3262, 47, 2560), Vector3(3330, 62, 2528), 16.5],
+	["d05d_pirinc", Vector3(2905, 62, 2200), Vector3(3120, 30, 2440), 10.0], ["d05e_koy", Vector3(2826, 13.8, 2301), Vector3(2890, 14.5, 2297), 10.0, "yer"],
 	["d07_kizilfener", Vector3(3330, 160, 3410), Vector3(3420, 104, 3530), 16.5], ["d08_cay_ciftligi", Vector3(2110, 60, 4480), Vector3(2230, 28, 4480), 10.0],
 	["d09_selale", Vector3(2330, 110, 4400), Vector3(2470, 130, 4475), 11.0], ["d10_isik", Vector3(-70, 220, 3470), Vector3(-150, 152, 3380), 21.0],
 	["d11_ruzgar", Vector3(1760, 30, -3040), Vector3(1700, 8, -3120), 18.0], ["d12_yilan", Vector3(3150, 90, 50), Vector3(3000, 8, -150), 14.0],
@@ -524,8 +525,19 @@ func _world_shots() -> void:
 			continue
 		_set_time(spec[3])
 		var g := world.ground_y(spec[1].x, spec[1].z)
-		_free_cam(spec[1] + Vector3(0, maxf(0.0, g + 12.0 - spec[1].y), 0), spec[2])
+		var clear: float = 1.6 if spec.size() > 4 and String(spec[4]) == "yer" else 12.0
+		_free_cam(spec[1] + Vector3(0, maxf(0.0, g + clear - spec[1].y), 0), spec[2])
 		await _wait(12)
+		# yakın arazi ayrıntısı (LOD0) yüklenene kadar bekle
+		var n := 0
+		while n < 900 and world.terrain and world.terrain.pending() > 0:
+			await _wait(1)
+			n += 1
+		await _wait(6)
+		if OS.get_environment("NG_DBG") != "":
+			print("BELLEK görüntü %d MB, doku %d MB, tampon %d MB, sabit %d MB" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576,
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576])
 		await Game.shot(spec[0])
 
 

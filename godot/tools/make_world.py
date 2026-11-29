@@ -455,12 +455,16 @@ h = h + _hill * smoothstep(320, 200, dr_)
 del _hill
 _wig = fbm(61, 26, 2) * 4.0
 lev = np.floor((h + _wig) / 2.5) * 2.5
+# basamak alanının sürekli alanı (u: basamak numarası + kesir) — su ve set kenarları bu düzgün eğrilerden çizilir
+_ri0, _ri1 = int(px(RICE[0] - RICE[2])), int(px(RICE[0] + RICE[2])) + 2
+_rj0, _rj1 = int(pz(RICE[1] - RICE[2])), int(pz(RICE[1] + RICE[2])) + 2
+RICE_U = np.where(dr_[_rj0:_rj1, _ri0:_ri1] < RICE[2] - 5, (h + _wig)[_rj0:_rj1, _ri0:_ri1] / 2.5, -1.0).astype(np.float32)
 rw = 1 - smoothstep(RICE[2] - 5, RICE[2] + 45, dr_)
 h = np.where(dr_ < RICE[2] + 50, h * (1 - rw) + np.maximum(lev, 2.5) * rw, h)
 del _wig, lev
 PIRINC = (2870.0, 2300.0)
-pirinc_y = float(np.median(h[np.hypot(XX - PIRINC[0], ZZ - PIRINC[1]) < 60]))
-pad(PIRINC[0], PIRINC[1], 60, 110, pirinc_y)
+pirinc_y = 12.0     # kıyı yolunun (~8 m) biraz üstünde: batı kapısı yola yumuşak iner, doğuda tarlalara çıkılır
+pad(PIRINC[0], PIRINC[1], 62, 140, pirinc_y)
 # Kızılfener Köyü: dağ yamacında; arkasında kızıl kaya duvarı
 VIL = (3420.0, 3530.0, 0.0)
 VIL_DIR = np.array([MON_OLD[0] - VIL[0], MON_OLD[1] - VIL[1]]) / math.hypot(MON_OLD[0] - VIL[0], MON_OLD[1] - VIL[1])   # yokuş yukarı (manastıra doğru)
@@ -703,6 +707,10 @@ road('Çay Yolu', [(2720, 2650), (2620, 3100), (2560, 3600), (2450, 4000), (2250
 road('Gölge Patikası', [(1250, 5000), (900, 4700), (600, 4450), (470, 4300), (330, 4140), (180, 3990), (40, 3820), (60, 3660), (-20, 3560),
                         (LIGHT[0] + 55, LIGHT[1] + 45), (LIGHT[0] + 20, LIGHT[1] + 15)], 5.0, 'patika', 0.16,
      {-1: LIGHT[2] + 0.2}, start_city=False)
+# Pirinç Tarlaları köyünün doğu kapısından tepenin güney eteğini dolanıp merdivenin başına çıkan patika
+road('Pirinç Patikası', [(PIRINC[0] + 66, PIRINC[1]), (2945, 2255), (2952, 2200), (2985, 2150), (3100, 2120), (3230, 2140), (3300, 2220), (3305, 2380),
+                          (3295, 2500), (MON[0] - 262, MON[1])],
+     4.0, 'patika', 0.16, {0: pirinc_y + 0.05, -1: MON_BASE + 0.05}, start_city=False)
 road('Kuyruk Yolu', [(2450, 4000), (2050, 4120), (1750, 4450), (1500, 4800), (1250, 5000)], 9.0, 'yol', 0.1, start_city=False)
 # Sahil yolu (koy kıyısı, şehrin güneyi)
 road('Sahil Yolu', [(-300, EDGE_Z), (-260, 700)], 9.0, 'yol', 0.08)
@@ -793,7 +801,11 @@ print('renkler…')
 gy, gx = np.gradient(h, STEP)
 slope = np.hypot(gx, gy)
 C = np.zeros((H, W, 3))
-grass = np.stack([0.36 + n_mid * 0.05, 0.58 + n_mid * 0.06, 0.25 + n_mid * 0.03], -1)
+# çimen: doğal (fosforlu değil) yeşil; geniş lekelerde zeytin/sarımsı tonlar
+_olive = np.clip(smoothstep(-0.2, 0.5, n_lo), 0, 1)[..., None] * 0.55
+grass = np.stack([0.29 + n_mid * 0.04, 0.45 + n_mid * 0.05, 0.18 + n_mid * 0.025], -1)
+grass = grass * (1 - _olive) + np.array([0.38, 0.43, 0.2]) * _olive
+del _olive
 dry = np.array([0.66, 0.58, 0.34])
 sand = np.array([0.92, 0.84, 0.62])
 dsand = np.array([0.86, 0.64, 0.38])
@@ -825,6 +837,9 @@ C = mix(C, haunt, REG['haunt'])
 C = mix(C, darkc, REG['dark'])
 C = mix(C, tea, REG['tea'] * 0.9)
 vil_w = smoothstep(260, 120, np.hypot(XX - VIL[0], ZZ - VIL[1]))
+# Pirinç köyü avlusu: toprak zemin, yer yer çimen
+pir_w = smoothstep(58, 44, np.hypot(XX - PIRINC[0], ZZ - PIRINC[1])) * (0.55 + 0.45 * smoothstep(-0.1, 0.3, n_hi))
+C = mix(C, np.array([0.50, 0.43, 0.32]), pir_w)
 C = mix(C, autumn, vil_w * 0.4)
 rk = np.clip(smoothstep(0.55, 1.0, slope) + smoothstep(220, 360, h) * 0.45, 0, 1)
 gk = np.clip(REG['golden'] * 0.9, 0, 1)[..., None]
@@ -869,7 +884,7 @@ mixw(gi('catlak'), REG['bad'])
 mixw(gi('orman'), REG['forest'] * 0.8 + REG['tail'] * 0.3 + REG['east'] * 0.85)
 mixw(gi('col'), REG['desert'])
 mixw(gi('kizil'), cr)
-mixw(gi('toprak'), REG['haunt'] * 0.8 + vil_w * 0.3)
+mixw(gi('toprak'), REG['haunt'] * 0.8 + vil_w * 0.3 + pir_w * 0.85)
 mixw(gi('volkan'), REG['dark'])
 mixw(gi('kaya'), rk * (1 - np.clip(REG['golden'] * 1.2, 0, 1)) * (1 - cr) * (1 - REG['dark']))
 mixw(gi('altin'), rk * np.clip(REG['golden'] * 1.2, 0, 1))
@@ -1023,6 +1038,7 @@ for i in range(-GX, GX):
 # ------------------------------------------------------------------ simge yapılar (scripts/models/*.gd) ve önemli yerler
 LANDMARK_MODELS = [
     {'id': 'manastir', 'model': 'manastir', 'pos': [MON[0], MON[2], MON[1]], 'yaw': -0.17},
+    {'id': 'pirinc', 'model': 'pirinckoy', 'pos': [PIRINC[0], round(pirinc_y, 2), PIRINC[1]], 'yaw': 0.0},
     {'id': 'kizilfener', 'model': 'kizilfener', 'pos': [VIL[0], vil_y, VIL[1]], 'yaw': round(math.atan2(-VIL_DIR[0], -VIL_DIR[1]), 3)},
     {'id': 'cay', 'model': 'cayciftligi', 'pos': [TEA[0], TEA[2], TEA[1]], 'yaw': -1.5708},
     {'id': 'yilan', 'model': 'yilankenti', 'pos': [SNAKE[0], SNAKE[2], SNAKE[1]], 'yaw': 0.0},
@@ -1040,6 +1056,7 @@ POIS = [
     {'id': 'yilan', 'name': 'Kayıp Yılan Kenti', 'kind': 'ruins', 'pos': [SNAKE[0], SNAKE[2], SNAKE[1]]},
     {'id': 'gecit', 'name': 'Atalar Geçidi', 'kind': 'statues', 'pos': [GECIT[0], 0, GECIT[1]]},
     {'id': 'sis', 'name': 'Sisliköy', 'kind': 'town', 'pos': [SISLI[0] - 60, 0, SISLI[1]]},
+    {'id': 'pirinc', 'name': 'Pirinç Tarlaları', 'kind': 'village', 'pos': [PIRINC[0], round(pirinc_y, 2), PIRINC[1]]},
     {'id': 'koy', 'name': 'Kızılfener Köyü', 'kind': 'village', 'pos': [VIL[0], vil_y, VIL[1]]},
     {'id': 'cay', 'name': 'Demlenmiş Bilgelik Çay Çiftliği', 'kind': 'tea', 'pos': [TEA[0], TEA[2], TEA[1]]},
     {'id': 'hava', 'name': 'Rüzgâr Tapınağı', 'kind': 'temple', 'pos': [WIND[0], 0, WIND[1]]},
@@ -1159,9 +1176,15 @@ _pj0, _pj1 = int(pz(RICE[1] - RICE[2])), int(pz(RICE[1] + RICE[2])) + 1
 _c = [h[_pj0:_pj1, _pi0:_pi1], h[_pj0:_pj1, _pi0 + 1:_pi1 + 1], h[_pj0 + 1:_pj1 + 1, _pi0:_pi1], h[_pj0 + 1:_pj1 + 1, _pi0 + 1:_pi1 + 1]]
 _spread = np.maximum.reduce(_c) - np.minimum.reduce(_c)
 _inr = np.hypot(XX[_pj0:_pj1, _pi0:_pi1] + STEP / 2 - RICE[0], ZZ[_pj0:_pj1, _pi0:_pi1] + STEP / 2 - RICE[1]) < RICE[2]
-_pm = ((_spread < 0.01) & _inr & (_c[0] >= 2.0) & (np.abs(_c[0] / 2.5 - np.round(_c[0] / 2.5)) < 0.004)).astype(np.uint8)
+# u düğümleri (göz ızgarasıyla aynı köşeler): son arazide basamağı bozulmamış düğümler geçerli, diğerleri 65535
+_un = RICE_U[_pj0 - _rj0:_pj1 - _rj0 + 1, _pi0 - _ri0:_pi1 - _ri0 + 1]
+_hn = h[_pj0:_pj1 + 1, _pi0:_pi1 + 1]
+_okn = (_un >= 0) & (np.abs(_hn - np.floor(_un) * 2.5) < 0.005) & (np.floor(_un) * 2.5 >= 2.5)
+_pm = ((_spread < 0.01) & _inr & _okn[:-1, :-1] & _okn[1:, 1:] & _okn[:-1, 1:] & _okn[1:, :-1]).astype(np.uint8)
+_uq = np.where(_okn, np.floor(_un) * 1000 + np.minimum(np.floor((_un - np.floor(_un)) * 1000), 999), 65535).astype('<u2')   # tam kısım korunur
 PADDIES = {'x0': float(X0 + _pi0 * STEP), 'z0': float(Z0 + _pj0 * STEP), 'w': int(_pi1 - _pi0), 'h': int(_pj1 - _pj0), 'step': STEP,
-           'mask': base64.b64encode(_pm.tobytes()).decode('ascii')}
+           'mask': base64.b64encode(_pm.tobytes()).decode('ascii'), 'u': base64.b64encode(_uq.tobytes()).decode('ascii'), 'band': 2.5}
+print('  basamak düğümü', int(_okn.sum()), '/', _okn.size)
 print('pirinç gözü', int(_pm.sum()))
 data = {
     'x0': X0, 'z0': Z0, 'step': STEP, 'w': W, 'h': H, 'sea': SEA,

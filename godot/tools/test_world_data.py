@@ -202,6 +202,13 @@ def test_rice_terraces_flat():
     levels = np.unique(np.round(c[0], 1))
     assert len(levels) >= 6, levels                # basamak basamak
     assert c[0].min() >= 2.0, c[0].min()           # deniz/kıyı değil
+    # düzgün basamak alanı u: geçerli düğümde basamak yüksekliği = floor(u) × 2.5; her su gözünün dört köşesi geçerli
+    import base64
+    u = np.frombuffer(base64.b64decode(p['u']), '<u2').reshape(p['h'] + 1, p['w'] + 1)
+    ok = u != 65535
+    hn = g[j0:j0 + p['h'] + 1, i0:i0 + p['w'] + 1]
+    assert np.abs(hn[ok] - np.floor(u[ok] / 1000.0) * p['band']).max() < 0.01
+    assert ok[jj, ii].all() and ok[jj + 1, ii + 1].all() and ok[jj, ii + 1].all() and ok[jj + 1, ii].all()
 
 
 def test_old_town_pad_flat():

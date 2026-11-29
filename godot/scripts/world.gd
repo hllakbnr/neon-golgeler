@@ -54,6 +54,7 @@ var heights := PackedFloat32Array()
 var terrain: Terrain
 var vegetation: Vegetation
 var stairway: Stairway
+var paddies: Paddies
 var colors := PackedByteArray()
 var regions := PackedByteArray()
 var region_names := {}
@@ -98,7 +99,8 @@ func build(progress: Callable = Callable()) -> void:
 	city = CityBuilder.new(self)
 	places = PlacesBuilder.new(self)
 	await _step(progress, 0.25, "Neokent kuruluyor")
-	await city.build(progress)
+	if OS.get_environment("NG_NOCITY") == "":     # yerel yazılımsal çizimde bellek sınırı için (yalnız uzak manzara çekimleri)
+		await city.build(progress)
 	await _step(progress, 0.55, "Yollar ve köprüler")
 	places.roads()
 	_build_graph()

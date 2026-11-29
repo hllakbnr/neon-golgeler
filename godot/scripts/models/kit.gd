@@ -171,7 +171,8 @@ void fragment() {
 """
 	var m := ShaderMaterial.new()
 	m.shader = _tile_shader
-	m.set_shader_parameter("col", Vector3(col.r, col.g, col.b))
+	var lc := col.srgb_to_linear()      # renkler stil rehberinde sRGB verilir; gölgelendirici doğrusal çalışır
+	m.set_shader_parameter("col", Vector3(lc.r, lc.g, lc.b))
 	_mats[key] = m
 	return m
 

@@ -45,6 +45,12 @@ func roads() -> void:
 		w.add_child(sw)
 		sw.build(w.data.stair_path, World.MON)
 		w.stairway = sw
+	if w.data.has("paddies"):
+		var pd := Paddies.new()
+		pd.name = "PirincTarlalari"
+		w.add_child(pd)
+		pd.build(w.data.paddies, w)
+		w.paddies = pd
 
 
 func _ribbon(pts: Array[Vector3], width: float, kind: String, lift: float) -> void:

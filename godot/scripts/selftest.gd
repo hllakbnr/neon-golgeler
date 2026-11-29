@@ -51,7 +51,7 @@ func run() -> void:
 	var only := OS.get_environment("NG_ONLY")
 	for t in ["_t_walls", "_t_peds_solid", "_t_peds_buildings", "_t_traffic", "_t_car_drive", "_t_props", "_t_spin_traffic",
 			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator", "_t_stairs", "_t_terrain", "_t_trees",
-			"_t_monastery_stairs"]:
+			"_t_monastery_stairs", "_t_paddies"]:
 		if only != "" and not t.contains(only):
 			continue
 		await call(t)
@@ -578,6 +578,54 @@ func _t_monastery_stairs() -> void:
 	var e2: Vector3 = dn.end
 	_ok("Manastır merdiveninden iniliyor, düşülmüyor (≤ 200 sn)", absf(e2.y - pts[0].y) < 3.0 and dn.frames < 200 * 60 and dn.worst > -4.0,
 		"%.0f sn, y %.1f, en derin %.1f m" % [dn.frames / 60.0, e2.y, dn.worst])
+
+
+func _t_paddies() -> void:
+	# Pirinç Tarlaları: su gözleri basamağın 5–30 cm üstünde; köyün iki kapısından içeri yürünüyor
+	var pd = world.get("paddies")
+	if pd == null:
+		_ok("Pirinç tarlası suyu basamağın üstünde", false, "tarla yok")
+	else:
+		var cells: Array = pd.cells()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 7
+		var bad := 0
+		var note := ""
+		for i in 50:
+			if cells.is_empty():
+				break
+			var c: Vector2 = cells[rng.randi_range(0, cells.size() - 1)]
+			var d: float = pd.water_y(c.x, c.y) - world.terrain_h(c.x, c.y)
+			if d < 0.05 or d > 0.3:
+				bad += 1
+				note = "%.2f m @ %s" % [d, c]
+		_ok("Pirinç tarlası suyu basamağın 5–30 cm üstünde", cells.size() >= 2000 and bad == 0, "%d göz, %d hatalı %s" % [cells.size(), bad, note])
+	var v: Node3D = world.models.get("pirinc")
+	if v == null:
+		_ok("Pirinç köyü kapılarından girilir", false, "köy yok")
+		return
+	if player.mount:
+		player.dismount()
+		await _frames(5)
+	var c0 := v.global_position
+	var gates: Array = v.GATES
+	var ok := 0
+	var notes := PackedStringArray()
+	for g in gates:
+		var gw: Vector3 = v.global_transform * (g as Vector3)
+		var outd := Vector3(gw.x - c0.x, 0, gw.z - c0.z).normalized()
+		var start := gw + outd * 14.0
+		start.y = world.terrain_h(start.x, start.z) + 1.0
+		var inner := c0 + Vector3(0, gw.y - c0.y, 0)
+		await _place(start, atan2(outd.x, outd.z))
+		await _frames(20)
+		var r := await _walk_path([start, gw, inner], 25 * 60, false)
+		var e: Vector3 = r.end
+		var dist := Vector2(e.x - c0.x, e.z - c0.z).length()
+		if dist < 6.0:
+			ok += 1
+		notes.append("%.1f m" % dist)
+	_ok("Pirinç köyü kapılarından girilir", gates.size() >= 2 and ok == gates.size(), ", ".join(notes))
 
 
 func _t_terrain() -> void:
