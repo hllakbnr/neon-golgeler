@@ -538,149 +538,11 @@ func _lighthouse(c: Vector3) -> void:
 
 
 # ---------------------------------------------------------------- ağaçlar ve kayalar
-func _tree_mesh(kind: String) -> ArrayMesh:
-	var trunk := Game.paint(Color(0.35, 0.25, 0.18), 0.0, 0.9)
-	var tr := CylinderMesh.new()
-	tr.top_radius = 0.18
-	tr.bottom_radius = 0.28
-	tr.height = 3.0
-	tr.radial_segments = 6
-	match kind:
-		"cam":
-			var parts := [[tr, Transform3D(Basis(), Vector3(0, 1.5, 0)), trunk]]
-			var leaf := Game.paint(Color(0.14, 0.32, 0.17), 0.0, 0.85)
-			for k in range(3):
-				var cone := CylinderMesh.new()
-				cone.top_radius = 0.0
-				cone.bottom_radius = 2.4 - k * 0.6
-				cone.height = 3.2
-				cone.radial_segments = 8
-				parts.append([cone, Transform3D(Basis(), Vector3(0, 3.2 + k * 1.8, 0)), leaf])
-			return w._merged(parts)
-		"hus":
-			var bark := Game.paint(Color(0.92, 0.9, 0.86), 0.0, 0.8)
-			var t2 := CylinderMesh.new()
-			t2.top_radius = 0.12
-			t2.bottom_radius = 0.2
-			t2.height = 6.0
-			t2.radial_segments = 6
-			var crown := SphereMesh.new()
-			crown.radius = 1.9
-			crown.height = 5.0
-			crown.radial_segments = 8
-			crown.rings = 5
-			return w._merged([[t2, Transform3D(Basis(), Vector3(0, 3.0, 0)), bark], [crown, Transform3D(Basis(), Vector3(0, 6.2, 0)), Game.paint(Color(0.85, 0.88, 0.8), 0.0, 0.85)]])
-		"palmiye":
-			return w.city._palm_mesh()
-		"kaktus":
-			var cac := Game.paint(Color(0.3, 0.5, 0.25), 0.0, 0.8)
-			var body := CapsuleMesh.new()
-			body.radius = 0.45
-			body.height = 5.0
-			var arm := CapsuleMesh.new()
-			arm.radius = 0.32
-			arm.height = 2.2
-			return w._merged([[body, Transform3D(Basis(), Vector3(0, 2.5, 0)), cac], [arm, Transform3D(Basis(), Vector3(0.9, 3.0, 0)), cac], [arm, Transform3D(Basis(), Vector3(-0.85, 2.5, 0)), cac]])
-		"kuru":
-			var dead := Game.paint(Color(0.4, 0.33, 0.26), 0.0, 0.95)
-			var br := CylinderMesh.new()
-			br.top_radius = 0.04
-			br.bottom_radius = 0.12
-			br.height = 2.4
-			br.radial_segments = 5
-			return w._merged([[tr, Transform3D(Basis(), Vector3(0, 1.5, 0)), dead], [br, Transform3D(Basis(Vector3(0, 0, 1), 0.7), Vector3(0.6, 3.4, 0)), dead],
-				[br, Transform3D(Basis(Vector3(0, 0, 1), -0.6), Vector3(-0.5, 3.0, 0)), dead], [br, Transform3D(Basis(Vector3(1, 0, 0), 0.6), Vector3(0, 3.6, 0.5)), dead]])
-		"sakura":
-			var pink := Game.paint(Color(1.0, 0.68, 0.82), 0.0, 0.8)
-			var parts := [[tr, Transform3D(Basis(), Vector3(0, 1.5, 0)), Game.paint(Color(0.3, 0.2, 0.18), 0.0, 0.9)]]
-			for p in [Vector3(0, 4.2, 0), Vector3(1.2, 3.8, 0.4), Vector3(-1.1, 3.9, -0.3), Vector3(0.2, 4.0, 1.2), Vector3(-0.2, 3.7, -1.2)]:
-				var s := SphereMesh.new()
-				s.radius = 1.5
-				s.height = 2.6
-				s.radial_segments = 8
-				s.rings = 5
-				parts.append([s, Transform3D(Basis(), p), pink])
-			return w._merged(parts)
-		"akcaagac", "kizil":
-			var cols := [Color(0.95, 0.55, 0.15), Color(0.88, 0.40, 0.12)] if kind == "akcaagac" else [Color(0.82, 0.12, 0.08), Color(0.95, 0.25, 0.12)]
-			var parts := [[tr, Transform3D(Basis(), Vector3(0, 1.5, 0)), Game.paint(Color(0.32, 0.22, 0.15), 0.0, 0.9)]]
-			for p in [Vector3(0, 4.4, 0), Vector3(1.3, 3.9, 0.3), Vector3(-1.2, 4.0, -0.4), Vector3(0.2, 3.7, 1.3), Vector3(-0.3, 5.3, -0.2)]:
-				var s := SphereMesh.new()
-				s.radius = 1.6
-				s.height = 2.8
-				s.radial_segments = 8
-				s.rings = 5
-				parts.append([s, Transform3D(Basis(), p), Game.paint(cols[int(p.x * 10.0) % 2 if p.x >= 0 else 1], 0.0, 0.85)])
-			return w._merged(parts)
-		"olu":
-			var dead := Game.paint(Color(0.30, 0.28, 0.26), 0.0, 0.95)
-			var t3 := CylinderMesh.new()
-			t3.top_radius = 0.12
-			t3.bottom_radius = 0.32
-			t3.height = 5.0
-			t3.radial_segments = 6
-			var br := CylinderMesh.new()
-			br.top_radius = 0.03
-			br.bottom_radius = 0.12
-			br.height = 2.8
-			br.radial_segments = 5
-			return w._merged([[t3, Transform3D(Basis(Vector3(0, 0, 1), 0.08), Vector3(0, 2.5, 0)), dead],
-				[br, Transform3D(Basis(Vector3(0, 0, 1), 0.9), Vector3(0.9, 4.2, 0)), dead], [br, Transform3D(Basis(Vector3(0, 0, 1), -0.8), Vector3(-0.8, 3.6, 0.1)), dead],
-				[br, Transform3D(Basis(Vector3(1, 0, 0), 0.7), Vector3(0, 4.6, 0.8)), dead], [br, Transform3D(Basis(Vector3(1, 0, 0), -1.0), Vector3(0.1, 3.0, -0.9)), dead]])
-		_:
-			var g1 := Game.paint(Color(0.25, 0.47, 0.2), 0.0, 0.85)
-			var g2 := Game.paint(Color(0.32, 0.55, 0.22), 0.0, 0.85)
-			var parts := [[tr, Transform3D(Basis(), Vector3(0, 1.5, 0)), trunk]]
-			for p in [Vector3(0, 4.5, 0), Vector3(1.2, 3.8, 0.4), Vector3(-1.0, 3.9, -0.5), Vector3(0.1, 5.4, 0.2)]:
-				var crown := SphereMesh.new()
-				crown.radius = 1.9 if p.y < 5.0 else 1.4
-				crown.height = crown.radius * 1.7
-				crown.radial_segments = 9
-				crown.rings = 5
-				parts.append([crown, Transform3D(Basis(), p), g1 if p.x <= 0.0 else g2])
-			return w._merged(parts)
-
-
-## data/trees.bin: ağaç başına 17 bayt (float32 x, y, z, boy m + uint8 tür)
-static func load_trees(kinds: Array) -> Dictionary:
-	var out := {}
-	for k in kinds:
-		out[k] = PackedFloat32Array()
-	if not FileAccess.file_exists("res://data/trees.bin"):
-		return out
-	var raw := FileAccess.get_file_as_bytes("res://data/trees.bin")
-	var n := raw.size() / 17
-	for i in n:
-		var o := i * 17
-		var k: String = kinds[raw[o + 16]]
-		(out[k] as PackedFloat32Array).append_array([raw.decode_float(o), raw.decode_float(o + 4), raw.decode_float(o + 8), raw.decode_float(o + 12)])
-	return out
-
-
 func trees() -> void:
-	var td := load_trees(w.data.get("tree_kinds", []))
-	for kind in td.keys():
-		var flat: PackedFloat32Array = td[kind]
-		if flat.is_empty():
-			continue
-		var mesh := _tree_mesh(kind)
-		var chunks := {}
-		var i := 0
-		while i + 3 < flat.size():
-			var x: float = flat[i]
-			var y: float = flat[i + 1]
-			var z: float = flat[i + 2]
-			var s: float = flat[i + 3] / 6.0
-			i += 4
-			var key := "%d_%d" % [int(floor(x / 500.0)), int(floor(z / 500.0))]
-			if not chunks.has(key):
-				chunks[key] = []
-			chunks[key].append(Transform3D(Basis(Vector3.UP, fmod(x * 13.1 + z * 7.7, TAU)).scaled(Vector3.ONE * s), Vector3(x, y, z)))
-			if kind != "kaktus":
-				w._cyl_collider(Vector3(x, y, z), 0.3 * s, 4.0)
-		for key in chunks.keys():
-			var mmi := w._multi(mesh, chunks[key], null, 900.0 if kind == "cam" else 700.0)
-			mmi.visibility_range_end_margin = 60.0
+	# ağaçlar: Vegetation (hücreli, uzak kartlı, yakında çarpışmalı)
+	w.vegetation = Vegetation.new(w)
+	w.add_child(w.vegetation)
+	w.vegetation.build()
 	# kayalar
 	var rf: Array = w.data.rocks
 	var xfs := []
@@ -700,12 +562,13 @@ func trees() -> void:
 		cs.shape = sh
 		cs.position = p
 		w.props.add_child(cs)
-	var rock := SphereMesh.new()
-	rock.radius = 1.0
-	rock.height = 1.6
-	rock.radial_segments = 7
-	rock.rings = 4
-	var rm := StandardMaterial3D.new()
-	rm.vertex_color_use_as_albedo = true
-	rm.roughness = 0.95
-	w._multi(rock, xfs, rm, 800.0, cols)
+	# gerçek kaya biçimleri: 6 çeşit, örnek rengiyle bölgeye göre boyanır
+	var by_v := {}
+	for k in xfs.size():
+		var v := k % 6
+		if not by_v.has(v):
+			by_v[v] = [[], []]
+		by_v[v][0].append((xfs[k] as Transform3D).scaled_local(Vector3.ONE * 2.0))
+		by_v[v][1].append(cols[k])
+	for v in by_v.keys():
+		w._multi(RockKit.mesh(v), by_v[v][0], null, 900.0, by_v[v][1])

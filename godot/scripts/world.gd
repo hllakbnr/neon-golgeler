@@ -52,6 +52,7 @@ var hw := 0
 var hh := 0
 var heights := PackedFloat32Array()
 var terrain: Terrain
+var vegetation: Vegetation
 var colors := PackedByteArray()
 var regions := PackedByteArray()
 var region_names := {}
@@ -353,6 +354,8 @@ func _process(delta: float) -> void:
 		var tc := get_viewport().get_camera_3d()
 		if tc:
 			terrain.update(tc.global_position)
+			if vegetation:
+				vegetation.update(tc.global_position)
 	_move_train(delta)
 	if city:
 		city.tick(delta)

@@ -207,12 +207,15 @@ func update(cam: Vector3) -> void:
 		arr = _done[ready_c]
 		_done.erase(ready_c)
 	_mutex.unlock()
+	var _t0 := Time.get_ticks_usec()
 	if ready_c != null:
 		WorkerThreadPool.wait_for_task_completion(_jobs[ready_c])
 		_jobs.erase(ready_c)
 		if cells.has(ready_c) and not lod0.has(ready_c) and _dist(ready_c, cam) < DROP_R and not arr.is_empty():
 			lod0[ready_c] = _instance(arr, cells[ready_c].aabb, 0)
 			_set_lod1_begin(ready_c, true)
+		if OS.has_environment("NG_DBG") and Time.get_ticks_usec() - _t0 > 12000:
+			print("ARAZI lod0 %d us" % (Time.get_ticks_usec() - _t0))
 	# uzaklaşanları bırak
 	for c in lod0.keys():
 		if _dist(c, cam) > DROP_R:

@@ -13,6 +13,9 @@ var stats := FrameStats.new()
 
 func _process(delta: float) -> void:
 	stats.add(delta)
+	if OS.has_environment("NG_DBG") and delta > 0.034:
+		print("YAVAS %.0f ms  süreç %.1f fizik %.1f nesne %d" % [delta * 1000.0, Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0,
+			Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 
 
 func _ok(name: String, pass_: bool, detail := "") -> void:
@@ -47,7 +50,7 @@ func run() -> void:
 	await _frames(30)
 	var only := OS.get_environment("NG_ONLY")
 	for t in ["_t_walls", "_t_peds_solid", "_t_peds_buildings", "_t_traffic", "_t_car_drive", "_t_props", "_t_spin_traffic",
-			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator", "_t_stairs", "_t_terrain"]:
+			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator", "_t_stairs", "_t_terrain", "_t_trees"]:
 		if only != "" and not t.contains(only):
 			continue
 		await call(t)
@@ -558,3 +561,30 @@ func _t_terrain() -> void:
 	var w0 = tm.get_shader_parameter("w0") if tm else null
 	_ok("Arazi: 12 gerçek zemin dokusu + zemin türü haritası", tm != null and arr is Texture2DArray and (arr as Texture2DArray).get_layers() == 12 and w0 is Texture2D,
 		"katman %d" % ((arr as Texture2DArray).get_layers() if arr is Texture2DArray else 0))
+
+
+func _t_trees() -> void:
+	var v: Vegetation = world.vegetation
+	if v == null:
+		_ok("Ağaçlar: yakındaki gövdelere çarpılıyor", false, "Vegetation yok")
+		return
+	if player.mount:
+		player.dismount()
+		await _frames(5)
+	# en sık hücredeki bir ağacın yanı
+	var p := v.densest_point() + Vector3(3, 0, 2)
+	await _place(Vector3(p.x, world.terrain_h(p.x, p.z) + 2.0, p.z))
+	for i in 120:
+		await get_tree().process_frame
+	var near: Array = v.trees_near(player.global_position, 30.0)
+	var missing := 0
+	for t in near:
+		if not v.has_collider(t):
+			missing += 1
+	_ok("Ağaçlar: yakındaki gövdelere çarpılıyor", near.size() > 0 and missing == 0, "%d ağaç, %d çarpışmasız" % [near.size(), missing])
+	for i in 1200:
+		player.global_position += Vector3(1.0, 0, 0.3)
+		player.global_position.y = world.terrain_h(player.global_position.x, player.global_position.z) + 40.0
+		player.velocity = Vector3.ZERO
+		await get_tree().process_frame
+	_ok("Ağaçlar: hızlı uçuşta yük birikmiyor", v.collider_cells() <= 12 and v.live_groups() <= 600, "çarpışmalı hücre %d, canlı grup %d" % [v.collider_cells(), v.live_groups()])
