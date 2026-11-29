@@ -31,13 +31,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'data')
 X0, X1 = -2800.0, 7200.0
 Z0, Z1 = -5200.0, 6000.0
-STEP = 8.0
+STEP = 4.0
 W = int((X1 - X0) / STEP) + 1
 H = int((Z1 - Z0) / STEP) + 1
 SEA = -1.2
-xs = X0 + np.arange(W) * STEP
-zs = Z0 + np.arange(H) * STEP
-XX, ZZ = np.meshgrid(xs, zs)
+xs = (X0 + np.arange(W) * STEP).astype(np.float32)
+zs = (Z0 + np.arange(H) * STEP).astype(np.float32)
+XX, ZZ = np.meshgrid(xs, zs)   # float32: 4 m ızgarada bellek yarıya iner
 
 # şehir ızgarası (Godot ile aynı sabitler)
 CELL, ROAD_W, WALK = 80.0, 12.0, 5.0
@@ -64,12 +64,12 @@ def pz(z):
 
 def fbm(seed, cells, octaves=5, pers=0.5):
     r = np.random.default_rng(seed)
-    out = np.zeros((H, W))
+    out = np.zeros((H, W), np.float32)
     amp, tot = 1.0, 0.0
     for o in range(octaves):
         n = int(cells * 2 ** o) + 3
         g = r.standard_normal((n, int(n * W / H) + 3))
-        up = ndimage.zoom(g, (H / g.shape[0] * 1.02, W / g.shape[1] * 1.02), order=3)[:H, :W]
+        up = ndimage.zoom(g.astype(np.float32), (H / g.shape[0] * 1.02, W / g.shape[1] * 1.02), order=3)[:H, :W]
         out += up * amp
         tot += amp
         amp *= pers
@@ -212,6 +212,17 @@ mtn *= smoothstep(0, 220, din)          # kıyıda dik düşmesin
 mtn += cone(-1750, 1650, 190, 140) - cone(-1750, 1650, 70, 34) * 1.6     # volkan + krater
 mtn += cone(-2050, 2380, 120, 90)
 h = h + mtn
+# dağ ayrıntısı (4 m ızgara): keskin sırtlar, yarlar, ince pürüz; dik yerlerde katman katman kaya
+mmask = smoothstep(30, 260, mtn)
+_rd = 1 - np.abs(fbm(21, 40, 5, 0.55) * 2.0)
+_fine = fbm(22, 160, 3, 0.5)
+h = h + mmask * (np.clip(_rd, 0, 1) ** 2 * 38 - 14 + _fine * 5)
+_gz, _gx = np.gradient(h, STEP)
+_tmask = smoothstep(0.55, 1.1, np.hypot(_gx, _gz)) * mmask
+_ts = 7.0 + 3.0 * fbm(23, 6, 2)
+_fr = (h / _ts) % 1.0
+h = h * (1 - 0.45 * _tmask) + (np.floor(h / _ts) * _ts + _ts * smoothstep(0.3, 0.7, _fr)) * 0.45 * _tmask
+del _rd, _fine, _gz, _gx, _fr
 REG['golden'] = np.clip(golden / 150, 0, 1)
 REG['alps'] = np.clip(alps / 200, 0, 1)
 
