@@ -17,5 +17,25 @@ func _initialize() -> void:
 	if a != b:
 		print("KALDI önbellek")
 		bad += 1
+	# ton = yüzeyin ortalama rengi: koyu dokulu granit bile istenen açık taş rengine çıkar
+	for k in M.NAMES:
+		var t: Texture2D = M.get_mat(k).albedo_texture
+		var img := t.get_image()
+		if img.is_compressed():
+			img.decompress()
+		img.resize(32, 32)
+		var mean := Vector3.ZERO
+		for y in 32:
+			for x in 32:
+				var c := img.get_pixel(x, y).srgb_to_linear()
+				mean += Vector3(c.r, c.g, c.b) / 1024.0
+		var want := Color(0.74, 0.71, 0.66)
+		var al: Color = M.get_mat(k, want).albedo_color.srgb_to_linear()
+		var got := Vector3(mean.x * al.r, mean.y * al.g, mean.z * al.b)
+		var wl := want.srgb_to_linear()
+		var err := (got - Vector3(wl.r, wl.g, wl.b)).length() / Vector3(wl.r, wl.g, wl.b).length()
+		if err > 0.12:
+			print("KALDI ton ", k, " ", got, " ≠ ", wl, " (%.2f)" % err)
+			bad += 1
 	print("malzeme sınamaları: %d hata" % bad)
 	quit(1 if bad > 0 else 0)

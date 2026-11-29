@@ -420,6 +420,8 @@ func _self_test() -> void:
 const WORLD_SHOTS := [["d01_ada", Vector3(-1500, 1300, 4500), Vector3(1800, 0, 600), 12.0], ["d02_neokent", Vector3(-900, 160, 700), Vector3(150, 40, -100), 17.5],
 	["d03_teknokule", Vector3(560, 260, -60), Vector3(360, 160, -280), 13.0], ["d04_cayevi", Vector3(-428, 5, -163), Vector3(-440, 5, -200), 15.0],
 	["d05_manastir", Vector3(3650, 500, 2700), Vector3(3550, 466, 2550), 9.5], ["d06_manastir_uzak", Vector3(2760, 70, 2180), Vector3(3550, 330, 2550), 17.0],
+	["d05b_merdiven", Vector3(3472, 172, 2353), Vector3(3506, 167, 2377), 10.0],
+	["d05c_merdiven_basi", Vector3(3262, 47, 2560), Vector3(3330, 62, 2528), 16.5],
 	["d07_kizilfener", Vector3(3330, 160, 3410), Vector3(3420, 104, 3530), 16.5], ["d08_cay_ciftligi", Vector3(2110, 60, 4480), Vector3(2230, 28, 4480), 10.0],
 	["d09_selale", Vector3(2330, 110, 4400), Vector3(2470, 130, 4475), 11.0], ["d10_isik", Vector3(-70, 220, 3470), Vector3(-150, 152, 3380), 21.0],
 	["d11_ruzgar", Vector3(1760, 30, -3040), Vector3(1700, 8, -3120), 18.0], ["d12_yilan", Vector3(3150, 90, 50), Vector3(3000, 8, -150), 14.0],

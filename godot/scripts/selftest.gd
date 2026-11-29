@@ -50,7 +50,8 @@ func run() -> void:
 	await _frames(30)
 	var only := OS.get_environment("NG_ONLY")
 	for t in ["_t_walls", "_t_peds_solid", "_t_peds_buildings", "_t_traffic", "_t_car_drive", "_t_props", "_t_spin_traffic",
-			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator", "_t_stairs", "_t_terrain", "_t_trees"]:
+			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator", "_t_stairs", "_t_terrain", "_t_trees",
+			"_t_monastery_stairs"]:
 		if only != "" and not t.contains(only):
 			continue
 		await call(t)
@@ -512,6 +513,71 @@ func _t_stairs() -> void:
 	var on_top := absf(player.global_position.x - base.x) < 2.0 and player.global_position.z < base.z - 6.5 and player.global_position.z > base.z - 56.0
 	_ok("Merdiven çıkılıyor (20 × 18 cm)", on_top and climbed >= 3.4 and climbed < 4.2, "%.2f m yükseldi, %.1f m ilerledi" % [climbed, base.z + 1.5 - player.global_position.z])
 	root.queue_free()
+
+
+func _walk_path(pts: Array[Vector3], limit: int, sprint: bool) -> Dictionary:
+	## oyuncuyu yol noktalarını izleyerek yürütür (ileri tuşu basılı, yön her karede sonraki noktaya)
+	var k := 1
+	var worst := 0.0
+	var f := 0
+	Input.action_press("move_forward")
+	if sprint:
+		Input.action_press("sprint")
+	while f < limit:
+		var p := player.global_position
+		while k < pts.size() - 1 and Vector2(pts[k].x - p.x, pts[k].z - p.z).length() < 3.0:
+			k += 1
+		var t := pts[k]
+		player.yaw = atan2(-(t.x - p.x), -(t.z - p.z))
+		var nd := INF
+		var ny := p.y
+		for j in range(maxi(k - 4, 0), mini(k + 2, pts.size())):
+			var dd := Vector2(pts[j].x - p.x, pts[j].z - p.z).length()
+			if dd < nd:
+				nd = dd
+				ny = pts[j].y
+		worst = minf(worst, p.y - ny)
+		if k == pts.size() - 1 and Vector2(t.x - p.x, t.z - p.z).length() < 2.0:
+			break
+		if f % 300 == 0 and OS.get_environment("NG_DBG") != "":
+			print("YOL k=%d/%d p=%s hız=%.2f" % [k, pts.size(), p, Vector2(player.velocity.x, player.velocity.z).length()])
+			for ci in player.get_slide_collision_count():
+				var c := player.get_slide_collision(ci)
+				print("  çarpışma ", c.get_collider(), " ", (c.get_collider() as Node).get_path() if c.get_collider() is Node else "", " n=", c.get_normal(), " at ", c.get_position())
+		await _frames(1)
+		f += 1
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	return {"frames": f, "worst": worst, "end": player.global_position}
+
+
+func _t_monastery_stairs() -> void:
+	# Kasırga Manastırı: batı eteğinden kule çevresinde kıvrılan merdivenle zirveye yürüyerek çıkılır, inerken düşülmez
+	var sp: Array = world.data.get("stair_path", [])
+	if sp.size() < 2 or world.get("stairway") == null:
+		_ok("Manastır merdiveni çıkılıyor", false, "merdiven yok")
+		return
+	if player.mount:
+		player.dismount()
+		await _frames(5)
+	var pts: Array[Vector3] = []
+	for q in sp:
+		pts.append(Vector3(q[0], q[1], q[2]))
+	var top: float = pts[pts.size() - 1].y
+	await _place(pts[0] + Vector3(0, 1.0, 0), atan2(-(pts[2].x - pts[0].x), -(pts[2].z - pts[0].z)))
+	await _frames(30)
+	var up := await _walk_path(pts, 240 * 60, false)
+	var e: Vector3 = up.end
+	_ok("Manastır merdiveni çıkılıyor (≤ 240 sn)", e.y >= top - 3.0 and up.frames < 240 * 60 and up.worst > -4.0,
+		"%.0f sn, y %.1f / %.1f, en derin %.1f m" % [up.frames / 60.0, e.y, top, up.worst])
+	var down: Array[Vector3] = pts.duplicate()
+	down.reverse()
+	await _place(down[0] + Vector3(0, 1.0, 0), atan2(-(down[2].x - down[0].x), -(down[2].z - down[0].z)))
+	await _frames(30)
+	var dn := await _walk_path(down, 200 * 60, true)
+	var e2: Vector3 = dn.end
+	_ok("Manastır merdiveninden iniliyor, düşülmüyor (≤ 200 sn)", absf(e2.y - pts[0].y) < 3.0 and dn.frames < 200 * 60 and dn.worst > -4.0,
+		"%.0f sn, y %.1f, en derin %.1f m" % [dn.frames / 60.0, e2.y, dn.worst])
 
 
 func _t_terrain() -> void:

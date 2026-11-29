@@ -408,11 +408,16 @@ del _ang, _ang2, _strat, _strat2
 def stair_route():
     """batıdaki etekten başlayıp kuzey → doğu → güney yönünde kulenin çevresinde dolanan merdiven yolu.
     eğim 0.55; her 25 m yükselişte 6 m düz sahanlık. (x, y, z) noktaları ~2 m arayla."""
-    def r_at(y):
+    def r_at(y, th=None):
+        # kule yüzeyinin o yükseklikteki yarıçapı (büyük girinti-çıkıntılar dahil, ince yarıklar hariç), 3 m içeride
         f = np.clip((y - MON_BASE) / MON_RISE, 0, 1)
-        return 45.0 + 215.0 * (1 - f ** (1 / 1.35)) - 3.0
+        r = 45.0 + 215.0 * (1 - f ** (1 / 1.35))
+        if th is not None and r > 49.0:
+            lobe = 0.6 * math.sin(2 * th + 1.1) + 0.45 * math.sin(3 * th + 4.0)
+            r = 49.0 + (r - 49.0) / (1 + 0.1 * lobe)
+        return r - 3.0
     y, th = MON_BASE, math.pi
-    pts = [(MON[0] + r_at(y) * math.cos(th), y, MON[1] + r_at(y) * math.sin(th))]
+    pts = [(MON[0] + r_at(y, th) * math.cos(th), y, MON[1] + r_at(y, th) * math.sin(th))]
     since, flat_left, run = 0.0, 0.0, 0.0
     ds = 0.25
     while y < MON[2] - 1e-6:
@@ -423,7 +428,7 @@ def stair_route():
             dy = min(0.55 * ds, MON[2] - y)
         y += dy
         since += dy
-        r = r_at(y)
+        r = r_at(y, th)
         th += ds / max(r, 20.0)
         run += ds
         last = flat_left <= 0 and since >= 25.0 and y < MON[2] - 10
@@ -537,14 +542,18 @@ _i0, _i1 = int(px(MON[0] - 330)), int(px(MON[0] + 330)) + 1
 _j0, _j1 = int(pz(MON[1] - 330)), int(pz(MON[1] + 330)) + 1
 _sub = h[_j0:_j1, _i0:_i1]
 _q = np.stack([XX[_j0:_j1, _i0:_i1].ravel(), ZZ[_j0:_j1, _i0:_i1].ravel()], 1)
-_dd, _ii = cKDTree(_dense[:, [0, 2]]).query(_q, distance_upper_bound=10.0)
+_dd, _ii = cKDTree(_dense[:, [0, 2]]).query(_q, distance_upper_bound=30.0)
 _dd = _dd.reshape(_sub.shape)
 _yv = _dense[np.minimum(_ii, len(_dense) - 1), 1].reshape(_sub.shape)
 _tw = MON_BASE + pillar_h(np.hypot(_dense[:, 0] - TWIN[0], _dense[:, 2] - TWIN[1]), 25.0, 110.0, TWIN[2] - MON_BASE, 1.4, 0.0)
 print('  merdiven: ikiz kule en çok', round(float((_tw - _dense[:, 1]).max()), 1), 'm yukarıda')
-_sub = np.where(_dd <= 4.5, _yv, _sub)
-_sub = np.where((_dd > 4.5) & (_dd < 10) & (_sub < _yv), np.maximum(_sub, _yv - (_dd - 4.5) * 2.2), _sub)
+_sub = np.where(_dd <= 6.0, _yv, _sub)
+# iki yanda kaya kesiği en çok ~72°: oyuk yolun dibinde ızgara üçgenleri yola taşmaz
+_sub = np.where((_dd > 6.0) & (_dd < 30) & (_sub > _yv), np.minimum(_sub, _yv + (_dd - 6.0) * 3.0), _sub)
+_sub = np.where((_dd > 6.0) & (_dd < 12) & (_sub < _yv), np.maximum(_sub, _yv - (_dd - 6.0) * 2.2), _sub)
 h[_j0:_j1, _i0:_i1] = _sub
+stair_g = np.zeros((H, W), np.float32)            # merdiven sahanlığı: çakıl zemin
+stair_g[_j0:_j1, _i0:_i1] = smoothstep(8.5, 5.5, np.minimum(_dd, 99.0))
 del _q, _dd, _ii, _yv, _sub, _dense
 
 # deniz tabanı + kumsal
@@ -830,6 +839,7 @@ patch = smoothstep(-0.15, 0.25, fbm(61, 50, 3))
 sn = np.clip(smoothstep(330, 400, h + n_mid * 25) + REG['birch'] * (0.55 + 0.4 * patch) + REG['glacier'] * 0.95
              + smoothstep(230, 300, h) * (alps > 120) + smoothstep(300, 360, h + n_mid * 20) * (south > 80), 0, 1)
 sn = sn * (1 - smoothstep(0.95, 1.4, slope) * 0.5) * (0.35 + 0.65 * smoothstep(250, 520, dm)) * (1 - np.clip(REG['golden'] * 1.5, 0, 1)) * (1 - REG['desert'])
+sn = sn * smoothstep(330, 430, dm)                 # manastır kulesi karsız
 C = mix(C, snow, sn)
 bch = (land & (din < 45) & (h < 2.2) & (reg != 1) & (REG['dark'] < 0.5))
 C = mix(C, sand, bch * 1.0)
@@ -837,6 +847,7 @@ C = np.where(land[..., None], C, np.array([0.55, 0.5, 0.4]))
 dirt = np.array([0.45, 0.38, 0.29])
 rs = smoothstep(0.85, 0.55, best_w) * (best_w > 0.3)
 C = mix(C, dirt, rs * 0.6)
+C = mix(C, np.array([0.55, 0.52, 0.47]), stair_g)
 A = np.clip(rk + (REG['canyon'] * 0.3), 0, 1)
 
 # zemin türü ağırlıkları (gerçek dokular için; 8 m): renklerle aynı sırada karıştırılır
@@ -865,6 +876,7 @@ mixw(gi('altin'), rk * np.clip(REG['golden'] * 1.2, 0, 1))
 mixw(gi('kar'), sn)
 mixw(gi('kumsal'), bch * 1.0)
 mixw(gi('toprak'), rs * 0.7)
+mixw(gi('cakil'), stair_g)
 Wt /= np.maximum(Wt.sum(-1, keepdims=True), 1e-6)
 Wq = np.round(Wt * 255).astype(np.uint8)
 del Wt

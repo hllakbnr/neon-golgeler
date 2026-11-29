@@ -7,7 +7,8 @@ oyuncak da değil. Her yeni yapı, bitki ve yer bu rehbere uyar.
 - Bütün yapılar `scripts/models/mats.gd` (`Mats.get_mat(anahtar, ton)` / kit içinde `_lib(...)`) kullanır.
   Kendi düz renkli malzemesini yalnız ışık, neon, cam, kâğıt gibi özel yüzeyler kurar.
 - Anahtarlar: ahsap, ahsap_eski, kiremit, kiremit_kil, tas_duvar, arnavut, kaldirim, siva, bambu, metal, granit, tugla.
-- Ton dizinin rengidir; doku ayrıntıyı verir (ör. `_lib("ahsap", Color(0.72, 0.18, 0.12))` = kırmızı boyalı ahşap).
+- Ton dizinin rengidir ve yüzeyin ortalama rengi olur; doku yalnız ayrıntıyı verir (ör. `_lib("ahsap", Color(0.72, 0.18, 0.12))` =
+  kırmızı boyalı ahşap; koyu granit dokusu da açık tonla açık taşa döner).
 - Arazi: `shaders/terrain.gdshader` (12 zemin dokusu), ağaçlar: `TreeKit`, kayalar: `RockKit`.
 
 ## 2. Bölge renkleri (ton olarak)

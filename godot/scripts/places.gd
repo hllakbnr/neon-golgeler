@@ -39,6 +39,12 @@ func roads() -> void:
 			_ribbon(pts, width, String(r.kind), 0.22)
 	if (w.data.get("stair", []) as Array).size() >= 2:
 		_stairs()
+	if (w.data.get("stair_path", []) as Array).size() >= 2:
+		var sw := Stairway.new()
+		sw.name = "ManastirMerdiveni"
+		w.add_child(sw)
+		sw.build(w.data.stair_path, World.MON)
+		w.stairway = sw
 
 
 func _ribbon(pts: Array[Vector3], width: float, kind: String, lift: float) -> void:

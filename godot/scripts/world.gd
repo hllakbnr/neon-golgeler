@@ -53,6 +53,7 @@ var hh := 0
 var heights := PackedFloat32Array()
 var terrain: Terrain
 var vegetation: Vegetation
+var stairway: Stairway
 var colors := PackedByteArray()
 var regions := PackedByteArray()
 var region_names := {}
