@@ -4,6 +4,12 @@ on:
     branches: [main]
     paths: ['godot/**', '.github/workflows/godot.yml']
   workflow_dispatch:
+    inputs:
+      mod:
+        description: 'deneme = yalnız test linki (godot-test-N), yayinla = oyuncuya güncelleme'
+        type: choice
+        options: [deneme, yayinla]
+        default: deneme
 permissions: { contents: write }
 jobs:
   build:
@@ -11,26 +17,22 @@ jobs:
     timeout-minutes: 210
     steps:
       - uses: actions/checkout@v4
-      - name: Godot 4.3 + dışa aktarma şablonları
+      - name: Godot 4.7.2 + dışa aktarma şablonları
         run: |
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -q Godot_v4.3-stable_linux.x86_64.zip
-          sudo mv Godot_v4.3-stable_linux.x86_64 /usr/local/bin/godot
-          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz
-          mkdir -p ~/.local/share/godot/export_templates/4.3.stable /tmp/tpl
-          unzip -q Godot_v4.3-stable_export_templates.tpz -d /tmp/tpl
-          mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip
+          unzip -q Godot_v4.7.2-stable_linux.x86_64.zip
+          sudo mv Godot_v4.7.2-stable_linux.x86_64 /usr/local/bin/godot
+          wget -q https://github.com/godotengine/godot/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz
+          mkdir -p ~/.local/share/godot/export_templates/4.7.2.stable /tmp/tpl
+          unzip -q Godot_v4.7.2-stable_export_templates.tpz -d /tmp/tpl
+          mv /tmp/tpl/templates/* ~/.local/share/godot/export_templates/4.7.2.stable/
       - name: Hızlı betik denetimi (hata varsa hemen dur)
         working-directory: godot
         run: |
           timeout 300 godot --headless --editor --quit > /tmp/ed.txt 2>&1 || true
-          fail=0
-          for f in scripts/*.gd; do
-            out=$(timeout 60 godot --headless --check-only --script "res://$f" 2>&1 | grep -E "SCRIPT ERROR|Parse Error" | grep -vE "Can't open|Identifier not found: Game|Failed to load script|Compile Error: *$" || true)
-            if [ -n "$out" ]; then echo "== $f"; echo "$out"; fail=1; fi
-          done
           grep -E "Parse Error|SCRIPT ERROR" /tmp/ed.txt | head -20 || true
-          if [ "$fail" = "1" ]; then echo "Betik hatası var, derleme durduruldu"; exit 1; fi
+          set -o pipefail
+          timeout 300 godot --headless --path . -s res://tools/check_scripts.gd 2>&1 | grep -E "BETİK|betik_"
       - name: Ücretsiz varlıkları indir (Poly Haven CC0, Kenney CC0, Google Fonts OFL)
         run: |
           pip install -q pillow || true
@@ -59,8 +61,8 @@ jobs:
             godot/**/*.import
             godot/assets/voice
             godot/.voicecache.json
-          key: godot-import-${{ github.run_number }}
-          restore-keys: godot-import-
+          key: godot47-import-${{ github.run_number }}
+          restore-keys: godot47-import-
       - name: Türkçe diyalog seslendirme (XTTS v2, yedek Piper)
         env: { COQUI_TOS_AGREED: "1" }
         run: |
@@ -99,12 +101,8 @@ jobs:
       - name: Betik denetimi
         working-directory: godot
         run: |
-          fail=0
-          for f in scripts/*.gd; do
-            out=$(timeout 60 godot --headless --check-only --script "res://$f" 2>&1 | grep -iE "SCRIPT ERROR|Parse Error|error" | grep -vE "Can't open|Identifier not found: Game|Failed to load script|Compile Error: *$" || true)
-            if [ -n "$out" ]; then echo "== $f"; echo "$out"; fail=1; fi
-          done
-          echo "betik_hata=$fail"
+          set -o pipefail
+          timeout 300 godot --headless --path . -s res://tools/check_scripts.gd 2>&1 | grep -E "BETİK|betik_"
       - name: Windows .exe dışa aktar
         working-directory: godot
         run: |
@@ -135,24 +133,34 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: NeonGolgeler-Godot-Windows, path: godot/build/NeonGolgeler.exe }
       - name: Güncelleme bilgisi + parçalı yama (version.json, base.json, yama.pck)
-        if: steps.shots.outputs.ok == '1'
+        if: steps.shots.outputs.ok == '1' && inputs.mod == 'yayinla'
         run: |
           cd godot
           timeout 600 godot --headless --export-pack "Windows Desktop" build/full.pck 2>&1 | tail -3
+          python3 tools/test_pck.py build/full.pck godot
           python3 tools/patch_build.py build/full.pck ${{ github.run_number }} build NeonGolgeler.exe
           rm -f build/full.pck
           ls -la build
+      # deneme: kullanıcının kendi bilgisayarında sınaması için ayrı link; güncelleme kanalına dokunmaz
       - uses: softprops/action-gh-release@v2
-        if: steps.shots.outputs.ok == '1'
+        if: steps.shots.outputs.ok == '1' && inputs.mod == 'deneme'
+        with:
+          tag_name: godot-test-${{ github.run_number }}
+          name: Godot test ${{ github.run_number }} (yalnız deneme)
+          prerelease: true
+          make_latest: false
+          files: godot/build/NeonGolgeler.exe
+      - uses: softprops/action-gh-release@v2
+        if: steps.shots.outputs.ok == '1' && inputs.mod == 'yayinla'
         with:
           tag_name: godot-deneme-${{ github.run_number }}
           name: Godot deneme ${{ github.run_number }}
           prerelease: true
           make_latest: false
           files: godot/build/NeonGolgeler.exe
-      # oyun içi güncelleyici her zaman bu sabit etiketten okur
+      # oyun içi güncelleyici her zaman bu sabit etiketten okur — yalnız kullanıcı "yayınla" deyince
       - uses: softprops/action-gh-release@v2
-        if: steps.shots.outputs.ok == '1'
+        if: steps.shots.outputs.ok == '1' && inputs.mod == 'yayinla'
         with:
           tag_name: godot-guncel
           name: Neon Gölgeler (otomatik güncelleme)
