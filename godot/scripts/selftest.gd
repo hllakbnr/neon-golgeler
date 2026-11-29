@@ -8,6 +8,11 @@ var world: World
 var player: Player
 var results: Array = []
 var _errors := 0
+var stats := FrameStats.new()
+
+
+func _process(delta: float) -> void:
+	stats.add(delta)
 
 
 func _ok(name: String, pass_: bool, detail := "") -> void:
@@ -52,6 +57,8 @@ func run() -> void:
 		if not r[1]:
 			fails += 1
 		lines.append(("✓ " if r[1] else "✗ ") + String(r[0]) + ("" if String(r[2]) == "" else "  (" + String(r[2]) + ")"))
+	lines.append(stats.line())
+	print(stats.line())
 	var summary := "SONUÇ: %d sınama, %d hata" % [results.size(), fails]
 	lines.append(summary)
 	print(summary)
@@ -324,6 +331,17 @@ func _t_ui() -> void:
 	Input.action_release("weapon_wheel")
 	await _frames(5)
 	_ok("Harita, telefon, silah çarkı açılıp kapanıyor", true)
+	var su := SettingsUI.new()
+	boot.add_child(su)
+	await get_tree().process_frame
+	su.select_tab(1)
+	await get_tree().process_frame
+	var gpu_row := false
+	for c in su.find_children("*", "", true, false):
+		if (c is Label or c is Button) and String(c.text).contains("Ekran Kartı"):
+			gpu_row = true
+	su.queue_free()
+	_ok("Ayarlarda kullanılan ekran kartı yazıyor", gpu_row)
 
 
 func _ray_down(p: Vector3, dist := 60.0) -> Dictionary:

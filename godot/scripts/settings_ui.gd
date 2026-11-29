@@ -151,7 +151,8 @@ func _opts() -> Array:
 				["Yansımalar (SSR)", "Islak zemin ve camlarda ekran-uzayı yansımaları.", "ssr", "bool", []],
 				["Çözünürlük Ölçeği", "3B sahnenin çizim çözünürlüğü. Düşük değer FPS'i artırır.", "render_scale", ["%50", "%67", "%77", "%100"], [0.5, 0.67, 0.77, 1.0]],
 				["Tam Ekran", "Pencereli veya tam ekran. Oyun içinde F11 ile de değiştirilebilir.", "fullscreen", "bool", []],
-				["Otomatik Güncelleme", "Oyun açılırken yeni sürüm varsa indirip kurar ve oyunu yeniden başlatır.", "auto_update", "bool", []]]
+				["Otomatik Güncelleme", "Oyun açılırken yeni sürüm varsa indirip kurar ve oyunu yeniden başlatır.", "auto_update", "bool", []],
+				["Ekran Kartı", gpu_info(), "", "info", []]]
 		2:
 			return [["Görüş Alanı (FOV)", "Kamera açısı.", "fov", ["60", "65", "70", "75", "80", "90"], [60.0, 65.0, 70.0, 75.0, 80.0, 90.0]],
 				["Fare Hassasiyeti", "Kamera dönüş hızı.", "sens", ["0.5", "0.75", "1.0", "1.25", "1.5", "2.0"], [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]],
@@ -163,6 +164,15 @@ func _opts() -> Array:
 		_:
 			return [["Klavye / Fare", "WASD hareket · Shift koş · C eğil · Boşluk zıpla · F araca bin/in · Boşluk el freni · T zamanı hızlandır · F11 tam ekran · Esc menü", "", "info", []],
 				["Gamepad", "Sol çubuk hareket · Sağ çubuk kamera · Ⓐ zıpla · Ⓨ araç · RT/LT gaz/fren · Start menü", "", "info", []]]
+
+
+## Oyunun gerçekten kullandığı ekran kartı (iki kartlı dizüstünde Intel'de açılırsa burada görünür).
+static func gpu_info() -> String:
+	var name := RenderingServer.get_video_adapter_name()
+	if name == "":
+		return "bilinmiyor"
+	var weak := name.to_lower().contains("intel") or name.to_lower().contains("llvmpipe")
+	return name + (" — zayıf kart! Windows Ayarlar → Ekran → Grafik bölümünden oyunu “Yüksek performans” yap." if weak else "")
 
 
 func select_tab(i: int) -> void:
