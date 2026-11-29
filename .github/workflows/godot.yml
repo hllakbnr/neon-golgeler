@@ -129,6 +129,10 @@ jobs:
           timeout 8400 xvfb-run -a -s "-screen 0 1600x900x24" godot --path godot --rendering-driver vulkan --resolution 1600x900 -- --shots=$PWD/shots 2>&1 | grep -vE "^\s*$" | tail -120 || true
           ls -la shots || true
           if [ -f shots/15_duraklat.png ]; then echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Performans ölçümü (yazılım Vulkan — FPS göreli, takılma sayısı anlamlı)
+        if: always()
+        run: |
+          timeout 1200 xvfb-run -a -s "-screen 0 1600x900x24" godot --path godot --rendering-driver vulkan --resolution 1600x900 -- --olcum 2>&1 | grep -E "Ekran|FPS|SONUÇ" | tee shots/olcum.txt || true
       - name: Ekran görüntülerini ci-shots dalına gönder
         if: always()
         run: |

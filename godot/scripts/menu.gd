@@ -10,6 +10,7 @@ var pause_mode := false
 var list: VBoxContainer
 var desc: Label
 var settings_ui: SettingsUI
+signal settings_action(key: String)
 var buttons: Array[Button] = []
 
 
@@ -68,6 +69,7 @@ func _ready() -> void:
 	settings_ui = SettingsUI.new()
 	settings_ui.visible = false
 	settings_ui.closed.connect(func(): settings_ui.visible = false; _focus_first())
+	settings_ui.action.connect(func(k: String): settings_action.emit(k))
 	add_child(settings_ui)
 	build()
 

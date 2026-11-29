@@ -25,6 +25,10 @@ func _ready() -> void:
 		await _world_shots()
 		get_tree().quit()
 		return
+	if OS.get_cmdline_user_args().has("--olcum"):
+		await _benchmark()
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("--buildtest"):
 		await _build_test()
 		get_tree().quit()
@@ -61,6 +65,7 @@ func _ready() -> void:
 	menu.map_pressed.connect(func():
 		_resume()
 		open_map())
+	menu.settings_action.connect(_on_settings_action)
 	menu.open(false)
 	if Game.shots_dir != "":
 		_run_shots()
@@ -423,6 +428,63 @@ const WORLD_SHOTS := [["d01_ada", Vector3(-1500, 1300, 4500), Vector3(1800, 0, 6
 	["d17_kanyon", Vector3(1500, 160, -1900), Vector3(2000, 60, -2250), 12.0], ["d18_huslar", Vector3(300, 90, -2200), Vector3(500, 40, -2500), 12.0],
 	["d19_gecit", Vector3(4100, 120, 450), Vector3(4350, 75, 300), 12.0], ["d20_kopru", Vector3(-600, 26, -350), Vector3(-900, 14, -900), 19.8],
 	["d21_zirveler", Vector3(2200, 300, -2600), Vector3(3200, 400, -4200), 12.0], ["d22_dogu", Vector3(5000, 150, -900), Vector3(5800, 20, -500), 12.0]]
+
+
+## ayarlardan performans ölçümü: menü gizlenir, sabit uçuş ölçülür, sonuç ekranda gösterilir
+func _on_settings_action(key: String) -> void:
+	if key != "benchmark" or world == null:
+		return
+	menu.visible = false
+	menu.settings_ui.visible = false
+	var was_paused := get_tree().paused
+	get_tree().paused = false
+	var prev := get_viewport().get_camera_3d()
+	menu_cam.current = true
+	var b := Benchmark.new()
+	b.world = world
+	b.cam = menu_cam
+	add_child(b)
+	var rep: String = await b.run()
+	b.queue_free()
+	if prev:
+		prev.current = true
+	get_tree().paused = was_paused
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	var lbl := Game.styled_label("PERFORMANS ÖLÇÜMÜ\n\n" + rep + "\n\n(Bu ekranın görüntüsünü gönderebilirsin. Kapatmak için Esc / bir tuş.)", 22, Color.WHITE)
+	panel.add_child(lbl)
+	var layer := CanvasLayer.new()
+	layer.layer = 40
+	layer.add_child(panel)
+	add_child(layer)
+	panel.position = get_viewport().get_visible_rect().size * 0.5 - Vector2(420, 220)
+	while Input.is_anything_pressed():       # başlatma tuşu bırakılsın
+		await get_tree().process_frame
+	while not Input.is_anything_pressed():
+		await get_tree().process_frame
+	layer.queue_free()
+	menu.visible = true
+	menu.settings_ui.visible = true
+	menu.settings_ui.grab()
+
+
+func _benchmark() -> void:
+	## performans ölçümü (CI/yerel): dünyayı kur, sabit kamera yolunu ölç, raporu yaz
+	await get_tree().process_frame
+	world = World.new()
+	add_child(world)
+	await world.build(Callable())
+	menu_cam = Camera3D.new()
+	menu_cam.far = 7000.0
+	world.add_child(menu_cam)
+	menu_cam.current = true
+	playing = true
+	_set_time(13.0)
+	var b := Benchmark.new()
+	b.world = world
+	b.cam = menu_cam
+	add_child(b)
+	await b.run()
 
 
 func _world_shots() -> void:

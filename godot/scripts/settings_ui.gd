@@ -4,6 +4,7 @@ class_name SettingsUI
 ## sağda açıklama paneli, sağ altta palmiye siluetleri.
 
 signal closed
+signal action(key: String)
 
 const TABS := ["OYNANIŞ", "GÖRÜNTÜ", "KAMERA", "SES", "KONTROLLER"]
 var tab := 0
@@ -152,7 +153,8 @@ func _opts() -> Array:
 				["Çözünürlük Ölçeği", "3B sahnenin çizim çözünürlüğü. Düşük değer FPS'i artırır.", "render_scale", ["%50", "%67", "%77", "%100"], [0.5, 0.67, 0.77, 1.0]],
 				["Tam Ekran", "Pencereli veya tam ekran. Oyun içinde F11 ile de değiştirilebilir.", "fullscreen", "bool", []],
 				["Otomatik Güncelleme", "Oyun açılırken yeni sürüm varsa indirip kurar ve oyunu yeniden başlatır.", "auto_update", "bool", []],
-				["Ekran Kartı", gpu_info(), "", "info", []]]
+				["Ekran Kartı", gpu_info(), "", "info", []],
+				["Performans Ölçümü", "Yaklaşık 70 saniyelik sabit bir uçuşla FPS ve takılmaları ölçer; sonucu ekranda gösterir.", "benchmark", "action", []]]
 		2:
 			return [["Görüş Alanı (FOV)", "Kamera açısı.", "fov", ["60", "65", "70", "75", "80", "90"], [60.0, 65.0, 70.0, 75.0, 80.0, 90.0]],
 				["Fare Hassasiyeti", "Kamera dönüş hızı.", "sens", ["0.5", "0.75", "1.0", "1.25", "1.5", "2.0"], [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]],
@@ -221,7 +223,9 @@ func _row(o: Array) -> Control:
 	val.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(val)
 	var arrows := []
-	if not (o[3] is String and o[3] == "info"):
+	if o[3] is String and o[3] == "action":
+		b.pressed.connect(func(): action.emit(String(o[2])))
+	if not (o[3] is String and (o[3] == "info" or o[3] == "action")):
 		for spec in [["‹", -88, -1], ["›", -48, 1]]:
 			var ab := Button.new()
 			ab.text = spec[0]
@@ -242,6 +246,8 @@ func _row(o: Array) -> Control:
 		val.add_theme_color_override("font_color", Color(0.2, 0.1, 0.25) if dark else Color.WHITE)
 		if o[3] is String and o[3] == "bool":
 			val.text = "Açık   ◉" if Game.settings[key] else "Kapalı   ○"
+		elif o[3] is String and o[3] == "action":
+			val.text = "Başlat   ▶"
 		elif o[3] is Array:
 			var vals: Array = o[4]
 			var cur = Game.settings[key]
@@ -253,7 +259,7 @@ func _row(o: Array) -> Control:
 		else:
 			val.text = ""
 	var change := func(dir: int):
-		if key == "":
+		if key == "" or (o[3] is String and o[3] == "action"):
 			return
 		if o[3] is String and o[3] == "bool":
 			Game.settings[key] = not Game.settings[key]
