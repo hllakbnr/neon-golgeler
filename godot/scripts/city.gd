@@ -534,6 +534,9 @@ func _landmark(base: Vector3, fp: Vector3, hgt: float, b: Dictionary) -> void:
 				sp.spot_angle = 8.0
 				sp.position = top + Vector3((k - 2.5) * 2.0, 1.0, 0)
 				sp.rotation = Vector3(PI * 0.45, (k - 2.5) * 0.3, 0)
+				sp.distance_fade_enabled = true
+				sp.distance_fade_begin = 260.0
+				sp.distance_fade_length = 60.0
 				sp.set_meta("club", true)
 				w.add_child(sp)
 		_:

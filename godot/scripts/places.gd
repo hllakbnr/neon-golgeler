@@ -450,6 +450,9 @@ func _volcano(c: Vector3) -> void:
 	l.light_energy = 8.0
 	l.omni_range = 90.0
 	l.position = lava.position + Vector3(0, 10, 0)
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 700.0
+	l.distance_fade_length = 150.0
 	w.add_child(l)
 
 
@@ -488,6 +491,9 @@ func _cabin(c: Vector3) -> void:
 	l.light_energy = 2.0
 	l.omni_range = 12.0
 	l.position = c + Vector3(0, 2.5, 4.5)
+	l.distance_fade_enabled = true
+	l.distance_fade_begin = 120.0
+	l.distance_fade_length = 40.0
 	w.add_child(l)
 
 

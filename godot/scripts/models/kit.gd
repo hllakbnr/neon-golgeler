@@ -577,6 +577,24 @@ static func _faces(mesh: Mesh, xf: Transform3D, out: PackedVector3Array) -> void
 		for v in vs:
 			out.append(xf * v)
 
+## Otomatik ayrıntı düzeyleri: uzaktan bakınca aynı mesh'in seyreltilmiş sürümü çizilir (Godot ekran boyuna göre seçer)
+static func _importer(am: ArrayMesh) -> ImporterMesh:
+	var im := ImporterMesh.new()
+	for s in am.get_surface_count():
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, am.surface_get_arrays(s), [], {}, am.surface_get_material(s))
+	im.generate_lods(25.0, 60.0, [])
+	return im
+
+
+static func lodded(am: ArrayMesh) -> ArrayMesh:
+	return _importer(am).get_mesh()
+
+
+static func lod_levels(am: ArrayMesh) -> int:
+	var im := _importer(am)
+	return im.get_surface_lod_count(0) + 1 if im.get_surface_count() > 0 else 0
+
+
 const MAX_SHAPES := 200
 
 
@@ -646,7 +664,7 @@ func finalize(collide := true) -> void:
 		var g: Array = groups[key]
 		var st2: SurfaceTool = g[0]
 		var out := MeshInstance3D.new()
-		out.mesh = st2.commit()
+		out.mesh = lodded(st2.commit())
 		out.material_override = g[1]
 		if g[2]:
 			out.visibility_range_end = detail_range
