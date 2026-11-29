@@ -42,7 +42,7 @@ func run() -> void:
 	await _frames(30)
 	var only := OS.get_environment("NG_ONLY")
 	for t in ["_t_walls", "_t_peds_solid", "_t_peds_buildings", "_t_traffic", "_t_car_drive", "_t_props", "_t_spin_traffic",
-			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator"]:
+			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator", "_t_stairs"]:
 		if only != "" and not t.contains(only):
 			continue
 		await call(t)
@@ -459,3 +459,35 @@ func _t_elevator() -> void:
 	var stay := player.global_position.y > 180.0 and player.is_on_floor()
 	_ok("Tekno Kule: lobi + asansörle seyir terası", inside and top and stay, "lobi=%s teras_y=%.0f" % [inside, player.global_position.y])
 	await _place(Vector3(-88.5, 0.4, -36.0), PI)
+
+
+func _t_stairs() -> void:
+	# Manastıra yalnız merdivenle çıkılıyor: oyuncu 18 cm basamaklı 20 basamağı ileri yürüyerek çıkabilmeli.
+	var base := Vector3(-2600, 500, 4000)
+	var root := StaticBody3D.new()
+	world.add_child(root)
+	var boxes: Array = [[Vector3(0, -0.25, 1.5), Vector3(4, 0.5, 4)]]
+	for i in 20:
+		var h := 0.18 * (i + 1)
+		boxes.append([Vector3(0, h * 0.5, -0.5 - 0.3 * i - 0.15), Vector3(3, h, 0.3)])
+	boxes.append([Vector3(0, 3.6 * 0.5, -0.5 - 6.0 - 25.0), Vector3(4, 3.6, 50)])
+	for b in boxes:
+		var cs := CollisionShape3D.new()
+		var sh := BoxShape3D.new()
+		sh.size = b[1]
+		cs.shape = sh
+		cs.position = base + (b[0] as Vector3)
+		root.add_child(cs)
+	if player.mount:
+		player.dismount()
+		await _frames(5)
+	await _place(base + Vector3(0, 1.0, 1.5), 0.0)
+	await _frames(20)
+	Input.action_press("move_forward")
+	await _frames(360)
+	Input.action_release("move_forward")
+	await _frames(10)
+	var climbed := player.global_position.y - base.y
+	var on_top := absf(player.global_position.x - base.x) < 2.0 and player.global_position.z < base.z - 6.5 and player.global_position.z > base.z - 56.0
+	_ok("Merdiven çıkılıyor (20 × 18 cm)", on_top and climbed >= 3.4 and climbed < 4.2, "%.2f m yükseldi, %.1f m ilerledi" % [climbed, base.z + 1.5 - player.global_position.z])
+	root.queue_free()

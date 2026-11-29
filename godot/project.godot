@@ -26,7 +26,7 @@ window/vsync/vsync_mode=1
 [physics]
 
 common/physics_ticks_per_second=60
-3d/physics_engine="GodotPhysics3D"
+3d/physics_engine="Jolt Physics"
 
 [rendering]
 

@@ -170,6 +170,7 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GRAVITY * delta
 	elif controls and not combat.dead and combat.busy <= 0.0 and Input.is_action_just_pressed("jump"):
 		velocity.y = JUMP
+	_step_up(delta)
 	move_and_slide()
 	if global_position.y < World.SEA - 1.4 and _safe != Vector3.ZERO:
 		global_position = _safe + Vector3(0, 0.3, 0)
@@ -377,3 +378,34 @@ func dismount() -> void:
 
 func shake(t := 0.3) -> void:
 	_shake = max(_shake, t)
+
+
+const STEP_MAX := 0.4
+
+
+## Basamak çıkma: yerdeyken önü alçak bir engelle (≤ STEP_MAX) kapanırsa gövdeyi basamağın üstüne taşır.
+func _step_up(delta: float) -> void:
+	if not is_on_floor() or velocity.y > 0.1:
+		return
+	var h := Vector3(velocity.x, 0, velocity.z) * delta
+	if h.length() < 0.002:
+		return
+	h = h.normalized() * maxf(h.length(), 0.12)
+	var xf := global_transform
+	if not test_move(xf, h):
+		return
+	var up := Vector3(0, STEP_MAX, 0)
+	if test_move(xf, up):
+		return
+	var top := xf.translated(up)
+	if test_move(top, h):
+		return
+	top = top.translated(h)
+	var col := KinematicCollision3D.new()
+	if not test_move(top, -up, col):
+		return
+	var land: Vector3 = top.origin + col.get_travel()
+	var rise := land.y - xf.origin.y
+	if rise < 0.02 or rise > STEP_MAX or col.get_normal().angle_to(Vector3.UP) > floor_max_angle:
+		return
+	global_position.y = land.y + 0.01

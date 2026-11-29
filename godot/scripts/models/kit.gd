@@ -572,14 +572,14 @@ static func _faces(mesh: Mesh, xf: Transform3D, out: PackedVector3Array) -> void
 		for v in vs:
 			out.append(xf * v)
 
+const MAX_SHAPES := 200
+
+
 func finalize(collide := true) -> void:
 	var groups := {}
 	var faces := PackedVector3Array()
 	var body: StaticBody3D = null
-	if collide:
-		body = StaticBody3D.new()
-		body.name = "Govde"
-		add_child(body)
+	var shapes := 0
 	var headless := DisplayServer.get_name() == "headless"
 	for mi in find_children("*", "MeshInstance3D", true, false):
 		var m := mi as MeshInstance3D
@@ -600,14 +600,22 @@ func finalize(collide := true) -> void:
 				groups[key] = [st, mat, det]
 			(groups[key][0] as SurfaceTool).append_from(m.mesh, 0, xf)
 		if collide and not m.get_meta("nocol", false):
+			# Jolt: tek gövdede çok fazla alt şekil olunca bileşik şekil kurulamıyor → gövdeyi böl
+			var flat_cyl: bool = m.mesh is CylinderMesh and absf((m.mesh as CylinderMesh).top_radius - (m.mesh as CylinderMesh).bottom_radius) < 0.01
+			if (m.mesh is BoxMesh or flat_cyl) and shapes % MAX_SHAPES == 0:
+				body = StaticBody3D.new()
+				body.name = "Govde%d" % (shapes / MAX_SHAPES)
+				add_child(body)
 			if m.mesh is BoxMesh:
+				shapes += 1
 				var cs := CollisionShape3D.new()
 				var bs := BoxShape3D.new()
 				bs.size = (m.mesh as BoxMesh).size
 				cs.shape = bs
 				cs.transform = xf
 				body.add_child(cs)
-			elif m.mesh is CylinderMesh and absf((m.mesh as CylinderMesh).top_radius - (m.mesh as CylinderMesh).bottom_radius) < 0.01:
+			elif flat_cyl:
+				shapes += 1
 				var cs2 := CollisionShape3D.new()
 				var cy := CylinderShape3D.new()
 				cy.radius = (m.mesh as CylinderMesh).bottom_radius
@@ -625,7 +633,10 @@ func finalize(collide := true) -> void:
 		cp.backface_collision = true
 		cp.set_faces(faces)
 		cs3.shape = cp
-		body.add_child(cs3)
+		var surf := StaticBody3D.new()
+		surf.name = "GovdeYuzey"
+		add_child(surf)
+		surf.add_child(cs3)
 	for key in groups.keys():
 		var g: Array = groups[key]
 		var st2: SurfaceTool = g[0]
