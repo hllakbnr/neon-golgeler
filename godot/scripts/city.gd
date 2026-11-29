@@ -1,6 +1,6 @@
 extends RefCounted
 class_name CityBuilder
-## Neon Şehir: ızgara bloklar, binalar (world.json'dan), vitrinler ve tabelalar, sokak eşyaları,
+## Neokent: ızgara bloklar, binalar (world.json'dan), vitrinler ve tabelalar, sokak eşyaları,
 ## Eski Çarşı fenerleri, monoray, liman, sahil ve lunapark.
 
 var w: World
@@ -42,7 +42,7 @@ func build(progress: Callable) -> void:
 		_block(b)
 		k += 1
 		if k % 16 == 0:
-			await w._step(progress, 0.25 + 0.1 * k / cd.blocks.size(), "Neon Şehir kuruluyor")
+			await w._step(progress, 0.25 + 0.1 * k / cd.blocks.size(), "Neokent kuruluyor")
 	k = 0
 	for b in cd.buildings:
 		_building(b)
@@ -181,6 +181,11 @@ func _building(b: Dictionary) -> void:
 			_pagoda_building(base, fp, hgt, int(b.get("f", 1)))
 		"kule":
 			_tower(base, fp, hgt, d, bool(b.get("glass", false)), b)
+		"teknokule", "cayevi":
+			var yaw: float = [0.0, PI, PI * 0.5, -PI * 0.5][int(b.get("side", 0))]
+			w.place_model(k, String(b.lm), base, yaw)
+			w._poi(String(b.lm), String(b.name), String(b.get("kind2", "shop")), Vector3(base.x, 0, base.z))
+			return
 		_:
 			_mid(base, fp, hgt, d)
 	if b.has("side"):

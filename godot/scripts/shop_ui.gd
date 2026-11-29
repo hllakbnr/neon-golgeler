@@ -42,6 +42,48 @@ const CATALOG := {
 		{"id": "ders_guc", "name": "Dövüş Dersi", "price": 300, "desc": "Tüm darbeler %10 daha güçlü (en fazla %50)", "stat": "dmg"},
 		{"id": "manken", "name": "Mankende çalış", "price": 0, "desc": "Mankenlere vurarak kombo pratiği yap", "free": true},
 	],
+	"cayevi": [
+		{"id": "yasemin", "name": "Yasemin Çayı", "price": 8, "desc": "Hafif ve çiçeksi. +15 can, dayanıklılık dolar", "heal": 15, "stamina": 100.0},
+		{"id": "harman", "name": "Usta'nın Özel Harmanı", "price": 30, "desc": "Gizli tarif. +50 can, 45 sn bitmeyen dayanıklılık", "heal": 50, "boost": 45.0},
+		{"id": "ejderkoku", "name": "Ejder Kökü Çayı", "price": 18, "desc": "Acı ama iyileştirir. +30 can", "heal": 30},
+		{"id": "kurabiye", "name": "Pirinç Kurabiyesi", "price": 5, "desc": "+10 can", "heal": 10},
+		{"id": "termos", "name": "Termos Çay (çantaya)", "price": 25, "desc": "Çantaya eklenir — silah çarkında 2 ile kullan: 45 sn bitmeyen dayanıklılık", "inv": "icecek"},
+	],
+	"ciftlik": [
+		{"id": "taze", "name": "Taze Yaprak Çayı", "price": 0, "desc": "Bahçeden yeni toplandı. Can ve dayanıklılık dolar", "heal": 100, "stamina": 200.0, "free": true},
+		{"id": "demleme", "name": "Usta ile Demle", "price": 0, "desc": "Sakin bir an. 60 sn bitmeyen dayanıklılık", "boost": 60.0, "free": true},
+	],
+	"han": [
+		{"id": "corba", "name": "Sıcak Dağ Çorbası", "price": 12, "desc": "Soğuğa birebir. +35 can", "heal": 35},
+		{"id": "pilav", "name": "Fener Pilavı", "price": 18, "desc": "+45 can", "heal": 45},
+		{"id": "oda", "name": "Odada Dinlen", "price": 40, "desc": "Can ve dayanıklılık tamamen dolar", "heal": 100, "stamina": 200.0},
+	],
+	"teknokule": [
+		{"id": "asansor", "name": "Asansör: Seyir Terası (193 m)", "price": 0, "desc": "Şehri tepeden izle", "elevator": true},
+		{"id": "enerji", "name": "Enerji İçeceği", "price": 25, "desc": "Çantaya eklenir — silah çarkında 2 ile kullan", "inv": "icecek"},
+	],
+	"sisli_bar": [
+		{"id": "yosun", "name": "Deniz Yosunu Kokteyli (alkolsüz)", "price": 10, "desc": "+10 can", "heal": 10},
+		{"id": "kalamar", "name": "Kızarmış Kalamar", "price": 22, "desc": "+30 can", "heal": 30},
+		{"id": "soylenti", "name": "Söylenti dinle", "price": 0, "desc": "Kaçakçılar Karanlık Ada'da gece yanan bir ışıktan bahsediyor…", "free": true},
+	],
+	"sisli_hurda": [
+		{"id": "plaka", "name": "Hurda Zırh Plakası", "price": 120, "desc": "+30 zırh", "armor": 30.0},
+		{"id": "shuriken_el", "name": "Shuriken ×20 (ikinci el)", "price": 40, "desc": "Cephane +20", "ammo": 20},
+	],
+	"sisli_balik": [
+		{"id": "izgara", "name": "Izgara Balık", "price": 20, "desc": "+35 can", "heal": 35},
+		{"id": "balikcorba", "name": "Balık Çorbası", "price": 14, "desc": "+25 can, dayanıklılık dolar", "heal": 25, "stamina": 100.0},
+	],
+	"ruzgar": [
+		{"id": "ruzgar_med", "name": "Rüzgârı Dinle", "price": 0, "desc": "Terk edilmiş salonda meditasyon. Can ve dayanıklılık dolar", "heal": 100, "stamina": 200.0, "free": true},
+	],
+	"yilan": [
+		{"id": "yazit", "name": "Eski Yazıtları İncele", "price": 0, "desc": "Duvarlarda dev bir yılanın kenti kuma gömdüğü anlatılıyor…", "free": true},
+	],
+	"bulut": [
+		{"id": "bulut_cay", "name": "Bulut Çayı", "price": 0, "desc": "Can ve dayanıklılık tamamen dolar, 90 sn bitmeyen dayanıklılık", "heal": 100, "stamina": 200.0, "boost": 90.0, "free": true},
+	],
 	"manastir": [
 		{"id": "meditasyon", "name": "Meditasyon", "price": 0, "desc": "Can ve dayanıklılık tamamen dolar", "heal": 100, "stamina": 200.0},
 		{"id": "kasirga", "name": "Kasırga Tekniği", "price": 0, "desc": "Öğrenildi — X tuşu ile kasırgaya dönüş", "free": true},
@@ -229,6 +271,14 @@ func _buy() -> void:
 			cb.stamina = cb.max_stamina
 		"dmg":
 			cb.dmg_mult = minf(1.5, cb.dmg_mult + 0.1)
+	if it.get("elevator", false):
+		_close()
+		var w := player.world
+		if w and w.interiors:
+			w.interiors.elevator(player)
+		return
+	if it.get("free", false) and it.has("desc") and not it.has("heal") and not it.has("boost"):
+		Game.notify(String(it.desc), 4.0)
 	if it.has("dance"):
 		_close()
 		player.visual.play("dance", 0.3)

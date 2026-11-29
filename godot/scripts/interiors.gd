@@ -1,10 +1,10 @@
 extends Node3D
 class_name Interiors
 ## Girilebilen iç mekânlar: dükkânlar, restoran, smoothie barı, kulüp, dojo, manastır salonu.
-## Her mekân dünyadan uzakta (x ≥ 6000) ilk girişte kurulur; kapıdan girince ekran kararır,
+## Her mekân dünyadan uzakta (x ≥ 30000) ilk girişte kurulur; kapıdan girince ekran kararır,
 ## oyuncu içeri ışınlanır, güneş kapanır. Tezgâhta [E] ile alışveriş, kapıda [E] ile çıkış.
 
-const ORIGIN := Vector3(6000, 0, 6000)
+const ORIGIN := Vector3(30000, 0, 30000)
 const STYLE := {
 	"restoran": {"w": 16.0, "d": 18.0, "h": 4.6, "floor": Color(0.32, 0.2, 0.12), "wall": Color(0.55, 0.16, 0.12), "trim": Color(0.12, 0.07, 0.05), "light": Color(1.0, 0.7, 0.45), "neon": Color(1.0, 0.35, 0.2), "keeper": "yaya5", "title": "NODA ERİŞTE EVİ"},
 	"smoothie": {"w": 12.0, "d": 12.0, "h": 4.0, "floor": Color(0.9, 0.85, 0.7), "wall": Color(0.2, 0.75, 0.7), "trim": Color(1.0, 0.85, 0.3), "light": Color(1.0, 0.95, 0.85), "neon": Color(1.0, 0.8, 0.1), "keeper": "yaya8", "title": "ANANAS SMOOTHIE"},
@@ -13,6 +13,16 @@ const STYLE := {
 	"butik": {"w": 16.0, "d": 18.0, "h": 4.6, "floor": Color(0.85, 0.82, 0.86), "wall": Color(0.16, 0.12, 0.2), "trim": Color(0.85, 0.7, 0.35), "light": Color(1.0, 0.92, 0.95), "neon": Color(0.85, 0.3, 1.0), "keeper": "yaya6", "title": "GÖLGE BUTİK"},
 	"kulup": {"w": 24.0, "d": 26.0, "h": 7.0, "floor": Color(0.05, 0.05, 0.08), "wall": Color(0.06, 0.04, 0.1), "trim": Color(0.3, 0.1, 0.5), "light": Color(0.6, 0.3, 1.0), "neon": Color(1.0, 0.15, 0.75), "keeper": "yaya4", "title": "NEON KULÜP"},
 	"dojo": {"w": 22.0, "d": 24.0, "h": 6.0, "floor": Color(0.75, 0.68, 0.45), "wall": Color(0.85, 0.8, 0.68), "trim": Color(0.35, 0.18, 0.1), "light": Color(1.0, 0.9, 0.75), "neon": Color(1.0, 0.5, 0.1), "keeper": "yaya7", "title": "TURBO TARIK'IN DOJOSU"},
+	"cayevi": {"w": 18.0, "d": 16.0, "h": 4.4, "floor": Color(0.42, 0.28, 0.16), "wall": Color(0.36, 0.11, 0.10), "trim": Color(0.20, 0.42, 0.36), "light": Color(1.0, 0.8, 0.55), "neon": Color(0.2, 0.9, 0.85), "keeper": "yaya11", "title": "DEMLENMİŞ BİLGELİK"},
+	"ciftlik": {"w": 16.0, "d": 12.0, "h": 4.2, "floor": Color(0.55, 0.42, 0.26), "wall": Color(0.84, 0.74, 0.55), "trim": Color(0.36, 0.24, 0.14), "light": Color(1.0, 0.85, 0.6), "neon": Color(0.5, 0.9, 0.5), "keeper": "yaya11", "title": "USTA'NIN ÇAY EVİ"},
+	"han": {"w": 20.0, "d": 14.0, "h": 4.4, "floor": Color(0.38, 0.26, 0.16), "wall": Color(0.80, 0.68, 0.50), "trim": Color(0.58, 0.16, 0.12), "light": Color(1.0, 0.6, 0.35), "neon": Color(1.0, 0.2, 0.15), "keeper": "yaya5", "title": "KIZILFENER HANI"},
+	"teknokule": {"w": 30.0, "d": 22.0, "h": 7.0, "floor": Color(0.85, 0.86, 0.88), "wall": Color(0.92, 0.93, 0.95), "trim": Color(0.3, 0.32, 0.36), "light": Color(0.9, 0.97, 1.0), "neon": Color(0.2, 0.95, 0.9), "keeper": "yaya2", "title": "TEKNO KULE"},
+	"sisli_bar": {"w": 14.0, "d": 12.0, "h": 3.8, "floor": Color(0.22, 0.16, 0.12), "wall": Color(0.30, 0.22, 0.17), "trim": Color(0.12, 0.08, 0.06), "light": Color(0.9, 0.5, 0.7), "neon": Color(1.0, 0.3, 0.6), "keeper": "yaya4", "title": "KAÇAKÇI BARI"},
+	"sisli_hurda": {"w": 14.0, "d": 14.0, "h": 4.2, "floor": Color(0.25, 0.24, 0.22), "wall": Color(0.38, 0.34, 0.30), "trim": Color(0.45, 0.30, 0.18), "light": Color(0.85, 0.95, 1.0), "neon": Color(0.3, 0.9, 1.0), "keeper": "yaya9", "title": "HURDACI RIFAT"},
+	"sisli_balik": {"w": 12.0, "d": 12.0, "h": 3.8, "floor": Color(0.36, 0.30, 0.24), "wall": Color(0.30, 0.38, 0.34), "trim": Color(0.2, 0.15, 0.1), "light": Color(1.0, 0.85, 0.6), "neon": Color(1.0, 0.8, 0.3), "keeper": "yaya8", "title": "BALIKÇI NERMİN"},
+	"ruzgar": {"w": 18.0, "d": 18.0, "h": 7.0, "floor": Color(0.30, 0.22, 0.14), "wall": Color(0.46, 0.20, 0.12), "trim": Color(0.25, 0.30, 0.22), "light": Color(0.7, 0.85, 1.0), "neon": Color(0.5, 0.8, 1.0), "keeper": "yaya11", "title": "RÜZGÂR TAPINAĞI"},
+	"yilan": {"w": 16.0, "d": 16.0, "h": 6.0, "floor": Color(0.62, 0.52, 0.36), "wall": Color(0.70, 0.58, 0.40), "trim": Color(0.32, 0.52, 0.38), "light": Color(0.4, 1.0, 0.55), "neon": Color(0.3, 1.0, 0.45), "keeper": "", "title": "YILANIN ODASI"},
+	"bulut": {"w": 20.0, "d": 20.0, "h": 8.0, "floor": Color(0.94, 0.92, 0.88), "wall": Color(0.62, 0.14, 0.12), "trim": Color(0.88, 0.68, 0.30), "light": Color(1.0, 0.92, 0.75), "neon": Color(1.0, 0.8, 0.35), "keeper": "yaya11", "title": "BULUT TAPINAĞI"},
 	"manastir": {"w": 22.0, "d": 28.0, "h": 8.0, "floor": Color(0.45, 0.28, 0.15), "wall": Color(0.65, 0.14, 0.1), "trim": Color(0.2, 0.1, 0.06), "light": Color(1.0, 0.75, 0.45), "neon": Color(1.0, 0.6, 0.2), "keeper": "yaya11", "title": "KASIRGA MANASTIRI"},
 }
 
@@ -50,7 +60,8 @@ func prompt(p: Vector3, in_car: bool) -> String:
 		if p.distance_to(b.door) < 1.8:
 			return "[E] Dışarı çık"
 		if p.distance_to(b.counter) < 2.6:
-			return "[E] " + ("Antrenman / dersler" if current == "dojo" else ("Meditasyon" if current == "manastir" else "Alışveriş"))
+			return "[E] " + {"dojo": "Antrenman / dersler", "manastir": "Meditasyon", "ruzgar": "Meditasyon", "bulut": "Meditasyon", "teknokule": "Danışma / asansör",
+				"yilan": "İncele", "ciftlik": "Usta ile çay"}.get(current, "Alışveriş")
 		return ""
 	var d := world.nearest_door(p, 7.0 if in_car else 2.6)
 	if d.is_empty():
@@ -123,6 +134,11 @@ func _exit(pl: Player) -> void:
 	_busy = true
 	await _fade_to(1.0)
 	var d := current_door
+	if current == "teknokule" and String(d.get("id", "")) == "tower_teras":
+		for wd in world.doors:
+			if String(wd.id) == "tower":
+				d = wd
+				break
 	var yaw: float = float(d.get("yaw", 0.0))
 	var out := Vector3(sin(yaw), 0, cos(yaw))
 	var pos: Vector3 = d.pos
@@ -243,11 +259,13 @@ func _build(kind: String) -> void:
 	# arka duvarda ışıklı tabela (duvara asılı)
 	_wall_sign(root, Vector3(0, H - 1.0, D * 0.5 - 0.17), String(st.title), st.neon)
 	# tezgâhtar
-	var keeper := CharacterVisual.new()
-	root.add_child(keeper)
-	keeper.setup(String(st.keeper), Game.slot_default_skin(String(st.keeper)))
-	keeper.position = Vector3(0, 0, cz + 1.3)
-	keeper.rotation.y = PI
+	var keeper: CharacterVisual = null
+	if String(st.keeper) != "":
+		keeper = CharacterVisual.new()
+		root.add_child(keeper)
+		keeper.setup(String(st.keeper), Game.slot_default_skin(String(st.keeper)))
+		keeper.position = Vector3(0, 0, cz + 1.3)
+		keeper.rotation.y = PI
 	_decor(root, body, W, D, H, st, kind, cz)
 	match kind:
 		"restoran":
@@ -264,8 +282,16 @@ func _build(kind: String) -> void:
 			_club(root, body, W, D, H)
 		"dojo":
 			_dojo(root, body, W, D, keeper)
-		"manastir":
+		"manastir", "ruzgar", "bulut":
 			_temple(root, body, W, D, H)
+		"cayevi", "ciftlik", "han", "sisli_bar", "sisli_balik":
+			_teahouse(root, body, W, D, st)
+		"teknokule":
+			_lobby(root, body, W, D, H)
+		"sisli_hurda":
+			_junk(root, body, W, D)
+		"yilan":
+			_snake_room(root, body, W, D, H)
 	built[kind] = {"root": root, "spawn": root.position + Vector3(0, 0.2, -D * 0.5 + 1.6), "door": root.position + Vector3(0, 0.2, -D * 0.5 + 0.9),
 		"counter": root.position + Vector3(0, 0.2, cz - 1.0)}
 
@@ -682,3 +708,110 @@ func _decor(root: Node3D, body: StaticBody3D, W: float, D: float, H: float, st: 
 		sh.position = lp
 		root.add_child(sh)
 		_box(root, null, lp - Vector3(0, 0.16, 0), Vector3(0.2, 0.05, 0.2), Game.emissive(st.light, 3.0))
+
+
+
+func _teahouse(root: Node3D, body: StaticBody3D, W: float, D: float, st: Dictionary) -> void:
+	## alçak masalar, minderler, raflarda çay kavanozları, kâğıt fenerler
+	var wood := Game.paint(Color(st.trim).darkened(0.2), 0.0, 0.7)
+	var cushion := Game.paint(Color(0.75, 0.25, 0.2), 0.0, 0.9)
+	for i in 3:
+		for j in 2:
+			var p := Vector3(-W * 0.3 + i * W * 0.3, 0, -D * 0.15 + j * 3.2)
+			_box(root, body, p + Vector3(0, 0.25, 0), Vector3(1.8, 0.5, 1.2), wood)
+			for s2 in [-1.0, 1.0]:
+				_box(root, null, p + Vector3(0, 0.08, s2 * 1.1), Vector3(1.2, 0.16, 0.7), cushion)
+	for k in 3:
+		_box(root, body, Vector3(-W * 0.5 + 0.4, 1.0 + k * 0.7, D * 0.1), Vector3(0.5, 0.06, D * 0.5), wood)
+		for q in 6:
+			var jar := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.12
+			cm.bottom_radius = 0.14
+			cm.height = 0.35
+			jar.mesh = cm
+			jar.material_override = Game.paint([Color(0.3, 0.6, 0.4), Color(0.8, 0.6, 0.2), Color(0.6, 0.2, 0.2)][q % 3], 0.2, 0.4)
+			jar.position = Vector3(-W * 0.5 + 0.4, 1.22 + k * 0.7, D * 0.1 - D * 0.2 + q * D * 0.08)
+			root.add_child(jar)
+	for i in 4:
+		var lp := Vector3(-W * 0.3 + i * W * 0.2, 3.0, 0)
+		var lan := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = 0.3
+		sm.height = 0.7
+		lan.mesh = sm
+		lan.material_override = Game.emissive(Color(1.0, 0.35, 0.2), 1.6)
+		lan.position = lp
+		root.add_child(lan)
+
+
+func _lobby(root: Node3D, body: StaticBody3D, W: float, D: float, H: float) -> void:
+	## Tekno Kule lobisi: parlak zemin, danışma, iki asansör kapısı, dev ekran
+	var steel := Game.paint(Color(0.75, 0.77, 0.8), 0.9, 0.2)
+	for s2 in [-1.0, 1.0]:
+		_box(root, null, Vector3(s2 * 4.0, 1.6, D * 0.5 - 0.2), Vector3(2.4, 3.2, 0.1), steel)
+		_neon(root, Vector3(s2 * 4.0, 3.4, D * 0.5 - 0.25), Vector3(2.6, 0.06, 0.06), Color(0.2, 0.95, 0.9))
+	_box(root, null, Vector3(0, H * 0.6, D * 0.5 - 0.2), Vector3(10.0, 3.0, 0.1), Game.emissive(Color(0.1, 0.5, 0.6), 1.2))
+	for s2 in [-1.0, 1.0]:
+		for k in 3:
+			var plant := MeshInstance3D.new()
+			var sm := SphereMesh.new()
+			sm.radius = 0.6
+			sm.height = 1.2
+			plant.mesh = sm
+			plant.material_override = Game.paint(Color(0.2, 0.5, 0.25), 0.0, 0.8)
+			plant.position = Vector3(s2 * (W * 0.5 - 1.5), 0.9, -D * 0.3 + k * 4.0)
+			root.add_child(plant)
+			_box(root, body, Vector3(s2 * (W * 0.5 - 1.5), 0.3, -D * 0.3 + k * 4.0), Vector3(1.0, 0.6, 1.0), steel)
+
+
+func _junk(root: Node3D, body: StaticBody3D, W: float, D: float) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 18:
+		var s := Vector3(rng.randf_range(0.6, 1.6), rng.randf_range(0.4, 1.4), rng.randf_range(0.6, 1.6))
+		var p := Vector3(rng.randf_range(-W * 0.45, W * 0.45), s.y * 0.5, rng.randf_range(-D * 0.3, D * 0.2))
+		if absf(p.x) < 2.0:
+			continue
+		var b := _box(root, body, p, s, Game.paint([Color(0.45, 0.35, 0.28), Color(0.5, 0.5, 0.52), Color(0.3, 0.35, 0.4)][i % 3], 0.4, 0.6))
+		b.rotation.y = rng.randf() * TAU
+
+
+func _snake_room(root: Node3D, body: StaticBody3D, W: float, D: float, H: float) -> void:
+	## yeşil ışıklı gizli oda: ortada yılan heykeli, duvarlarda yazıtlar
+	var jade := Game.paint(Color(0.3, 0.55, 0.38), 0.4, 0.35)
+	for k in 5:
+		var seg := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 1.0 - k * 0.12
+		cm.bottom_radius = 1.1 - k * 0.12
+		cm.height = 0.8
+		seg.mesh = cm
+		seg.material_override = jade
+		seg.position = Vector3(0, 0.4 + k * 0.8, 0)
+		root.add_child(seg)
+	_box(root, body, Vector3(0, 2.0, 0), Vector3(2.0, 4.0, 2.0), null)
+	var head := _box(root, null, Vector3(0, 4.6, 0.4), Vector3(1.4, 0.9, 1.8), jade)
+	head.rotation.x = 0.2
+	for s2 in [-1.0, 1.0]:
+		_box(root, null, Vector3(s2 * (W * 0.5 - 0.2), H * 0.5, 0), Vector3(0.05, H * 0.5, D * 0.6), Game.emissive(Color(0.3, 1.0, 0.45), 0.8))
+
+
+func elevator(pl: Player) -> void:
+	## Tekno Kule lobisinden seyir terasına çık (iç mekândan çıkıp kulenin tepesine ışınlan)
+	var tower: Node3D = world.models.get("tower")
+	if tower == null or current == "":
+		return
+	_busy = true
+	await _fade_to(1.0)
+	(built[current].root as Node3D).visible = false
+	current = ""
+	_lights(true)
+	var t: Vector3 = tower.get("terrace")
+	pl.global_position = tower.global_transform * t + Vector3(0, 0.4, 0)
+	pl.velocity = Vector3.ZERO
+	pl.rig.global_position = pl.global_position + Vector3(0, 1.55, 0)
+	await get_tree().create_timer(0.3).timeout
+	await _fade_to(0.0)
+	Game.notify("Tekno Kule — Seyir Terası (193 m)", 3.0)
+	_busy = false

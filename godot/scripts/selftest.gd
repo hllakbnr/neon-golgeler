@@ -40,17 +40,12 @@ func run() -> void:
 	world = boot.world
 	player = boot.player
 	await _frames(30)
-	await _t_walls()
-	await _t_peds_solid()
-	await _t_peds_buildings()
-	await _t_traffic()
-	await _t_car_drive()
-	await _t_props()
-	await _t_spin_traffic()
-	await _t_interiors()
-	await _t_dragon()
-	await _t_police_spawn()
-	await _t_ui()
+	var only := OS.get_environment("NG_ONLY")
+	for t in ["_t_walls", "_t_peds_solid", "_t_peds_buildings", "_t_traffic", "_t_car_drive", "_t_props", "_t_spin_traffic",
+			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator"]:
+		if only != "" and not t.contains(only):
+			continue
+		await call(t)
 	var fails := 0
 	var lines := PackedStringArray()
 	for r in results:
@@ -178,7 +173,8 @@ func _t_traffic() -> void:
 
 
 func _t_car_drive() -> void:
-	## oyuncu arabaya biner, ileri sürer, frenler, iner
+	## oyuncu arabaya biner, ileri sürer, frenler, iner (başlangıç noktasındaki park hâlindeki araç)
+	await _place(Vector3(-88.5, 0.4, -36.0), PI)
 	var car: Car = null
 	var bd := 1e9
 	for c in get_tree().get_nodes_in_group("cars"):
@@ -189,6 +185,8 @@ func _t_car_drive() -> void:
 	if car == null:
 		_ok("Araba sürüşü", false, "araba yok")
 		return
+	if OS.has_environment("NG_DBG"):
+		print("ARABA ", car.model, " ", car.global_position, " oyuncu ", player.global_position)
 	await _place(car.global_position + Vector3(1.6, 0.3, 0))
 	player._try_enter()
 	await _frames(10)
@@ -326,3 +324,138 @@ func _t_ui() -> void:
 	Input.action_release("weapon_wheel")
 	await _frames(5)
 	_ok("Harita, telefon, silah çarkı açılıp kapanıyor", true)
+
+
+func _ray_down(p: Vector3, dist := 60.0) -> Dictionary:
+	var q := PhysicsRayQueryParameters3D.create(p, p + Vector3(0, -dist, 0))
+	q.exclude = [player.get_rid()]
+	return world.get_world_3d().direct_space_state.intersect_ray(q)
+
+
+func _t_world() -> void:
+	## yeni dünya: simge yapılar kuruldu mu, her birine inip yürünebiliyor mu, kapıların önünde zemin var mı, yollar sağlam mı
+	var want := ["manastir", "kizilfener", "cay", "yilan", "ruzgar", "isik", "sis", "bulut", "tower", "cayevi"]
+	var missing := []
+	for id in want:
+		if not world.models.has(id):
+			missing.append(id)
+	_ok("Simge yapıların hepsi kuruldu", missing.is_empty(), "eksik: %s" % ", ".join(missing) if not missing.is_empty() else "%d yapı" % want.size())
+	# her yapının giriş noktasına in, 1 sn bekle, 1,5 sn ileri yürü: düşmemeli, takılmamalı
+	var bad := []
+	for id in want:
+		if not world.models.has(id):
+			continue
+		var sp: Vector3 = world.model_spawn(id)
+		var hit := _ray_down(sp + Vector3(0, 6, 0), 40.0)
+		if hit.is_empty():
+			bad.append("%s:zemin yok" % id)
+			continue
+		await _place((hit.position as Vector3) + Vector3(0, 0.6, 0), 0.0)
+		await _frames(40)
+		var y0 := player.global_position.y
+		if y0 < (hit.position as Vector3).y - 2.0:
+			bad.append("%s:düştü" % id)
+			continue
+		Input.action_press("move_forward")
+		await _frames(90)
+		Input.action_release("move_forward")
+		await _frames(20)
+		if player.global_position.y < y0 - 6.0:
+			bad.append("%s:yürürken düştü (%.0f m)" % [id, y0 - player.global_position.y])
+	_ok("Simge yapılara inilip yüründü", bad.is_empty(), ", ".join(bad))
+	# kapıların önünde zemin olmalı (havada ya da su altında kapı yok)
+	var floating := []
+	for d in world.doors:
+		var p: Vector3 = d.pos
+		if p.x > 20000.0:
+			continue
+		var h := _ray_down(p + Vector3(0, 1.5, 0), 6.0)
+		if h.is_empty():
+			floating.append(String(d.id))
+	_ok("Kapıların önü yürünebilir", floating.is_empty(), ", ".join(floating) if not floating.is_empty() else "%d kapı" % world.doors.size())
+	# yollar: her 150 m'de bir yol yüzeyi yolun hizasında olmalı (çökük/uçan yol yok)
+	var road_bad := 0
+	var road_n := 0
+	var worst := ""
+	for r in world.roads:
+		var acc := 0.0
+		var last := Vector3.ZERO
+		for k in r.pts.size():
+			var p := Vector3(r.pts[k][0], r.pts[k][1], r.pts[k][2])
+			if k > 0:
+				acc += p.distance_to(last)
+			last = p
+			if acc < 150.0:
+				continue
+			acc = 0.0
+			road_n += 1
+			var h := _ray_down(p + Vector3(0, 8, 0), 20.0)
+			if h.is_empty() or absf((h.position as Vector3).y - (p.y + 0.22)) > 1.2:
+				road_bad += 1
+				worst = "%s @ %s" % [r.name, p.snapped(Vector3.ONE)]
+	_ok("Yollar araziyle hizalı (%d nokta)" % road_n, road_bad <= 2, "%d sorunlu %s" % [road_bad, worst])
+	# Bulut Krallığı'nın ana adasının üstü sağlam zemin
+	var sky := _ray_down(World.SKY + Vector3(0, 20, 30), 60.0)
+	_ok("Bulut Krallığı'nda yere basılıyor", not sky.is_empty() and absf((sky.position as Vector3).y - World.SKY.y) < 3.0, "" if not sky.is_empty() else "zemin yok")
+	await _place(Vector3(-88.5, 0.4, -36.0), PI)
+
+
+
+func _t_sky() -> void:
+	## ejderhayla Bulut Krallığı'na yükselip ana adaya inilebiliyor mu
+	var start := Vector3(World.SKY.x - 260, 0, World.SKY.z + 320)
+	start.y = world.ground_y(start.x, start.z) + 1.0
+	await _place(start)
+	player.powers._summon()
+	await _frames(30)
+	var d = player.powers.dragon
+	if d == null:
+		_ok("Ejderhayla Bulut Krallığı'na çıkılıyor", false, "ejderha çağrılamadı")
+		return
+	var y0 := player.global_position.y
+	Input.action_press("jump")
+	Input.action_press("sprint")
+	Input.action_press("move_forward")
+	await _frames(300)
+	Input.action_release("move_forward")
+	Input.action_release("sprint")
+	Input.action_release("jump")
+	var climb := (player.global_position.y - y0) / 5.0
+	var need := (World.SKY.y + 20.0 - y0) / maxf(climb, 0.1)
+	_ok("Ejderhayla Bulut Krallığı'na çıkılıyor", climb > 8.0 and need < 120.0, "%.0f m/sn tırmanış, ~%.0f sn" % [climb, need])
+	# ana adanın üstüne getir ve in
+	d.global_position = World.SKY + Vector3(0, 25, 30)
+	d.vel = Vector3.ZERO
+	d.speed = 0.0
+	await _frames(5)
+	d.dismiss()
+	for i in 600:
+		await get_tree().physics_frame
+		if player.mount == null:
+			break
+	await _frames(40)
+	var on := player.mount == null and absf(player.global_position.y - World.SKY.y) < 4.0
+	_ok("Ejderhadan Bulut Krallığı'na iniliyor", on, "y=%.1f (ada %.0f)" % [player.global_position.y, World.SKY.y])
+	await _place(Vector3(-88.5, 0.4, -36.0), PI)
+
+
+func _t_elevator() -> void:
+	## Tekno Kule: lobiye gir, asansörle seyir terasına çık, terastan lobiye dön ve sokağa çık
+	var tower_door := {}
+	for d in world.doors:
+		if String(d.id) == "tower":
+			tower_door = d
+	if tower_door.is_empty():
+		_ok("Tekno Kule asansörü", false, "kapı yok")
+		return
+	await _place((tower_door.pos as Vector3) + Vector3(0, 0.3, 0))
+	world.try_door(player)
+	await _frames(50)
+	var inside: bool = world.interiors.current == "teknokule"
+	world.interiors.elevator(player)
+	await _frames(60)
+	var top := player.global_position.y > 180.0
+	await _frames(60)
+	var stay := player.global_position.y > 180.0 and player.is_on_floor()
+	_ok("Tekno Kule: lobi + asansörle seyir terası", inside and top and stay, "lobi=%s teras_y=%.0f" % [inside, player.global_position.y])
+	await _place(Vector3(-88.5, 0.4, -36.0), PI)

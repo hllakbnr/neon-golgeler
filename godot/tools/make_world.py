@@ -1,23 +1,27 @@
 #!/usr/bin/env python3
-"""Neon Gölgeler dünya üreticisi.
+"""Neon Gölgeler dünya üreticisi (sürüm 2: büyük hilal kıta, yaklaşık 8 x 10 km).
 
-Ninjago'nun genel coğrafyasından ilham alan ama tamamen özgün adlarla bir kıta üretir:
-kuzeybatı kıyısında başkent (Neon Şehir), kuzeyinde dağ tepesinde Kasırga Manastırı,
-doğusunda Kum Denizi çölü, ortada kuzey-güney uzanan sıradağlar, kuzeydoğuda karlı huş ormanı
-ve buzullar, doğu kıyısında kazıklar üstünde Sis Kasabası, güneyde çay köyü, batıda volkan adaları.
+Ninjago dünyasının genel coğrafyasından esinlenen ama özgün adlı bir kıta:
+  - Neokent (başkent) kıtanın kuzeybatı kıyısında, dünya merkezinde (0, 0); doğusunda Çorak Topraklar ve Kum Denizi.
+  - Kuzeyde Ak Huş Ormanı (karlı), Buzul Düzlükleri ve Rüzgârlı Zirveler; zirvelerin üstündeki fırtına gözünde Bulut Krallığı.
+  - Zirvelerin eteğinde Hayalet Korusu ve terk edilmiş Rüzgâr Tapınağı.
+  - Kum Denizi'nin ortasında kuma gömülü Kayıp Yılan Kenti; doğusunda Orta Sıradağlar ve Atalar Geçidi.
+  - Doğu kıyısında Doğu Ormanları, nehir ve kazıklar üstündeki Sisliköy.
+  - Güneyde Erişilmez Dağlar: en sivri tepede Kasırga Manastırı, yamaçta Kızılfener Köyü.
+  - Hilal Koyu'nun güney kıyısında şelaleli Çay Vadisi (Demlenmiş Bilgelik çay çiftliği).
+  - Koyun ağzında taş geçitle bağlı Karanlık Ada ve dağın içindeki Işık Tapınağı.
 
 Çıktılar (godot/data/):
   world_h.bin  float32 yükseklik (satır = z, sütun = x)
   world_c.bin  uint8 RGBA zemin rengi (a = kaya oranı)
   world_r.bin  uint8 bölge kimliği
-  world.json   yollar, şehir blokları/binalar, önemli yerler, ağaçlar, adalar
-  map.png      harita görseli (uydu/çizim karışımı, yollar ve binalar dahil)
+  world.json   yollar, nehirler, şehir, önemli yerler, simge yapılar, ağaçlar, adalar
+  map.png      harita görseli
 Hepsi deterministik (sabit tohum). numpy + scipy + pillow gerekir.
 """
 import json
 import math
 import os
-import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -25,8 +29,8 @@ from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'data')
-X0, X1 = -1700.0, 3500.0
-Z0, Z1 = -1900.0, 4700.0
+X0, X1 = -2800.0, 7200.0
+Z0, Z1 = -5200.0, 6000.0
 STEP = 8.0
 W = int((X1 - X0) / STEP) + 1
 H = int((Z1 - Z0) / STEP) + 1
@@ -37,12 +41,17 @@ XX, ZZ = np.meshgrid(xs, zs)
 
 # şehir ızgarası (Godot ile aynı sabitler)
 CELL, ROAD_W, WALK = 80.0, 12.0, 5.0
-GX, GZ = 5, 4                     # bloklar: i = -GX..GX-1, j = -GZ..GZ-1
+GX, GZ = 7, 5                     # bloklar: i = -GX..GX-1, j = -GZ..GZ-1
 BLOCK = CELL - ROAD_W - WALK * 2
 CITY_X, CITY_Z = GX * CELL, GZ * CELL
 EDGE_X, EDGE_Z = CITY_X + 6, CITY_Z + 6
 
-rng = np.random.default_rng(20261128)
+# simge yapıların yerleri (Godot'ta World sabitleriyle aynı olmalı)
+MON = (3700.0, 3900.0, 330.0)      # Kasırga Manastırı platosu (x, z, y)
+MON_TER = MON[2] - 31.0            # manastır kayasının çevresindeki teras (merdiven buraya iner)
+SKY = (3300.0, -3950.0, 1150.0)    # Bulut Krallığı merkezi (x, z, y)
+
+rng = np.random.default_rng(20261129)
 
 
 def px(x):
@@ -78,7 +87,7 @@ _warp = None
 def ell(cx, cz, rx, rz):
     global _warp
     if _warp is None:
-        _warp = fbm(11, 6, 4)
+        _warp = fbm(11, 9, 4)
     return np.sqrt(((XX - cx) / rx) ** 2 + ((ZZ - cz) / rz) ** 2) * (1 + _warp * 0.35)
 
 
@@ -97,27 +106,37 @@ def poly_dist(pts):
     return d
 
 
-# ------------------------------------------------------------------ kıta şekli
-COAST = [(-520, -560), (-430, -900), (-260, -1290), (80, -1640), (520, -1830), (660, -1560), (760, -1600), (820, -1850),
-         (1200, -1880), (1800, -1760), (2150, -1700), (2230, -1500), (2330, -1560), (2400, -1560), (2950, -1210),
-         (3200, -760), (3050, -560), (3250, -380), (3300, 80), (3200, 800), (3080, 1400), (2960, 1720),
-         (2760, 1880), (2700, 2140), (2940, 2320), (3000, 2800), (2780, 3350), (2480, 3880), (2060, 4330),
-         (1520, 4520), (1000, 4470), (640, 4250), (520, 3900), (700, 3520), (560, 3150), (380, 2800),
-         (120, 2520), (-120, 2250), (-160, 2050), (150, 1900), (360, 1600), (320, 1250), (80, 1000),
-         (-250, 820), (-450, 660), (-560, 440), (-500, 0), (-500, -300)]
+# ------------------------------------------------------------------ kıta şekli (hilal: koy batıya/güneybatıya açılır)
+COAST = [(-650, 600), (-690, 0), (-700, -700), (-640, -1400), (-520, -2100), (-280, -2800), (80, -3500), (550, -4150),
+         (1150, -4600), (1900, -4850), (2800, -4900), (3700, -4780), (4500, -4450), (5200, -3950), (5800, -3300),
+         (6250, -2500), (6500, -1600), (6600, -700), (6560, 120),
+         (6330, 330), (6140, 560), (6120, 800), (6280, 1020), (6520, 1200),                     # Sisliköy koyu
+         (6560, 1900), (6420, 2800), (6060, 3700), (5500, 4500), (4800, 5150), (3900, 5600), (2900, 5800),
+         (2000, 5660), (1250, 5320), (700, 4880), (380, 4470), (520, 4170),
+         (1000, 4020), (1600, 3820), (2150, 3420), (2540, 2820), (2700, 2150), (2560, 1600), (2120, 1200),
+         (1500, 1010), (900, 960), (300, 910), (-250, 860), (-600, 760)]
 ISLANDS = [  # ad, merkez x, z, yarıçap
-    ('ada', -1050, -950, 150),          # Güvenlikli Ada
-    ('orumcek', -760, 2330, 190),       # Örümcek Adası (orman)
-    ('atesA', -1300, 1250, 270),        # Ateş Adaları
-    ('atesB', -1470, 1850, 160),
-    ('atesC', -1080, 620, 95),
-    ('kucuk1', 3200, 3500, 70), ('kucuk2', -300, 3400, 90), ('kucuk3', 1900, -1950, 60)]
+    ('ada', -1350, -1300, 160),        # Güvenlikli Ada
+    ('karanlik', -120, 3480, 540),     # Karanlık Ada (Işık Tapınağı)
+    ('orumcek', 1450, 2480, 230),      # Örümcek Adası
+    ('atesA', -1750, 1650, 300),       # Ateş Adaları
+    ('atesB', -2050, 2380, 180),
+    ('atesC', -1320, 1080, 110),
+    ('kucuk1', 6950, 2500, 70), ('kucuk2', -900, 2650, 90), ('kucuk3', 3200, -4990, 55), ('kucuk4', 5650, 5050, 85),
+    ('kucuk5', -1100, 4600, 120)]
+CAUSEWAY = [(470, 4300), (330, 4140), (180, 3990)]   # Karanlık Ada'ya taş geçit
 
 
 def land_mask():
     img = Image.new('L', (W, H), 0)
     d = ImageDraw.Draw(img)
     d.polygon([(px(x), pz(z)) for x, z in COAST], fill=255)
+    return np.array(img) > 127
+
+
+def island_mask():
+    img = Image.new('L', (W, H), 0)
+    d = ImageDraw.Draw(img)
     for _, cx, cz, r in ISLANDS:
         d.ellipse([px(cx - r), pz(cz - r), px(cx + r), pz(cz + r)], fill=255)
     return np.array(img) > 127
@@ -129,35 +148,50 @@ def signed_dist(mask):
     return inside - outside
 
 
-print('kıta…')
+print('kıta…', W, 'x', H)
 m0 = land_mask()
 sd = signed_dist(m0)
-city_box = (np.abs(XX) < EDGE_X + 110) & (np.abs(ZZ) < EDGE_Z + 110)
-coast_noise = fbm(1, 7, 5) * 120 + fbm(2, 26, 3) * 30
-sd = sd + np.where(city_box, 0, coast_noise)
+city_box = (np.abs(XX) < EDGE_X + 130) & (np.abs(ZZ) < EDGE_Z + 130)
+coast_noise = fbm(1, 11, 6) * 190 + fbm(2, 44, 3) * 52 + fbm(21, 90, 2) * 16
+# kuzeybatıda ve güneydoğuda fiyort benzeri girintiler
+FJORDS = [[(-560, -2150), (-200, -2300), (60, -2500)], [(-200, -2900), (150, -3050), (380, -3300)], [(250, -3650), (600, -3700), (820, -3850)],
+          [(6380, -2300), (6050, -2150), (5850, -2000)], [(6100, 3500), (5750, 3420), (5500, 3300)], [(5350, 4600), (5100, 4350)],
+          [(3900, 5550), (3800, 5250)], [(1050, 5200), (1300, 4950)]]
+for fj in FJORDS:
+    fd = poly_dist(fj)
+    sd = sd - 120 * np.exp(-(fd / 55.0) ** 2)
+sisli_box = np.hypot(XX - 6250, ZZ - 760) < 520
+sd = sd + np.where(city_box | sisli_box, 0, coast_noise)
 land = sd > 0
+isd = signed_dist(island_mask()) + fbm(22, 40, 3) * 28
+land |= isd > 0
+cw_d = poly_dist(CAUSEWAY)
+land |= cw_d < 26                                         # taş geçit
 border = (XX < X0 + 120) | (XX > X1 - 120) | (ZZ < Z0 + 120) | (ZZ > Z1 - 120)
 land &= ~border
 # şehrin batı kıyısı (liman + sahil) düz bir hatta kalsın
 land |= (XX > -EDGE_X - 70) & (XX < EDGE_X + 300) & (np.abs(ZZ) < EDGE_Z + 60)
 land &= ~((XX < -EDGE_X - 95) & (np.abs(ZZ) < EDGE_Z + 40))
+land = ndimage.binary_opening(land, iterations=1) | (cw_d < 26)
 din = ndimage.distance_transform_edt(land) * STEP          # kıyıdan içeri uzaklık
 dout = ndimage.distance_transform_edt(~land) * STEP
 
 # ------------------------------------------------------------------ yükseklik
 print('yükseklik…')
-n_lo = fbm(3, 5, 6)
-n_mid = fbm(4, 18, 4)
-n_ridge = 1 - np.abs(fbm(5, 10, 5) * 2.2)
-h = 1.2 + np.minimum(din * 0.03, 22) + n_lo * 14 + n_mid * 4
+n_lo = fbm(3, 7, 6)
+n_mid = fbm(4, 24, 4)
+n_hi = fbm(41, 70, 3)
+n_ridge = 1 - np.abs(fbm(5, 14, 5) * 2.2)
+hills = np.clip(fbm(31, 16, 5) * 1.6, -0.4, 1.0)
+h = 1.2 + np.minimum(din * 0.025, 26) + n_lo * 16 + n_mid * 5 + n_hi * 0.9 + np.maximum(hills, 0) ** 1.5 * 70 * smoothstep(80, 500, din)
 h = np.maximum(h, 0.6)
 
-REG = {}  # bölge maskeleri (ağırlık 0..1)
+REG = {}  # bölge ağırlıkları (0..1)
 
 
 def ridge(pts, Hm, w):
     d = poly_dist(pts)
-    return Hm * np.exp(-(d / w) ** 2) * (0.75 + 0.45 * n_ridge)
+    return Hm * np.exp(-(d / w) ** 2) * (0.72 + 0.48 * n_ridge)
 
 
 def cone(cx, cz, Hm, w):
@@ -165,76 +199,142 @@ def cone(cx, cz, Hm, w):
     return Hm * np.exp(-(d / w) ** 2)
 
 
-mtn = np.zeros((H, W))
-north = ridge([(-330, -1180), (250, -1470), (900, -1600), (1400, -1500)], 250, 210)
-golden = cone(1320, -1300, 310, 170) + cone(1560, -1120, 240, 130) + cone(1120, -1130, 200, 120)
-central = ridge([(2080, -900), (2180, -250), (2080, 560), (2220, 1400), (2060, 2300), (2150, 2900)], 330, 260)
-glacier = ridge([(2480, -1380), (2880, -980), (3120, -520)], 420, 250)
-south = ridge([(700, 3200), (1100, 3600), (1600, 3800)], 110, 260)
-mon_peak = cone(180, -1000, 205, 190) + cone(330, -1120, 120, 110)
-mtn = np.maximum.reduce([north, golden, central, glacier, south, mon_peak])
-mtn *= smoothstep(0, 160, din)          # kıyıda dik düşmesin
-mtn += cone(-1300, 1250, 170, 120) - cone(-1300, 1250, 60, 30) * 1.6     # volkan + krater
-mtn += cone(-1470, 1850, 110, 80)
+alps = ridge([(1850, -4150), (2600, -4320), (3400, -4150), (4200, -3850), (4700, -3600)], 520, 420)
+alps += cone(2700, -4250, 220, 230) + cone(3500, -4100, 260, 210) + cone(4150, -3800, 180, 200)
+glacier = ridge([(250, -3700), (900, -4100), (1500, -4300)], 150, 380)
+golden = (cone(5100, -3250, 400, 230) + cone(5450, -2900, 300, 170) + cone(4800, -2980, 250, 160) + cone(5600, -3450, 220, 150)) * (0.75 + 0.45 * n_ridge)
+central = ridge([(4250, -3100), (4450, -1900), (4280, -700), (4480, 600), (4330, 1900)], 330, 300)
+south = ridge([(3350, 2550), (3900, 3150), (4450, 3800), (4950, 4450)], 340, 430)
+south += cone(4500, 3200, 220, 300) + cone(3200, 4350, 180, 260)
+dark = cone(-160, 3420, 250, 330) * (0.65 + 0.55 * n_ridge) + cone(-380, 3650, 140, 160) + cone(120, 3250, 110, 140)
+mtn = np.maximum.reduce([alps, glacier, golden, central, south, dark])
+mtn *= smoothstep(0, 220, din)          # kıyıda dik düşmesin
+mtn += cone(-1750, 1650, 190, 140) - cone(-1750, 1650, 70, 34) * 1.6     # volkan + krater
+mtn += cone(-2050, 2380, 120, 90)
 h = h + mtn
-REG['golden'] = np.clip(golden / 140, 0, 1)
+REG['golden'] = np.clip(golden / 150, 0, 1)
+REG['alps'] = np.clip(alps / 200, 0, 1)
 
-# Kum Denizi (çöl): kumul dalgaları, alçak
-desert = smoothstep(1.1, 0.75, ell(1150, 520, 640, 900))
-dunes = (np.sin((XX * 0.8 + ZZ * 0.6) / 38 + fbm(6, 14, 3) * 3) * 0.5 + 0.5) * 7 + fbm(7, 30, 3) * 3
-h = h * (1 - desert) + (10 + dunes + n_lo * 6) * desert
+# Atalar Geçidi: orta sıradağı kesen geçit
+pass_line = [(3950, 280), (4350, 300), (4750, 350)]
+pd = poly_dist(pass_line)
+pass_h = 70 + n_mid * 3
+h = np.where(pd < 190, h * smoothstep(50, 180, pd) + pass_h * (1 - smoothstep(50, 180, pd)), h)
+REG['pass'] = smoothstep(240, 80, pd)
+
+# Kum Denizi (çöl): kumul dalgaları
+desert = smoothstep(1.03, 0.86, ell(2850, -250, 1250, 1500))
+dunes = (np.sin((XX * 0.8 + ZZ * 0.6) / 42 + fbm(6, 18, 3) * 3) * 0.5 + 0.5) * 8 + fbm(7, 40, 3) * 3.5
+h = h * (1 - desert) + (14 + dunes + n_lo * 7) * desert
 REG['desert'] = desert
 # Çorak Topraklar (şehirle çöl arası)
-bad = smoothstep(1.1, 0.7, ell(600, 250, 260, 650)) * (1 - desert)
+bad = smoothstep(1.02, 0.85, ell(1150, -150, 480, 720)) * (1 - desert)
 REG['bad'] = bad
 # Kızıl Kanyon: kırmızı yayla + derin kanyon
-canyon_reg = smoothstep(1.25, 0.6, ell(1350, 1950, 520, 480))
-canyon_line = [(880, 1480), (1150, 1700), (1330, 1960), (1520, 2250), (1720, 2480)]
+canyon_reg = smoothstep(1.2, 0.62, ell(2050, -2250, 700, 460))
+canyon_line = [(1350, -1950), (1750, -2150), (2150, -2330), (2600, -2480), (2900, -2600)]
 cd = poly_dist(canyon_line)
-plateau = 70 + n_mid * 6
-cut = smoothstep(70, 28, cd)
-h = h * (1 - canyon_reg) + (plateau * (1 - cut) + (8 + n_mid * 2) * cut) * canyon_reg
+plateau = 82 + n_mid * 6
+cut = smoothstep(80, 30, cd)
+h = h * (1 - canyon_reg) + (plateau * (1 - cut) + (16 + n_mid * 2) * cut) * canyon_reg
 REG['canyon'] = canyon_reg
 # Ak Huş Ormanı (karlı)
-birch = smoothstep(1.1, 0.7, ell(2660, -330, 430, 520))
-h = h * (1 - birch * 0.4) + (38 + n_mid * 8) * birch * 0.4
+birch = smoothstep(1.02, 0.86, ell(450, -2450, 760, 760))
+h = h * (1 - birch * 0.35) + (46 + n_mid * 8) * birch * 0.35
 REG['birch'] = birch
-# Atalar Geçidi: orta sıradağı kesen geçit (dik duvarlar)
-pass_line = [(1850, 640), (2080, 620), (2330, 700)]
-pd = poly_dist(pass_line)
-h = np.where(pd < 160, h * smoothstep(40, 150, pd) + (55 + n_mid * 2) * (1 - smoothstep(40, 150, pd)), h)
-REG['pass'] = smoothstep(220, 60, pd)
-# Sakin Orman, çay köyü, sahil yamaçları
-REG['forest'] = smoothstep(1.1, 0.7, ell(500, 2450, 330, 420))
-REG['tea'] = smoothstep(1.1, 0.7, ell(1050, 3300, 360, 300))
-tea_terr = REG['tea']
-h = h * (1 - tea_terr * 0.5) + (45 + np.round(n_mid * 3) * 2) * tea_terr * 0.5
+REG['glacier'] = smoothstep(1.03, 0.84, ell(800, -3900, 750, 520))
+# Hayalet Korusu (ölü ağaçlar, sis)
+REG['haunt'] = smoothstep(1.03, 0.82, ell(1700, -3120, 420, 330))
+# Doğu Ormanları, Sakin Orman, Güney Tepeleri
+REG['east'] = smoothstep(1.1, 0.72, ell(5350, -200, 820, 2300))
+REG['forest'] = smoothstep(1.1, 0.7, ell(3050, 1750, 460, 540))
+REG['tail'] = smoothstep(1.1, 0.7, ell(1700, 5150, 900, 450))
+REG['dark'] = smoothstep(560, 380, np.hypot(XX + 120, ZZ - 3480))
+REG['dark'] = np.maximum(REG['dark'], smoothstep(40, 10, cw_d) * 0.6)
+
+# ------------------------------------------------------------------ simge yapılar için düz alanlar (pad)
+PADS = []   # x, z, iç yarıçap, dış yarıçap, y
+
+
+def pad(x, z, r0, r1, y):
+    PADS.append([x, z, r0, r1, y])
+
+
+# Kasırga Manastırı: sivri bir dağın tepesi; zirvede dar kaya (üstü düz), çevresinde merdivenin indiği teras
+dm = np.hypot(XX - MON[0], ZZ - MON[1])
+mon_mtn = MON_TER * np.exp(-(np.maximum(dm - 60, 0) / 430.0) ** 1.5) * (0.88 + 0.24 * n_ridge)
+h = np.maximum(h, mon_mtn)
+spire = np.where(dm < 16, MON[2] - 1.0, MON_TER + (MON[2] - 1.0 - MON_TER) * smoothstep(26, 16, dm))
+terr = smoothstep(150, 70, dm)
+h = np.where(dm < 26, spire, h * (1 - terr) + MON_TER * terr)
+PADS.append([MON[0], MON[1], 0, 0, MON[2]])
+# Kızılfener Köyü: dağ yamacında; arkasında kızıl kaya duvarı
+VIL = (3420.0, 3530.0, 0.0)
+VIL_DIR = np.array([MON[0] - VIL[0], MON[1] - VIL[1]]) / math.hypot(MON[0] - VIL[0], MON[1] - VIL[1])   # yokuş yukarı (manastıra doğru)
+vil_y = float(np.median(h[np.hypot(XX - VIL[0], ZZ - VIL[1]) < 130]))
+print('köy yüksekliği', round(vil_y, 1))
+h += cone(VIL[0] + VIL_DIR[0] * 170, VIL[1] + VIL_DIR[1] * 170, 110, 110) * (0.75 + 0.5 * n_ridge) * smoothstep(110, 160, np.hypot(XX - VIL[0], ZZ - VIL[1]))
+VIL = (VIL[0], VIL[1], vil_y)
+pad(VIL[0], VIL[1], 85, 150, vil_y)
+# Çay Vadisi: kayalık vadi + şelale yarı
+TEA = (2230.0, 4480.0, 26.0)
+x_cliff = 2462 + 38 * np.sin(ZZ / 90.0) + fbm(51, 60, 2) * 12
+cliff_z = smoothstep(4050, 4200, ZZ) * smoothstep(4900, 4750, ZZ)
+h += 125 * smoothstep(-14, 14, XX - x_cliff) * cliff_z * (0.92 + 0.16 * n_ridge)
+pad(TEA[0], TEA[1], 110, 190, TEA[2])
+REG['tea'] = smoothstep(260, 140, np.hypot(XX - TEA[0], ZZ - TEA[1]))
+# Kayıp Yılan Kenti: çölde kuma gömülü çukur
+SNAKE = (3000.0, -150.0, 8.0)
+pad(SNAKE[0], SNAKE[1], 190, 260, SNAKE[2])
+# Rüzgâr Tapınağı (Hayalet Korusu)
+WIND = (1700.0, -3120.0, 0.0)
+# Işık Tapınağı: Karanlık Ada'daki dağın içinde, kayalarla çevrili sahanlık
+LIGHT = (-150.0, 3380.0, 150.0)
+dl = np.hypot(XX - LIGHT[0], ZZ - LIGHT[1])
+ang = np.arctan2(ZZ - LIGHT[1], XX - LIGHT[0])
+# çevresinde yüksek kaya halkası, güneydoğuda (patikanın girdiği yer) açıklık
+gap = smoothstep(0.55, 0.25, np.abs(np.angle(np.exp(1j * (ang - 0.9)))))
+ring = 95 * np.exp(-((dl - 70) / 26) ** 2) * (1 - gap * 0.92) * (0.8 + 0.3 * n_ridge)
+h = np.where(dl < 140, np.maximum(h, LIGHT[2] - 2 + ring * smoothstep(40, 60, dl)), h)
+pad(LIGHT[0], LIGHT[1], 42, 60, LIGHT[2])
+# Sisliköy: koyun kıyısında kazık köy (kıyı şeridi alçak)
+SISLI = (6230.0, 770.0, 0.0)
+# Atalar Geçidi heykelleri
+GECIT = (4350.0, 300.0, 0.0)
 
 # şehir düzlüğü
 cbox = np.maximum(np.abs(XX) - EDGE_X, 0), np.maximum(np.abs(ZZ) - EDGE_Z, 0)
 cd_city = np.hypot(*cbox)
-city_w = smoothstep(140, 30, cd_city)
+city_w = smoothstep(150, 30, cd_city)
 h = h * (1 - city_w) + 0.0 * city_w
-# liman rıhtımı ve sahil bandı düz
 coastal_city = (XX < -EDGE_X + 1) & (XX > -EDGE_X - 72) & (np.abs(ZZ) < EDGE_Z + 50)
 h = np.where(coastal_city, np.where(ZZ < 0, -0.6, np.clip(0.4 - (-EDGE_X - XX) * 0.022, -2, 0.4)), h)
-# rıhtım betonunun altı: arazi rıhtım yüzeyinin altında kalsın (iç içe titreme olmasın)
 quay_box = (XX < -EDGE_X + 1) & (XX > -EDGE_X - 90) & (ZZ < 4) & (ZZ > -EDGE_Z - 10)
 h = np.where(quay_box, np.minimum(h, -0.6), h)
-# manastır platosu + merdiven rampası
-MON = (180.0, -1000.0, 190.0)
-dm = np.hypot(XX - MON[0], ZZ - MON[1])
-h = np.where(dm < 95, h * smoothstep(55, 95, dm) + MON[2] * (1 - smoothstep(55, 95, dm)), h)
-STAIR = [(180.0, -EDGE_Z - 8.0), (180.0, MON[1] + 62.0)]
 
-# deniz tabanı
-sea_floor = SEA - 1.0 - np.clip(dout * 0.05, 0, 34)
+# taş geçit: dalgaların üstünde alçak kayalık sırt
+cwh = 4.5 + n_mid * 1.5
+h = np.where(cw_d < 26, np.maximum(h * (cw_d / 26), cwh * smoothstep(26, 8, cw_d)), h)
+
+# pad'leri uygula (manastır hariç: kendi şekli var)
+for x, z, r0, r1, y in PADS:
+    if r1 <= 0:
+        continue
+    d = np.hypot(XX - x, ZZ - z)
+    wgt = 1 - smoothstep(r0, r1, d)
+    h = h * (1 - wgt) + y * wgt
+
+# deniz tabanı + kumsal
+sea_floor = SEA - 1.0 - np.clip(dout * 0.05, 0, 40)
 beach = smoothstep(40, 0, din) * (1 - smoothstep(60, 140, mtn))
 h = np.where(land, h * (1 - beach) + np.clip(h, 0.2, 1.4) * beach, sea_floor)
 h = np.where(land & (din < 10), np.minimum(h, 0.3), h)
+# Sisliköy kıyısı sığ: kazıklar suya otursun
+sis_d = np.hypot(XX - SISLI[0], ZZ - SISLI[1])
+h = np.where((sis_d < 230) & ~land, np.maximum(h, SEA - 3.5), h)
 
-# ------------------------------------------------------------------ yollar
-print('yollar…')
+# ------------------------------------------------------------------ nehirler (yatak oyulur, su şeridi ayrı çizilir)
+print('nehirler…')
 
 
 def sample_h(x, z):
@@ -242,7 +342,7 @@ def sample_h(x, z):
     return float(ndimage.map_coordinates(h, [[fz], [fx]], order=1)[0])
 
 
-def densify(pts, step=8.0):
+def densify(pts, step=8.0, smooth=3):
     out = []
     for a, b in zip(pts[:-1], pts[1:]):
         L = math.hypot(b[0] - a[0], b[1] - a[1])
@@ -251,38 +351,89 @@ def densify(pts, step=8.0):
             t = k / n
             out.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t))
     out.append(pts[-1])
-    # Catmull-Rom yumuşatma (köşeler yuvarlansın)
-    sm = [out[0]]
-    for i in range(1, len(out) - 1):
-        sm.append(((out[i - 1][0] + 2 * out[i][0] + out[i + 1][0]) / 4, (out[i - 1][1] + 2 * out[i][1] + out[i + 1][1]) / 4))
-    sm.append(out[-1])
-    for _ in range(3):
+    sm = out
+    for _ in range(smooth + 1):
         sm = [sm[0]] + [((sm[i - 1][0] + 2 * sm[i][0] + sm[i + 1][0]) / 4, (sm[i - 1][1] + 2 * sm[i][1] + sm[i + 1][1]) / 4) for i in range(1, len(sm) - 1)] + [sm[-1]]
     return sm
 
 
-def profile(pts, grade=0.09, fixed=None, bridge=False):
+RIVERS = []
+
+
+def river(name, pts, width, end_y=SEA):
+    p = densify(pts, 10.0, 4)
+    ys = np.array([sample_h(x, z) for x, z in p])
+    ys = np.convolve(np.pad(ys, 6, mode='edge'), np.ones(13) / 13, mode='same')[6:-6]
+    ys[-1] = end_y
+    for i in range(len(ys) - 2, -1, -1):          # akış yönünde hep inen
+        ys[i] = max(ys[i], ys[i + 1] + 0.02)
+    for i in range(1, len(ys)):
+        ys[i] = min(ys[i], ys[i - 1])
+    ys = np.maximum(ys - 2.0, end_y)              # su yüzeyi araziden biraz aşağıda
+    RIVERS.append({'name': name, 'width': width, 'pts': [[round(x, 2), round(float(y), 2), round(z, 2)] for (x, z), y in zip(p, ys)]})
+    return p, ys
+
+
+def carve(p, ys, width, depth=2.2):
+    half = width * 0.5
+    for (ax, az), (bx, bz), ya, yb in zip(p[:-1], p[1:], ys[:-1], ys[1:]):
+        x0i = int(max(0, px(min(ax, bx) - width * 2)))
+        x1i = int(min(W - 1, px(max(ax, bx) + width * 2))) + 1
+        z0i = int(max(0, pz(min(az, bz) - width * 2)))
+        z1i = int(min(H - 1, pz(max(az, bz) + width * 2))) + 1
+        sx, sz = XX[z0i:z1i, x0i:x1i], ZZ[z0i:z1i, x0i:x1i]
+        dx, dz = bx - ax, bz - az
+        L2 = dx * dx + dz * dz + 1e-9
+        t = np.clip(((sx - ax) * dx + (sz - az) * dz) / L2, 0, 1)
+        d = np.hypot(sx - (ax + t * dx), sz - (az + t * dz))
+        yy = ya + (yb - ya) * t
+        bed = yy - depth * (1 - smoothstep(0, half, d))
+        bank = yy + 0.6 + (d - half) * 0.35
+        tgt = np.where(d < half, bed, np.minimum(bank, h[z0i:z1i, x0i:x1i]))
+        wgt = 1 - smoothstep(half, half * 3.2, d)
+        sub = h[z0i:z1i, x0i:x1i]
+        h[z0i:z1i, x0i:x1i] = np.where(wgt > 0, np.minimum(sub, sub * (1 - wgt) + tgt * wgt), sub)
+
+
+rp, ry = river('Gümüş Nehir', [(4650, -3550), (4950, -2900), (5250, -2100), (5500, -1400), (5800, -900), (6150, -600), (6640, -420)], 26.0)
+carve(rp, ry, 26.0)
+rp2, ry2 = river('Huş Deresi', [(1000, -3350), (800, -2900), (520, -2450), (250, -1900), (-150, -1500), (-620, -1350), (-760, -1330)], 16.0)
+carve(rp2, ry2, 16.0, 1.8)
+# Çay Vadisi deresi: şelalenin dibinden koya
+FALL = (2430.0, 4470.0)                              # şelalenin düştüğü yer
+FALL_TOP = sample_h(2510, 4480)
+rp3, ry3 = river('Çay Deresi', [(FALL[0], FALL[1]), (2300, 4420), (2150, 4300), (1950, 4120), (1700, 3950)], 12.0)
+carve(rp3, ry3, 12.0, 1.5)
+WATERFALLS = [{'top': [2512.0, round(FALL_TOP + 2.0, 2), 4480.0], 'bottom': [FALL[0], round(float(ry3[0]), 2), FALL[1]], 'width': 18.0}]
+
+# ------------------------------------------------------------------ yollar
+print('yollar…')
+
+
+def profile(pts, grade=0.09, fixed=None):
     ys = np.array([sample_h(x, z) for x, z in pts])
     ys = np.maximum(ys, 1.0)
+    n = len(ys)
+    fix = {}
     if fixed:
         for i, y in fixed.items():
-            ys[i if i >= 0 else len(ys) + i] = y
+            fix[i if i >= 0 else n + i] = y
     k = 9
     ys2 = np.convolve(np.pad(ys, k, mode='edge'), np.ones(2 * k + 1) / (2 * k + 1), mode='same')[k:-k]
-    if fixed:
-        for i, y in fixed.items():
-            ys2[i if i >= 0 else len(ys2) + i] = y
+    for i, y in fix.items():
+        ys2[i] = y
     L = [0.0]
     for a, b in zip(pts[:-1], pts[1:]):
         L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
-    for _ in range(3):  # eğim sınırı
-        for i in range(1, len(ys2)):
+    for _ in range(6):  # eğim sınırı (sabit noktalar değişmez)
+        for i in range(1, n):
+            if i in fix:
+                continue
             ys2[i] = np.clip(ys2[i], ys2[i - 1] - grade * (L[i] - L[i - 1]), ys2[i - 1] + grade * (L[i] - L[i - 1]))
-        for i in range(len(ys2) - 2, -1, -1):
+        for i in range(n - 2, -1, -1):
+            if i in fix:
+                continue
             ys2[i] = np.clip(ys2[i], ys2[i + 1] - grade * (L[i + 1] - L[i]), ys2[i + 1] + grade * (L[i + 1] - L[i]))
-    if fixed:
-        for i, y in fixed.items():
-            ys2[i if i >= 0 else len(ys2) + i] = y
     return ys2
 
 
@@ -295,23 +446,41 @@ def road(name, pts, width=11.0, kind='yol', grade=0.09, fixed=None, start_city=T
     if fixed:
         fx.update(fixed)
     ys = profile(p, grade, fx)
+    L = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(p[:-1], p[1:]))
+    mx = max(abs(ys[i + 1] - ys[i]) / max(1e-3, math.hypot(p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1])) for i in range(len(p) - 1))
+    print('  yol %-16s %5.0f m  %6.1f → %6.1f  en dik %.2f' % (name, L, ys[0], ys[-1], mx))
     ROADS.append({'name': name, 'kind': kind, 'width': width, 'pts': [[round(x, 2), round(float(y), 2), round(z, 2)] for (x, z), y in zip(p, ys)]})
 
 
-road('Manastır Yolu', [(400, -EDGE_Z), (520, -500), (720, -640), (800, -860), (700, -1080), (500, -1200), (330, -1200), (230, -1110),
-                       (195, -1068)], 10.0, 'dag', 0.135, {-1: MON[2]})
-road('Çöl Otoyolu', [(EDGE_X, 0), (650, 40), (1000, 180), (1400, 380), (1820, 630), (2080, 620), (2330, 700), (2650, 950),
-                     (2880, 1300), (2930, 1680)], 14.0, 'otoyol', 0.07)
-road('Güney Yolu', [(0, EDGE_Z), (150, 650), (480, 1050), (640, 1550), (640, 2100), (760, 2700), (1000, 3250), (1280, 3800),
-                    (1450, 4300)], 12.0, 'yol', 0.08)
-road('Kanyon Yolu', [(1400, 380), (1320, 900), (1150, 1500), (1330, 1960), (1520, 2250), (1720, 2480), (2200, 2650), (2780, 2330)],
-     11.0, 'yol', 0.08, start_city=False)
-road('Kuzey Yolu', [(1000, 180), (1120, -300), (1260, -760), (1700, -1060), (2300, -1080), (2620, -600), (2860, 80), (2950, 700),
-                    (2880, 1300)], 11.0, 'yol', 0.1, start_city=False)
-road('Lunapark Yolu', [(-200, EDGE_Z), (-230, 470)], 9.0, 'yol', 0.08)
+# Doğu Otoyolu: Neokent → Çorak Topraklar → Kum Denizi → Atalar Geçidi → Doğu Ormanları → Sisliköy
+road('Doğu Otoyolu', [(EDGE_X, 0), (800, 20), (1300, -60), (1900, -40), (2500, 120), (2850, 200), (3400, 260), (3950, 280),
+                      (4350, 300), (4750, 350), (5200, 420), (5650, 560), (5950, 700), (6080, 760)], 15.0, 'otoyol', 0.07)
+# Kayıp Yılan Kenti sapağı
+road('Kum Yolu', [(2850, 200), (2950, 60), (3000, -20)], 10.0, 'yol', 0.08, {-1: SNAKE[2] + 0.3}, start_city=False)
+# Kuzey Yolu: Neokent → Ak Huş Ormanı → Hayalet Korusu → Rüzgâr Tapınağı → Kızıl Kanyon → çöl
+road('Kuzey Yolu', [(80, -EDGE_Z), (120, -900), (260, -1500), (420, -2100), (600, -2650), (900, -3000), (1300, -3150), (1600, -3150)],
+     12.0, 'yol', 0.09)
+road('Kanyon Yolu', [(420, -2100), (900, -2050), (1400, -2000), (1800, -2180), (2250, -2350), (2700, -2400), (3000, -2100), (3100, -1500),
+                     (2950, -900), (2850, -500)], 11.0, 'yol', 0.09, start_city=False)
+# Güney Yolu: Neokent → koy kıyısı → Sakin Orman → Kızılfener Köyü (+ çay vadisi sapağı)
+road('Güney Yolu', [(360, EDGE_Z), (700, 760), (1250, 760), (1900, 880), (2500, 1150), (2750, 1600), (2800, 2150), (2720, 2650),
+                    (2860, 3020), (3060, 3250), (3200, 3360), (VIL[0] - VIL_DIR[0] * 95, VIL[1] - VIL_DIR[1] * 95)], 12.0, 'yol', 0.1, {-1: vil_y + 0.2})
+road('Çay Yolu', [(2720, 2650), (2620, 3100), (2560, 3600), (2450, 4000), (2250, 4250), (2120, 4380), (TEA[0] - 88, TEA[1] - 4)], 9.0, 'yol', 0.1,
+     {-1: TEA[2] + 0.2}, start_city=False)
+# Manastır yolu: köyden dağa kıvrılarak çıkan dar yol (sonu manastır kayasının çevresindeki terasta)
+road('Manastır Yolu', [(VIL[0] + VIL_DIR[1] * 95, VIL[1] - VIL_DIR[0] * 95), (3600, 3420), (3760, 3520), (3640, 3600), (3500, 3700), (3420, 3800),
+                       (3540, 3860), (3460, 3960), (3560, 4040), (3640, 3960), (MON[0] - 105, MON[1] - 60)], 8.0, 'dag', 0.16, {0: vil_y + 0.2, -1: MON_TER + 0.2},
+     start_city=False)
+# Karanlık Ada patikası: güney kuyruğundan taş geçide ve dağın içindeki tapınağa
+road('Gölge Patikası', [(1250, 5000), (900, 4700), (600, 4450), (470, 4300), (330, 4140), (180, 3990), (40, 3820), (60, 3660), (-20, 3560),
+                        (LIGHT[0] + 55, LIGHT[1] + 45), (LIGHT[0] + 20, LIGHT[1] + 15)], 5.0, 'patika', 0.16,
+     {-1: LIGHT[2] + 0.2}, start_city=False)
+road('Kuyruk Yolu', [(2450, 4000), (2050, 4120), (1750, 4450), (1500, 4800), (1250, 5000)], 9.0, 'yol', 0.1, start_city=False)
+# Sahil yolu (koy kıyısı, şehrin güneyi)
+road('Sahil Yolu', [(-300, EDGE_Z), (-260, 700)], 9.0, 'yol', 0.08)
 # köprü: şehrin kuzeybatısından Güvenlikli Ada'ya
-BRIDGE = [(-400, -EDGE_Z), (-400, -400), (-470, -520), (-640, -690), (-900, -840), (-960, -885)]  # kuzeybatı caddesinin ucundan, limanın dışından
-bp = densify(BRIDGE, 8)
+BRIDGE = [(-480, -EDGE_Z), (-480, -520), (-560, -640), (-760, -830), (-1060, -1060), (-1210, -1180)]
+bp = densify(BRIDGE, 8, 2)
 by = []
 Lb = [0.0]
 for a, b in zip(bp[:-1], bp[1:]):
@@ -319,7 +488,7 @@ for a, b in zip(bp[:-1], bp[1:]):
 tot = Lb[-1]
 for L in Lb:
     t = L / tot
-    by.append(min(14.0, 0.0 + 14.0 * min(1, t / 0.15)) if t < 0.5 else min(14.0, 3.0 + 11.0 * min(1, (1 - t) / 0.12)))
+    by.append(min(16.0, 16.0 * min(1, t / 0.15)) if t < 0.5 else min(16.0, 3.0 + 13.0 * min(1, (1 - t) / 0.12)))
 ROADS.append({'name': 'Kızıl Köprü', 'kind': 'kopru', 'width': 13.0, 'pts': [[round(x, 2), round(y, 2), round(z, 2)] for (x, z), y in zip(bp, by)]})
 
 # yolları araziye oy (yarma/dolgu)
@@ -341,87 +510,114 @@ for r in ROADS:
         t = np.clip(((sx - a[0]) * dx + (sz - a[2]) * dz) / L2, 0, 1)
         d = np.hypot(sx - (a[0] + t * dx), sz - (a[2] + t * dz))
         yy = a[1] + (b[1] - a[1]) * t
-        w = 1 - smoothstep(half + 2, half + 22, d)
+        w = 1 - smoothstep(half + 2, half + (14 if r['kind'] in ('patika', 'dag') else 22), d)
         sel = w > best_w[z0i:z1i, x0i:x1i]
         best_w[z0i:z1i, x0i:x1i] = np.where(sel, w, best_w[z0i:z1i, x0i:x1i])
         best_h[z0i:z1i, x0i:x1i] = np.where(sel, yy - 0.3, best_h[z0i:z1i, x0i:x1i])
-h = h * (1 - best_w) + best_h * best_w
-# merdiven rampası
-sdist, st = seg_dist(STAIR[0][0], STAIR[0][1], STAIR[1][0], STAIR[1][1])
-sw = 1 - smoothstep(6, 20, sdist)
-h = h * (1 - sw) + (st * MON[2] - 0.2) * sw
+# manastır kayasının altı ve köy/vadi pad'leri yol oyuğundan etkilenmesin
+keep = (dm < 26)
+h = np.where(keep, h, h * (1 - best_w) + best_h * best_w)
 road_mask = best_w > 0.85
 
 # ------------------------------------------------------------------ bölgeler
 REGIONS = [  # kimlik, ad, etiket konumu
-    (1, 'Neon Şehir', (0, 0)), (2, 'Kasırga Dağı', (180, -1000)), (3, 'Kuzey Sıradağları', (700, -1500)),
-    (4, 'Altın Doruklar', (1320, -1250)), (5, 'Çorak Topraklar', (600, 300)), (6, 'Kum Denizi', (1150, 600)),
-    (7, 'Kızıl Kanyon', (1350, 1950)), (8, 'Orta Sıradağlar', (2150, 0)), (9, 'Atalar Geçidi', (2080, 640)),
-    (10, 'Ak Huş Ormanı', (2650, -330)), (11, 'Buzul Doruklar', (2850, -1000)), (12, 'Sis Kasabası', (2900, 1950)),
-    (13, 'Sakin Orman', (500, 2450)), (14, 'Yasemin Köyü', (1050, 3300)), (15, 'Ruhlar Koyu', (1400, 4450)),
-    (16, 'Güvenlikli Ada', (-1050, -950)), (17, 'Örümcek Adası', (-760, 2330)), (18, 'Ateş Adaları', (-1300, 1400)),
-    (19, 'Güney Tepeleri', (1200, 3700)), (20, 'Doğu Kıyısı', (3100, 400)), (21, 'Batı Kıyısı', (-200, 1500)), (0, 'Açık Deniz', (0, 0))]
+    (1, 'Neokent', (0, 0)), (2, 'Erişilmez Dağlar', (4150, 3650)), (3, 'Rüzgârlı Zirveler', (3100, -4300)),
+    (4, 'Altın Doruklar', (5150, -3250)), (5, 'Çorak Topraklar', (1150, -150)), (6, 'Kum Denizi', (2700, -700)),
+    (7, 'Kızıl Kanyon', (2050, -2300)), (8, 'Orta Sıradağlar', (4400, -1300)), (9, 'Atalar Geçidi', (4350, 300)),
+    (10, 'Ak Huş Ormanı', (450, -2450)), (11, 'Buzul Düzlükleri', (800, -3900)), (12, 'Sisliköy', (6230, 770)),
+    (13, 'Sakin Orman', (3050, 1750)), (14, 'Çay Vadisi', (2230, 4480)), (15, 'Ruhlar Koyu', (5500, 4350)),
+    (16, 'Güvenlikli Ada', (-1350, -1300)), (17, 'Örümcek Adası', (1450, 2480)), (18, 'Ateş Adaları', (-1750, 1800)),
+    (19, 'Güney Tepeleri', (1700, 5150)), (20, 'Doğu Ormanları', (5350, -900)), (21, 'Yeşil Ovalar', (1800, 1500)),
+    (22, 'Karanlık Ada', (-160, 3480)), (23, 'Hayalet Korusu', (1700, -3120)), (24, 'Kızılfener Köyü', (3180, 3180)),
+    (25, 'Batı Kıyısı', (-450, -1600)), (26, 'Hilal Koyu', (900, 2300)), (0, 'Açık Deniz', (0, 0))]
 reg = np.zeros((H, W), np.uint8)
 reg[land] = 21
-reg[land & (XX > 2600)] = 20
-reg[land & (ZZ > 3400) & (XX > 600)] = 19
+reg[land & (XX < 300) & (ZZ < -500)] = 25
+reg[(REG['tail'] > 0.5) & land] = 19
+reg[(REG['east'] > 0.5) & land] = 20
 reg[(REG['forest'] > 0.5) & land] = 13
-reg[(REG['tea'] > 0.5) & land] = 14
-reg[land & (ZZ > 4150)] = 15
+reg[(south > 120) & land] = 2
 reg[(central > 120) & land] = 8
-reg[(north > 90) & land] = 3
+reg[(alps > 140) & land] = 3
+reg[(REG['glacier'] > 0.5) & land] = 11
 reg[(REG['golden'] > 0.35) & land] = 4
-reg[(glacier > 120) & land] = 11
 reg[(REG['birch'] > 0.5) & land] = 10
+reg[(REG['haunt'] > 0.5) & land] = 23
 reg[(REG['bad'] > 0.5) & land] = 5
 reg[(REG['desert'] > 0.5) & land] = 6
 reg[(REG['canyon'] > 0.5) & land] = 7
-reg[(REG['pass'] > 0.5) & land & (np.abs(XX - 2080) < 300)] = 9
-reg[(np.hypot(XX - 2900, ZZ - 1950) < 260)] = 12
-reg[(mon_peak > 60) & land] = 2
+reg[(REG['pass'] > 0.5) & land & (np.abs(XX - 4350) < 400)] = 9
+reg[(REG['tea'] > 0.5) & land] = 14
+reg[(np.hypot(XX - VIL[0], ZZ - VIL[1]) < 200) & land] = 24
+reg[(np.hypot(XX - SISLI[0], ZZ - SISLI[1]) < 300)] = 12
+reg[(np.hypot(XX - 5500, ZZ - 4350) < 500) & (ZZ > 3900)] = 15
 for nm, cx, cz, r in ISLANDS:
-    idx = {'ada': 16, 'orumcek': 17, 'atesA': 18, 'atesB': 18, 'atesC': 18}.get(nm, 0)
+    idx = {'ada': 16, 'orumcek': 17, 'atesA': 18, 'atesB': 18, 'atesC': 18, 'karanlik': 22}.get(nm, 0)
     if idx:
         reg[(np.hypot(XX - cx, ZZ - cz) < r + 60) & land] = idx
+reg[(cw_d < 30) & land] = 22
+bay = ~land & (XX > -700) & (XX < 2800) & (ZZ > 850) & (ZZ < 4500)
+reg[bay] = 26
 reg[(np.abs(XX) < EDGE_X + 75) & (np.abs(ZZ) < EDGE_Z + 60)] = 1
 
-# ------------------------------------------------------------------ zemin rengi
+# ------------------------------------------------------------------ zemin rengi (sade, renkli, hafif çizgi film)
 print('renkler…')
 gy, gx = np.gradient(h, STEP)
 slope = np.hypot(gx, gy)
 C = np.zeros((H, W, 3))
-grass = np.stack([0.34 + n_mid * 0.04, 0.53 + n_mid * 0.06, 0.24 + n_mid * 0.03], -1)
-dry = np.array([0.62, 0.56, 0.32])
-sand = np.array([0.88, 0.8, 0.6])
-dsand = np.array([0.83, 0.66, 0.42])
-rock = np.array([0.42, 0.4, 0.37])
-red = np.array([0.66, 0.36, 0.22])
-gold = np.array([0.82, 0.66, 0.32])
-snow = np.array([0.94, 0.95, 0.98])
-forest = np.array([0.24, 0.37, 0.17])
+grass = np.stack([0.36 + n_mid * 0.05, 0.58 + n_mid * 0.06, 0.25 + n_mid * 0.03], -1)
+dry = np.array([0.66, 0.58, 0.34])
+sand = np.array([0.92, 0.84, 0.62])
+dsand = np.array([0.86, 0.64, 0.38])
+rock = np.array([0.46, 0.43, 0.40])
+red = np.array([0.70, 0.36, 0.22])
+gold = np.array([0.86, 0.68, 0.32])
+snow = np.array([0.95, 0.96, 0.99])
+forest = np.array([0.22, 0.40, 0.18])
+deep_forest = np.array([0.16, 0.30, 0.16])
+haunt = np.array([0.42, 0.44, 0.36])
+darkc = np.array([0.24, 0.22, 0.27])
+tea = np.array([0.55, 0.68, 0.22])
+autumn = np.array([0.70, 0.55, 0.24])
+
+
+def mix(C, col, w):
+    w = np.clip(w, 0, 1)[..., None]
+    return C * (1 - w) + col * w
+
+
 C[:] = grass
-C = C * (1 - REG['bad'][..., None]) + dry * REG['bad'][..., None]
-f = np.clip(REG['forest'] + REG['tea'] * 0.5, 0, 1)[..., None]
-C = C * (1 - f) + forest * f
-C = C * (1 - REG['desert'][..., None]) + dsand * REG['desert'][..., None]
-cr = np.clip(REG['canyon'] * smoothstep(0.1, 0.4, slope) + REG['canyon'] * 0.6, 0, 1)[..., None]
-C = C * (1 - cr) + red * cr
-mon_d = np.hypot(XX - MON[0], ZZ - MON[1])
-mon_g = 1.0 - smoothstep(260, 480, mon_d)          # manastır dağı: yeşil yamaçlar, az kaya
-rk = np.clip(smoothstep(0.45, 0.9, slope) + smoothstep(120, 200, h) * 0.6 * (1 - mon_g), 0, 1) * (1 - 0.45 * mon_g)
+C = mix(C, dry, REG['bad'])
+C = mix(C, forest, REG['forest'] * 0.8 + REG['tail'] * 0.3)
+C = mix(C, deep_forest, REG['east'] * 0.85)
+C = mix(C, dsand, REG['desert'])
+cr = np.clip(REG['canyon'] * smoothstep(0.1, 0.4, slope) + REG['canyon'] * 0.6, 0, 1)
+C = mix(C, red, cr)
+C = mix(C, haunt, REG['haunt'])
+C = mix(C, darkc, REG['dark'])
+C = mix(C, tea, REG['tea'] * 0.9)
+vil_w = smoothstep(260, 120, np.hypot(XX - VIL[0], ZZ - VIL[1]))
+C = mix(C, autumn, vil_w * 0.4)
+rk = np.clip(smoothstep(0.55, 1.0, slope) + smoothstep(220, 360, h) * 0.45, 0, 1)
 gk = np.clip(REG['golden'] * 0.9, 0, 1)[..., None]
 rockcol = rock * (1 - gk) + gold * gk
-rockcol = rockcol * (1 - cr) + red * cr
-C = C * (1 - rk[..., None]) + rockcol * rk[..., None]
-sn = np.clip(smoothstep(250, 300, h + n_mid * 20) + REG['birch'] * 0.85 + smoothstep(180, 240, h) * (glacier > 100), 0, 1)
-sn = sn * (1 - smoothstep(0.9, 1.3, slope) * 0.5) * (1 - np.clip(REG['golden'] * 1.5, 0, 1))
-C = C * (1 - sn[..., None]) + snow * sn[..., None]
-bch = (land & (din < 45) & (h < 2.2) & (reg != 1))[..., None] * 1.0
-C = C * (1 - bch) + sand * bch
+rockcol = rockcol * (1 - cr[..., None]) + red * cr[..., None]
+redwall = smoothstep(220, 100, np.hypot(XX - (VIL[0] + VIL_DIR[0] * 170), ZZ - (VIL[1] + VIL_DIR[1] * 170))) * smoothstep(0.35, 0.7, slope)
+rockcol = rockcol * (1 - redwall[..., None]) + np.array([0.46, 0.27, 0.21]) * redwall[..., None]
+dkk = np.clip(REG['dark'], 0, 1)[..., None]
+rockcol = rockcol * (1 - dkk) + np.array([0.20, 0.18, 0.24]) * dkk
+C = mix(C, rockcol, rk)
+patch = smoothstep(-0.15, 0.25, fbm(61, 50, 3))
+sn = np.clip(smoothstep(330, 400, h + n_mid * 25) + REG['birch'] * (0.55 + 0.4 * patch) + REG['glacier'] * 0.95
+             + smoothstep(230, 300, h) * (alps > 120) + smoothstep(300, 360, h + n_mid * 20) * (south > 80), 0, 1)
+sn = sn * (1 - smoothstep(0.95, 1.4, slope) * 0.5) * (0.35 + 0.65 * smoothstep(250, 520, dm)) * (1 - np.clip(REG['golden'] * 1.5, 0, 1)) * (1 - REG['desert'])
+C = mix(C, snow, sn)
+bch = (land & (din < 45) & (h < 2.2) & (reg != 1) & (REG['dark'] < 0.5))
+C = mix(C, sand, bch * 1.0)
 C = np.where(land[..., None], C, np.array([0.55, 0.5, 0.4]))
-dirt = np.array([0.42, 0.36, 0.28])
-rs = smoothstep(0.85, 0.55, best_w)[..., None] * (best_w > 0.3)[..., None]
-C = C * (1 - rs * 0.6) + dirt * rs * 0.6
+dirt = np.array([0.45, 0.38, 0.29])
+rs = smoothstep(0.85, 0.55, best_w) * (best_w > 0.3)
+C = mix(C, dirt, rs * 0.6)
 A = np.clip(rk + (REG['canyon'] * 0.3), 0, 1)
 
 # ------------------------------------------------------------------ şehir: bloklar, parseller, binalar
@@ -434,17 +630,19 @@ def district(i, j):
         return 'liman'
     if i == -GX:
         return 'sahil'
-    if -4 <= i <= -3 and j <= -1:
+    if -GX + 1 <= i <= -GX + 3 and j <= 0:
         return 'eski'
-    if j == -GZ and i <= 0:
+    if j == -GZ and i <= -1:
         return 'eski'
     if i >= 2 and j <= -2:
         return 'tekno'
-    if i >= 3 and j >= 0:
+    if i >= 4 and j >= 0:
         return 'konut'
-    if 1 <= i <= 2 and j >= 2:
+    if j == GZ - 1 and i >= 1:
+        return 'konut'
+    if 1 <= i <= 2 and 2 <= j <= 3:
         return 'lunapark'
-    if -1 <= i <= 1 and -1 <= j <= 0:
+    if -2 <= i <= 1 and -2 <= j <= 1:
         return 'merkez'
     return 'cadde'
 
@@ -454,12 +652,13 @@ DNAMES = {'merkez': 'Neon Bulvar', 'cadde': 'Neon Bulvar', 'eski': 'Eski Çarş�
 SIGNS = ['ERİŞTE', 'KAFE', 'OTEL', 'ÇAY', 'SUSHİ', 'ARCADE', 'BUTİK', 'ECZANE', 'RAMEN', 'KARAOKE', 'TEKNO', 'MANGA', 'BAR',
          'LOKUM', 'DÖNER', 'SİNEMA', 'PİDE', 'FIRIN', 'MARKET', 'OYUNCAK', 'KİTAP', 'SİMİT']
 # önemli mekânlar: blok → (kimlik, ad, tür, iç mekân türü)
-LANDMARKS = {(-3, -2): ('noodle', 'Noda Erişte Evi', 'food', 'restoran'), (-4, -1): ('weapons', 'Kılıç & Yıldız', 'weapons', 'silah'),
-             (0, 1): ('boutique', 'Gölge Butik', 'clothes', 'butik'), (-1, 2): ('club', 'Neon Kulüp', 'club', 'kulup'),
-             (-2, 0): ('police', 'Polis Merkezi', 'police', None), (3, -1): ('hospital', 'Hastane', 'hospital', None),
-             (-2, 3): ('spray', 'Boya Atölyesi', 'spray', 'atolye'), (2, 1): ('dojo', "Turbo Tarık'ın Dojosu", 'dojo', 'dojo'),
-             (3, -3): ('tower', 'Teknoloji Kulesi', 'tower', None), (1, -2): ('market', 'Kızıl Fener Market', 'food', 'market'),
-             (-3, 1): ('bank', 'Ada Bankası', 'bank', None), (4, -2): ('arcade', 'Piksel Salonu', 'arcade', None)}
+LANDMARKS = {(-4, -2): ('noodle', 'Noda Erişte Evi', 'food', 'restoran'), (-5, -1): ('weapons', 'Kılıç & Yıldız', 'weapons', 'silah'),
+             (0, 1): ('boutique', 'Gölge Butik', 'clothes', 'butik'), (-1, 3): ('club', 'Neon Kulüp', 'club', 'kulup'),
+             (-3, 1): ('police', 'Polis Merkezi', 'police', None), (3, -1): ('hospital', 'Hastane', 'hospital', None),
+             (-3, 3): ('spray', 'Boya Atölyesi', 'spray', 'atolye'), (3, 1): ('dojo', "Turbo Tarık'ın Dojosu", 'dojo', 'dojo'),
+             (4, -4): ('tower', 'Tekno Kule', 'tower', 'teknokule'), (1, -2): ('market', 'Kızıl Fener Market', 'food', 'market'),
+             (-2, 0): ('bank', 'Ada Bankası', 'bank', None), (5, -2): ('arcade', 'Piksel Salonu', 'arcade', None),
+             (-6, -3): ('cayevi', 'Demlenmiş Bilgelik', 'tea', 'cayevi')}
 blocks = []
 buildings = []
 for i in range(-GX, GX):
@@ -472,7 +671,7 @@ for i in range(-GX, GX):
             continue
         lm = LANDMARKS.get((i, j))
         hh = BLOCK * 0.5
-        if d == 'konut':
+        if d == 'konut' and not lm:
             for gx_ in (-1, 1):
                 for gz_ in (-1, 1):
                     w_, d_ = float(srng.uniform(10, 14)), float(srng.uniform(9, 12))
@@ -482,6 +681,8 @@ for i in range(-GX, GX):
         if lm:
             if lm[0] == 'tower':
                 lots = [(-hh + 6, -hh + 6, BLOCK - 12, BLOCK - 12)]
+            elif lm[0] == 'cayevi':
+                lots = [(-hh + 6, -hh + 6, BLOCK - 12, BLOCK - 12)]      # tek başına, çevresi bahçe
             else:
                 lots = [(-hh, -hh, BLOCK, BLOCK * 0.55), (-hh, BLOCK * 0.55 - hh + 3, BLOCK * 0.5 - 1.5, BLOCK * 0.45 - 3),
                         (1.5, BLOCK * 0.55 - hh + 3, BLOCK * 0.5 - 1.5, BLOCK * 0.45 - 3)]
@@ -503,13 +704,16 @@ for i in range(-GX, GX):
             else:
                 lots = [(-hh + 6, -hh + 6, BLOCK * 0.55, BLOCK * 0.55)]
                 b['plaza'] = True
-        tall_p = {'merkez': 0.9, 'cadde': 0.3, 'eski': 0.0, 'sahil': 0.15, 'liman': 0.0, 'tekno': 0.95}.get(d, 0.2)
+        # merkezden uzaklaştıkça binalar alçalır (silüet: ortada gökdelen ormanı)
+        rc = math.hypot(cx / (CITY_X * 0.9), cz / (CITY_Z * 0.9))
+        tall_p = {'merkez': 0.95, 'cadde': 0.45, 'eski': 0.0, 'sahil': 0.12, 'liman': 0.0, 'tekno': 0.95}.get(d, 0.2)
+        tall_p *= float(np.clip(1.25 - rc * 0.55, 0.3, 1.0))
         for k, (lx, lz, lw, ld) in enumerate(lots):
             tall = srng.random() < tall_p
             if d in ('merkez', 'tekno') and tall:
-                floors = int(srng.integers(16, 40))
+                floors = int(srng.integers(18, 34) + max(0.0, 1.0 - rc) * 22)
             elif tall:
-                floors = int(srng.integers(8, 16))
+                floors = int(srng.integers(8, 18))
             elif d == 'eski':
                 floors = int(srng.integers(1, 3))
             elif d == 'liman':
@@ -520,7 +724,6 @@ for i in range(-GX, GX):
             bb = {'c': [round(cx + lx + lw * 0.5, 2), round(cz + lz + ld * 0.5, 2)], 's': [round(lw, 2), round(ld, 2)], 'k': kind, 'd': d,
                   'f': floors, 'h': round(4.6 + floors * 3.4, 1), 'glass': bool(tall and srng.random() < (0.8 if d == 'tekno' else 0.55)),
                   'seed': int(srng.integers(0, 1 << 30))}
-            # vitrin: hangi cephe sokağa bakıyor → tabela ve kapı
             sides = []
             if lz <= -hh + 0.1:
                 sides.append(1)   # -z
@@ -540,54 +743,80 @@ for i in range(-GX, GX):
                 if lm[3]:
                     bb['interior'] = lm[3]
                 if lm[0] == 'tower':
-                    bb['k'] = 'kule'
-                    bb['h'] = 190.0
-                    bb['f'] = 52
+                    bb['k'] = 'teknokule'
+                    bb['h'] = 236.0
+                    bb['f'] = 60
                     bb['glass'] = True
+                    bb['side'] = 0
+                elif lm[0] == 'cayevi':
+                    bb['k'] = 'cayevi'
+                    bb['h'] = 8.0
+                    bb['side'] = 0
+                    bb.pop('sign', None)
                 else:
                     bb['h'] = max(bb['h'], 12.0) if bb['k'] != 'pagoda' else 9.0
                     bb['side'] = 0 if 0 in sides else (sides[0] if sides else 0)
                     bb.pop('sign', None)
             buildings.append(bb)
 
-# ------------------------------------------------------------------ önemli yerler (şehir dışı)
+# ------------------------------------------------------------------ simge yapılar (scripts/models/*.gd) ve önemli yerler
+LANDMARK_MODELS = [
+    {'id': 'manastir', 'model': 'manastir', 'pos': [MON[0], MON[2], MON[1]], 'yaw': -0.17},
+    {'id': 'kizilfener', 'model': 'kizilfener', 'pos': [VIL[0], vil_y, VIL[1]], 'yaw': round(math.atan2(-VIL_DIR[0], -VIL_DIR[1]), 3)},
+    {'id': 'cay', 'model': 'cayciftligi', 'pos': [TEA[0], TEA[2], TEA[1]], 'yaw': -1.5708},
+    {'id': 'yilan', 'model': 'yilankenti', 'pos': [SNAKE[0], SNAKE[2], SNAKE[1]], 'yaw': 0.0},
+    {'id': 'ruzgar', 'model': 'ruzgartapinagi', 'pos': [WIND[0], round(sample_h(WIND[0], WIND[1]), 2), WIND[1]], 'yaw': 2.6},
+    {'id': 'isik', 'model': 'isiktapinagi', 'pos': [LIGHT[0], LIGHT[2], LIGHT[1]], 'yaw': 0.9},
+    {'id': 'sis', 'model': 'sislikoy', 'pos': [SISLI[0], SEA, SISLI[1]], 'yaw': -1.57},
+    {'id': 'bulut', 'model': 'bulutkralligi', 'pos': [SKY[0], SKY[2], SKY[1]], 'yaw': 0.0},
+]
 POIS = [
     {'id': 'manastir', 'name': 'Kasırga Manastırı', 'kind': 'monastery', 'pos': [MON[0], MON[2], MON[1]]},
     {'id': 'smoothie', 'name': 'Ananas Smoothie', 'kind': 'food', 'pos': [-EDGE_X - 30, 0.4, 150], 'interior': 'smoothie'},
     {'id': 'liman', 'name': 'Liman', 'kind': 'harbor', 'pos': [-EDGE_X - 40, 0, -170]},
     {'id': 'sahil', 'name': 'Sahil', 'kind': 'beach', 'pos': [-EDGE_X - 40, 0, 120]},
-    {'id': 'ada', 'name': 'Güvenlikli Ada', 'kind': 'secure', 'pos': [-1050, 4, -950]},
-    {'id': 'harabe', 'name': 'Kum Altı Harabeleri', 'kind': 'ruins', 'pos': [1180, 0, 760]},
-    {'id': 'gecit', 'name': 'Atalar Geçidi', 'kind': 'statues', 'pos': [2080, 0, 630]},
-    {'id': 'sis', 'name': 'Sis Kasabası', 'kind': 'town', 'pos': [2950, 0, 1950]},
-    {'id': 'koy', 'name': 'Yasemin Köyü', 'kind': 'village', 'pos': [1050, 0, 3300]},
-    {'id': 'cay', 'name': 'Bilge Çay Bahçesi', 'kind': 'tea', 'pos': [880, 0, 3180]},
-    {'id': 'hava', 'name': 'Hava Tapınağı', 'kind': 'temple', 'pos': [2160, 0, 1450]},
-    {'id': 'volkan', 'name': 'Ateş Dağı', 'kind': 'volcano', 'pos': [-1300, 0, 1250]},
-    {'id': 'huskulube', 'name': 'Mucit Kulübesi', 'kind': 'cabin', 'pos': [2700, 0, -260]},
-    {'id': 'koylar', 'name': 'Ruhlar Koyu', 'kind': 'coves', 'pos': [1450, 0, 4480]},
-    {'id': 'orumcek', 'name': 'Örümcek Adası', 'kind': 'island', 'pos': [-760, 0, 2330]},
-    {'id': 'kopru', 'name': 'Kızıl Köprü', 'kind': 'bridge', 'pos': [-700, 14, -730]},
+    {'id': 'ada', 'name': 'Güvenlikli Ada', 'kind': 'secure', 'pos': [-1350, 4, -1300]},
+    {'id': 'yilan', 'name': 'Kayıp Yılan Kenti', 'kind': 'ruins', 'pos': [SNAKE[0], SNAKE[2], SNAKE[1]]},
+    {'id': 'gecit', 'name': 'Atalar Geçidi', 'kind': 'statues', 'pos': [GECIT[0], 0, GECIT[1]]},
+    {'id': 'sis', 'name': 'Sisliköy', 'kind': 'town', 'pos': [SISLI[0] - 60, 0, SISLI[1]]},
+    {'id': 'koy', 'name': 'Kızılfener Köyü', 'kind': 'village', 'pos': [VIL[0], vil_y, VIL[1]]},
+    {'id': 'cay', 'name': 'Demlenmiş Bilgelik Çay Çiftliği', 'kind': 'tea', 'pos': [TEA[0], TEA[2], TEA[1]]},
+    {'id': 'hava', 'name': 'Rüzgâr Tapınağı', 'kind': 'temple', 'pos': [WIND[0], 0, WIND[1]]},
+    {'id': 'isik', 'name': 'Işık Tapınağı', 'kind': 'light', 'pos': [LIGHT[0], LIGHT[2], LIGHT[1]]},
+    {'id': 'bulut', 'name': 'Bulut Krallığı', 'kind': 'sky', 'pos': [SKY[0], SKY[2], SKY[1]]},
+    {'id': 'volkan', 'name': 'Ateş Dağı', 'kind': 'volcano', 'pos': [-1750, 0, 1650]},
+    {'id': 'huskulube', 'name': 'Mucit Kulübesi', 'kind': 'cabin', 'pos': [700, 0, -2650]},
+    {'id': 'koylar', 'name': 'Ruhlar Koyu', 'kind': 'coves', 'pos': [5500, 0, 4350]},
+    {'id': 'orumcek', 'name': 'Örümcek Adası', 'kind': 'island', 'pos': [1450, 0, 2480]},
+    {'id': 'kopru', 'name': 'Kızıl Köprü', 'kind': 'bridge', 'pos': [-760, 16, -830]},
+    {'id': 'selale', 'name': 'Çay Şelalesi', 'kind': 'waterfall', 'pos': [FALL[0], 0, FALL[1]]},
 ]
 for p in POIS:
-    p['pos'][1] = round(float(max(sample_h(p['pos'][0], p['pos'][2]), p['pos'][1])), 2) if p['kind'] not in ('monastery', 'secure') else p['pos'][1]
+    if p['kind'] not in ('monastery', 'secure', 'sky', 'light', 'village', 'tea', 'ruins'):
+        p['pos'][1] = round(float(max(sample_h(p['pos'][0], p['pos'][2]), p['pos'][1])), 2)
 
 # ------------------------------------------------------------------ ağaçlar ve kayalar
 print('ağaçlar…')
-trees = {'cam': [], 'yuvarlak': [], 'hus': [], 'palmiye': [], 'kaktus': [], 'kuru': [], 'sakura': []}
+trees = {'cam': [], 'yuvarlak': [], 'hus': [], 'palmiye': [], 'kaktus': [], 'kuru': [], 'sakura': [], 'akcaagac': [], 'kizil': [], 'olu': []}
 rocks = []
 tr = np.random.default_rng(99)
-N = 240000
+N = 520000
 cand_x = tr.uniform(X0, X1, N)
 cand_z = tr.uniform(Z0, Z1, N)
 fi = np.clip(((cand_x - X0) / STEP).astype(int), 0, W - 1)
 fj = np.clip(((cand_z - Z0) / STEP).astype(int), 0, H - 1)
+avoid = [(MON[0], MON[1], 70), (VIL[0], VIL[1], 120), (TEA[0], TEA[1], 120), (SNAKE[0], SNAKE[1], 230), (WIND[0], WIND[1], 45),
+         (LIGHT[0], LIGHT[1], 60), (SISLI[0], SISLI[1], 260), (GECIT[0], GECIT[1], 120)]
+river_pts = np.array([[p[0], p[2], r['width']] for r in RIVERS for p in r['pts'][::3]])
 for x, z, i_, j_ in zip(cand_x, cand_z, fi, fj):
     if not land[j_, i_] or h[j_, i_] < 1.0 or best_w[j_, i_] > 0.2 or reg[j_, i_] == 1:
         continue
-    if slope[j_, i_] > 0.8 or abs(x - STAIR[0][0]) < 14 and STAIR[1][1] < z < STAIR[0][1]:
+    if slope[j_, i_] > 0.85:
         continue
-    if math.hypot(x - MON[0], z - MON[1]) < 70:
+    if any((x - ax) ** 2 + (z - az) ** 2 < ar * ar for ax, az, ar in avoid):
+        continue
+    dr = np.min((river_pts[:, 0] - x) ** 2 + (river_pts[:, 1] - z) ** 2 - (river_pts[:, 2] * 0.9) ** 2) if len(river_pts) else 1e9
+    if dr < 0:
         continue
     y = float(h[j_, i_])
     r_ = reg[j_, i_]
@@ -595,54 +824,72 @@ for x, z, i_, j_ in zip(cand_x, cand_z, fi, fj):
     s = float(tr.uniform(0.8, 1.45))
     kind = None
     if r_ == 6:
-        if u < 0.035:
+        if u < 0.012:
             kind = 'kaktus'
-        elif u < 0.06:
+        elif u < 0.022:
             rocks.append([x, y, z, s * 1.4])
     elif r_ == 7:
-        if u < 0.06:
+        if u < 0.03:
             rocks.append([x, y, z, s * 2.2])
-        elif u < 0.08:
+        elif u < 0.04:
             kind = 'kuru'
     elif r_ == 5:
-        if u < 0.04:
+        if u < 0.02:
             kind = 'kuru'
-        elif u < 0.06:
+        elif u < 0.035:
             rocks.append([x, y, z, s])
     elif r_ == 10:
-        if u < 0.55:
+        if u < 0.28:
             kind = 'hus'
-        elif u < 0.7:
+        elif u < 0.36:
             kind = 'cam'
-    elif r_ in (3, 8, 11):
-        if y < 230 and u < 0.35:
+    elif r_ == 23:
+        if u < 0.22:
+            kind = 'olu'
+        elif u < 0.26:
+            rocks.append([x, y, z, s * 1.6])
+    elif r_ in (3, 8, 11, 2):
+        if y < 300 and u < 0.16:
             kind = 'cam'
-        elif u < 0.4:
+        elif u < 0.2:
             rocks.append([x, y, z, s * 2.0])
-    elif r_ == 2:
-        if u < 0.35:
-            kind = 'sakura' if tr.random() < 0.5 else 'cam'
+    elif r_ == 24:
+        if u < 0.2:
+            kind = 'kizil' if tr.random() < 0.7 else 'cam'
     elif r_ == 4:
-        if u < 0.12:
+        if u < 0.06:
             rocks.append([x, y, z, s * 2.5])
+    elif r_ == 20:
+        if u < 0.3:
+            kind = 'yuvarlak' if tr.random() < 0.6 else 'cam'
     elif r_ == 13:
-        if u < 0.7:
-            kind = 'yuvarlak' if tr.random() < 0.75 else 'cam'
+        if u < 0.32:
+            kind = 'yuvarlak' if tr.random() < 0.55 else ('akcaagac' if tr.random() < 0.6 else 'sakura')
     elif r_ == 14:
-        if u < 0.15:
-            kind = 'sakura'
-    elif r_ in (17,):
-        if u < 0.8:
+        if u < 0.08:
+            kind = 'akcaagac'
+    elif r_ == 17:
+        if u < 0.35:
             kind = 'palmiye' if tr.random() < 0.5 else 'yuvarlak'
     elif r_ == 18:
-        if u < 0.05:
+        if u < 0.03:
             kind = 'kuru'
-        elif u < 0.12:
+        elif u < 0.07:
             rocks.append([x, y, z, s * 1.8])
-    else:
-        if din[j_, i_] < 60 and y < 6 and u < 0.12:
+    elif r_ == 22:
+        if u < 0.06:
+            kind = 'olu'
+        elif u < 0.1:
+            rocks.append([x, y, z, s * 2.0])
+    elif r_ == 19:
+        if din[j_, i_] < 60 and y < 6 and u < 0.06:
             kind = 'palmiye'
-        elif u < 0.16:
+        elif u < 0.1:
+            kind = 'yuvarlak' if tr.random() < 0.7 else 'akcaagac'
+    else:
+        if din[j_, i_] < 60 and y < 6 and u < 0.05:
+            kind = 'palmiye'
+        elif u < 0.065:
             kind = 'yuvarlak' if tr.random() < 0.6 else 'cam'
     if kind:
         trees[kind].append([round(float(x), 1), round(y - 0.2, 2), round(float(z), 1), round(s, 2)])
@@ -659,8 +906,9 @@ data = {
     'x0': X0, 'z0': Z0, 'step': STEP, 'w': W, 'h': H, 'sea': SEA,
     'city': {'cell': CELL, 'road_w': ROAD_W, 'walk': WALK, 'gx': GX, 'gz': GZ, 'blocks': blocks, 'buildings': buildings,
              'dnames': DNAMES},
-    'roads': ROADS, 'stair': [[STAIR[0][0], 0.0, STAIR[0][1]], [STAIR[1][0], MON[2], STAIR[1][1]]],
+    'roads': ROADS, 'rivers': RIVERS, 'waterfalls': WATERFALLS, 'stair': [],
     'monastery': [MON[0], MON[2], MON[1]], 'islands': [[n, cx, cz, r] for n, cx, cz, r in ISLANDS],
+    'landmarks': LANDMARK_MODELS, 'sky': [SKY[0], SKY[2], SKY[1]],
     'pois': POIS, 'regions': [[i, n, list(p)] for i, n, p in REGIONS],
     'trees': {k: [c for t in v for c in t] for k, v in trees.items()},
     'rocks': [c for r in rocks for c in [round(float(v), 2) for v in r]],
@@ -677,23 +925,14 @@ ls = np.array([-1.0, -1.2, 0.8])
 ls /= np.linalg.norm(ls)
 nx, nz = -gx, -gy
 nl = (nx * ls[0] + nz * ls[1] + 1.0 * ls[2]) / np.sqrt(nx * nx + nz * nz + 1)
-shade = np.clip(0.88 + nl * 0.22, 0.7, 1.1)       # yumuşak gölgeleme (GTA6 haritası gibi sade)
-# arazi renklerini harita paletine çevir: yeşiller → yumuşak deniz yeşili, kuru alanlar → kum, kar → açık gri
+shade = np.clip(0.86 + nl * 0.26, 0.66, 1.12)
 lum = C[..., 0] * 0.3 + C[..., 1] * 0.59 + C[..., 2] * 0.11
-greenish = (C[..., 1] > C[..., 0] * 1.02) & (C[..., 1] > C[..., 2] * 0.95)
-teal = np.array([0.44, 0.67, 0.56])
-forest = np.array([0.36, 0.58, 0.47])
-sand = np.array([0.86, 0.8, 0.62])
-snow = np.array([0.9, 0.93, 0.95])
-rockc = np.array([0.62, 0.66, 0.6])
-gcol = forest[None, None, :] + (teal - forest)[None, None, :] * np.clip((lum[..., None] - 0.18) / 0.25, 0, 1)
-dry = sand[None, None, :] * (0.88 + 0.12 * np.clip(lum[..., None] / 0.6, 0, 1))
-mc = np.where(greenish[..., None], gcol, dry)
-mc = np.where((lum > 0.72)[..., None], snow[None, None, :], mc)
-mc = mc * (1 - C[..., 3:4] * 0.5) + rockc[None, None, :] * C[..., 3:4] * 0.5 if C.shape[-1] > 3 else mc
-shallow = smoothstep(140, 0, dout)[..., None]
-deep = np.clip(dout / 900.0, 0, 1)[..., None]
-water = np.array([0.33, 0.68, 0.84]) * shallow + (np.array([0.2, 0.47, 0.67]) * (1 - deep) + np.array([0.11, 0.27, 0.45]) * deep) * (1 - shallow)
+# oyun içi zemin renklerinden sade harita paleti: renk korunur, hafif açılır
+mc = np.clip(C * 0.78 + 0.2, 0, 1)
+mc = mc * (1 - A[..., None] * 0.35) + np.array([0.66, 0.66, 0.63]) * A[..., None] * 0.35
+shallow = smoothstep(150, 0, dout)[..., None]
+deep = np.clip(dout / 1100.0, 0, 1)[..., None]
+water = np.array([0.36, 0.70, 0.85]) * shallow + (np.array([0.22, 0.49, 0.69]) * (1 - deep) + np.array([0.12, 0.28, 0.46]) * deep) * (1 - shallow)
 mc = np.where(land[..., None], mc * shade[..., None], water)
 img = Image.fromarray((np.clip(mc, 0, 1) * 255).astype(np.uint8)).resize((mw, mh), Image.BICUBIC)
 dr = ImageDraw.Draw(img, 'RGBA')
@@ -703,7 +942,11 @@ def m(x, z):
     return ((x - X0) / STEP * MS, (z - Z0) / STEP * MS)
 
 
-# şehir: açık gri zemin, beyaz yollar, gri binalar (GTA6 haritası tarzı)
+# nehirler
+for r in RIVERS:
+    pts = [m(p[0], p[2]) for p in r['pts']]
+    dr.line(pts, fill=(92, 170, 214, 255), width=max(2, int(r['width'] / STEP * MS)), joint='curve')
+# şehir: açık gri zemin, beyaz yollar, gri binalar
 dr.rectangle([m(-EDGE_X - 4, -EDGE_Z - 4), m(EDGE_X + 4, EDGE_Z + 4)], fill=(186, 190, 196, 255))
 for b in blocks:
     o = (BLOCK + WALK * 2) * 0.5
@@ -719,14 +962,15 @@ for i in range(-GX, GX + 1):
     dr.line([m(i * CELL, -CITY_Z - 6), m(i * CELL, CITY_Z + 6)], fill=(250, 251, 252, 255), width=max(2, int(ROAD_W / STEP * MS * 1.2)))
 for j in range(-GZ, GZ + 1):
     dr.line([m(-CITY_X - 6, j * CELL), m(CITY_X + 6, j * CELL)], fill=(250, 251, 252, 255), width=max(2, int(ROAD_W / STEP * MS * 1.2)))
-# yollar: ince gri kenarlı beyaz çizgiler; otoyol daha kalın
 for r in ROADS:
     pts = [m(p[0], p[2]) for p in r['pts']]
     wdt = max(2, int(r['width'] / STEP * MS * (1.3 if r['kind'] == 'otoyol' else 1.0)))
+    if r['kind'] == 'patika':
+        dr.line(pts, fill=(196, 170, 128, 255), width=2, joint='curve')
+        continue
     dr.line(pts, fill=(120, 128, 130, 200), width=wdt + 2, joint='curve')
     fillc = {'otoyol': (255, 250, 226, 255), 'kopru': (236, 238, 242, 255)}.get(r['kind'], (248, 249, 250, 255))
     dr.line(pts, fill=fillc, width=wdt, joint='curve')
-dr.line([m(*STAIR[0]), m(*STAIR[1])], fill=(200, 180, 150, 255), width=3)
 img = img.filter(ImageFilter.UnsharpMask(radius=1.0, percent=40))
 img.save(os.path.join(OUT, 'map.png'), optimize=True)
-print('tamam', W, H, 'yol', len(ROADS), 'bina', len(buildings))
+print('tamam', W, H, 'yol', len(ROADS), 'bina', len(buildings), 'nehir', len(RIVERS))

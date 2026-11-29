@@ -37,7 +37,8 @@ func roads() -> void:
 			_bridge(pts, width)
 		else:
 			_ribbon(pts, width, String(r.kind), 0.22)
-	_stairs()
+	if (w.data.get("stair", []) as Array).size() >= 2:
+		_stairs()
 
 
 func _ribbon(pts: Array[Vector3], width: float, kind: String, lift: float) -> void:
@@ -239,123 +240,13 @@ func _stairs() -> void:
 		w._box(a + Vector3(7.5 + sd * 3.2, 1.2, 4.0), Vector3(0.25, 2.4, 0.25), Game.paint(Color(0.3, 0.2, 0.15), 0.0, 0.7))
 
 
-# ---------------------------------------------------------------- Kasırga Manastırı
-func monastery() -> void:
-	var c := w.MON
-	var stone := Game.pbr("concrete", Color(0.78, 0.75, 0.7), 0.3)
-	var wood := Game.paint(Color(0.6, 0.16, 0.1), 0.0, 0.7)
-	var dark := Game.paint(Color(0.12, 0.08, 0.07), 0.0, 0.7)
-	var tile := Color(0.12, 0.3, 0.28)
-	var wall_m := Game.paint(Color(0.95, 0.9, 0.8), 0.0, 0.8)
-	w._box(c + Vector3(0, -0.6, 0), Vector3(112, 1.2, 112), stone)
-	# dış duvar (güneyde kapı boşluğu) + duvar üstü kiremit
-	for spec in [[Vector3(0, 2.0, -55), Vector3(112, 4, 1.6)], [Vector3(-55, 2.0, 0), Vector3(1.6, 4, 112)], [Vector3(55, 2.0, 0), Vector3(1.6, 4, 112)],
-			[Vector3(-33, 2.0, 55), Vector3(44, 4, 1.6)], [Vector3(33, 2.0, 55), Vector3(44, 4, 1.6)]]:
-		w._box(c + spec[0], spec[1], wall_m)
-		w._box(c + spec[0] + Vector3(0, 2.25, 0), Vector3(spec[1].x + 0.8, 0.5, spec[1].z + 0.8), Game.paint(tile, 0.1, 0.5), false)
-	# kapı yapısı (iki katlı çatı, tabela kapı kirişinde)
-	var g := c + Vector3(0, 0, 55)
-	for s in [-1.0, 1.0]:
-		w._box(g + Vector3(s * 6.0, 3.5, 0), Vector3(1.2, 7.0, 1.2), wood)
-		w._box(g + Vector3(s * 6.0, 0.4, 0), Vector3(1.6, 0.8, 1.6), stone)
-	w._box(g + Vector3(0, 7.4, 0), Vector3(15.0, 0.9, 3.0), wood, false)
-	w.city.pagoda_roofs(g + Vector3(0, 7.85, 0), Vector3(14.0, 0, 4.0), tile, 2)
-	w._board(g + Vector3(0, 6.1, 1.0), 0.0, 9.0, 1.4, "KASIRGA MANASTIRI", Color(1.0, 0.82, 0.35), Color(0.1, 0.05, 0.03))
-	# kapıdaki ejderha heykelleri
-	for s in [-1.0, 1.0]:
-		var ds := g + Vector3(s * 10.0, 0, 4.0)
-		w._box(ds + Vector3(0, 1.0, 0), Vector3(3.0, 2.0, 3.0), stone)
-		var body := Game.paint(Color(0.2, 0.55, 0.3), 0.6, 0.35)
-		w._box(ds + Vector3(0, 3.2, 0), Vector3(1.4, 2.4, 2.2), body, false)
-		w._box(ds + Vector3(0, 4.8, 0.8), Vector3(1.2, 1.0, 1.8), body, false)
-		w._box(ds + Vector3(0, 5.6, 1.3), Vector3(0.3, 0.8, 0.3), Game.paint(Color(0.95, 0.75, 0.25), 0.9, 0.3), false)
-	# ana salon: yüksek taban, kırmızı sütunlar, üç katlı pagoda çatı
-	var hall := c + Vector3(0, 0, -24)
-	w._box(hall + Vector3(0, 0.8, 0), Vector3(38, 1.6, 26), stone)
-	w._box(hall + Vector3(0, 0.8, 14.5), Vector3(14, 1.6, 3.0), stone)
-	w._box(hall + Vector3(0, 5.6, 0), Vector3(28, 8.0, 18), wall_m)
-	for k in range(8):
-		var x := -13.0 + k * 26.0 / 7.0
-		w._box(hall + Vector3(x, 5.6, 9.6), Vector3(0.9, 8.0, 0.9), wood)
-	w._box(hall + Vector3(0, 3.6, 9.05), Vector3(5.0, 4.4, 0.1), dark, false)
-	w.city.pagoda_roofs(hall + Vector3(0, 9.6, 0), Vector3(28, 0, 18), tile, 3)
-	w._door("manastir", "Kasırga Manastırı", "manastir", hall + Vector3(0, 1.6, 12.0), 0.0)
-	# çan kulesi ve yatakhaneler
-	var bell := c + Vector3(-38, 0, -34)
-	w._box(bell + Vector3(0, 5.0, 0), Vector3(6, 10, 6), wall_m)
-	w.city.pagoda_roofs(bell + Vector3(0, 10.0, 0), Vector3(6, 0, 6), tile, 2)
-	for s in [-1.0, 1.0]:
-		var dorm := c + Vector3(s * 40.0, 0, 8.0)
-		w._box(dorm + Vector3(0, 2.6, 0), Vector3(12, 5.2, 26), wall_m)
-		w.city.pagoda_roofs(dorm + Vector3(0, 5.2, 0), Vector3(12, 0, 26), tile, 1)
-	# idman alanı: direkler, dönen kuklalar, denge kirişi, kum torbaları
-	var train_c := c + Vector3(0, 0, 22)
-	var dw := Game.paint(Color(0.5, 0.36, 0.22), 0.0, 0.9)
-	for k in range(10):
-		var p := train_c + Vector3(-18 + (k % 5) * 9.0, 0, -6 + (k / 5) * 9.0)
-		var hh := rng.randf_range(1.0, 3.0)
-		w._box(p + Vector3(0, hh * 0.5, 0), Vector3(0.6, hh, 0.6), dw)
-	for k in range(4):
-		var p := train_c + Vector3(-12 + k * 8.0, 0, 12.0)
-		w._box(p + Vector3(0, 1.2, 0), Vector3(0.5, 2.4, 0.5), dw)
-		var arm := w._box(p + Vector3(0, 1.8, 0), Vector3(2.4, 0.25, 0.25), dw, false)
-		arm.rotation.y = k * 0.7
-	w._box(train_c + Vector3(16, 1.0, 6), Vector3(0.4, 0.3, 14.0), dw)
-	for s in [-1.0, 1.0]:
-		w._box(train_c + Vector3(16, 0.45, 6 + s * 6.5), Vector3(0.3, 0.9, 0.3), dw)
-	# gong
-	var gong := MeshInstance3D.new()
-	var gm := CylinderMesh.new()
-	gm.top_radius = 1.6
-	gm.bottom_radius = 1.6
-	gm.height = 0.2
-	gong.mesh = gm
-	gong.rotation.x = PI * 0.5
-	gong.position = c + Vector3(20, 3.4, -2)
-	gong.material_override = Game.paint(Color(0.85, 0.6, 0.2), 1.0, 0.25)
-	w.add_child(gong)
-	for s in [-1.0, 1.0]:
-		w._box(c + Vector3(20 + s * 2.2, 2.5, -2), Vector3(0.4, 5.0, 0.4), wood)
-	w._box(c + Vector3(20, 5.1, -2), Vector3(4.8, 0.4, 0.4), wood, false)
-	# taş fenerler
-	for s in [-1.0, 1.0]:
-		for q in range(3):
-			var p := c + Vector3(s * 12.0, 0, 44.0 - q * 14.0)
-			w._box(p + Vector3(0, 0.9, 0), Vector3(0.9, 1.8, 0.9), stone)
-			w._neon(p + Vector3(0, 2.0, 0), Vector3(0.7, 0.5, 0.7), Color(1.0, 0.6, 0.25), Vector3.ZERO, "far_mon")
-	# kiraz ağaçları avluda
-	var sak := []
-	for k in range(10):
-		var a := k * TAU / 10.0
-		sak.append(Transform3D(Basis(Vector3.UP, a).scaled(Vector3.ONE * rng.randf_range(0.9, 1.2)), c + Vector3(cos(a) * 44.0, 0, sin(a) * 44.0)))
-	w._multi(_tree_mesh("sakura"), sak)
-
-
 # ---------------------------------------------------------------- simge yerler
 func _y(x: float, z: float) -> float:
 	return w.terrain_h(x, z)
 
 
 func landmarks() -> void:
-	var stone := Game.pbr("concrete", Color(0.85, 0.72, 0.52), 0.3)
 	var carved := Game.pbr("concrete", Color(0.7, 0.62, 0.52), 0.25)
-	# Kum Altı Harabeleri: yarı gömülü sütunlar ve yılan başlı kemer
-	var hr := Vector3(1180, 0, 760)
-	hr.y = _y(hr.x, hr.z)
-	for k in range(12):
-		var a := k * TAU / 12.0
-		var p := hr + Vector3(cos(a) * 24.0, 0, sin(a) * 24.0)
-		p.y = _y(p.x, p.z) - 1.0
-		var hgt := rng.randf_range(3.0, 9.0)
-		var col := w._box(p + Vector3(0, hgt * 0.5, 0), Vector3(2.0, hgt, 2.0), stone)
-		col.rotation = Vector3(rng.randf_range(-0.12, 0.12), 0, rng.randf_range(-0.12, 0.12))
-	var snake := Game.paint(Color(0.3, 0.55, 0.35), 0.4, 0.5)
-	w._box(hr + Vector3(0, 7.0, -30), Vector3(4.0, 14.0, 4.0), stone)
-	w._box(hr + Vector3(0, 7.0, -14), Vector3(4.0, 14.0, 4.0), stone)
-	w._box(hr + Vector3(0, 15.0, -22), Vector3(5.0, 3.0, 22.0), snake)
-	w._box(hr + Vector3(0, 15.5, -9), Vector3(6.0, 4.0, 6.0), snake)
-	for s in [-1.0, 1.0]:
-		w._neon(hr + Vector3(s * 1.6, 16.6, -6.0), Vector3(0.6, 0.6, 0.2), Color(1.0, 0.85, 0.1), Vector3.ZERO, "far_ruins")
 	# Atalar Geçidi: yolun iki yanında dev taş savaşçı heykelleri
 	var pl: Array = w.data["pass"]
 	for k in range(6):
@@ -367,14 +258,156 @@ func landmarks() -> void:
 			var q := p + Vector3(0, 0, sd * 34.0)
 			q.y = _y(q.x, q.z)
 			_statue(q, carved, -sd)
-	_stilt_town(Vector3(2950, 0, 1950))
-	_village(Vector3(1050, 0, 3300))
-	_air_temple(Vector3(2160, 0, 1450))
-	_volcano(Vector3(-1300, 0, 1250))
-	_secure_island(Vector3(-1050, 0, -950))
-	_cabin(Vector3(2700, 0, -260))
+	_volcano(Vector3(-1750, 0, 1650))
+	_secure_island(Vector3(w.ISLE.x, 0, w.ISLE.y))
+	_cabin(Vector3(700, 0, -2650))
 	_coves()
-	_lighthouse(Vector3(2240, 0, -1480))
+	_lighthouse(Vector3(6050, 0, -2450))
+
+
+# ---------------------------------------------------------------- simge yapılar (scripts/models)
+func models(progress: Callable = Callable()) -> void:
+	for lm in w.data.get("landmarks", []):
+		var pos := Vector3(lm.pos[0], lm.pos[1], lm.pos[2])
+		w.place_model(String(lm.model), String(lm.id), pos, float(lm.yaw))
+		await w._step(progress, 0.63, String(lm.model))
+
+
+# ---------------------------------------------------------------- nehirler ve şelaleler
+var _river_mat: ShaderMaterial
+
+
+func rivers() -> void:
+	_river_mat = ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled;
+global uniform float night;
+varying vec3 wp;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+void fragment() {
+	vec2 uv = vec2(UV.x * 3.0, UV.y * 0.25 - TIME * 0.6);
+	float v = n(uv * 3.0) * 0.6 + n(uv * 9.0) * 0.4;
+	float foam = smoothstep(0.72, 0.9, v) * 0.5 + smoothstep(0.42, 0.5, abs(UV.x - 0.5)) * 0.35;
+	vec3 deep = vec3(0.10, 0.32, 0.40);
+	vec3 shallow = vec3(0.22, 0.55, 0.62);
+	ALBEDO = mix(mix(deep, shallow, v), vec3(0.9, 0.95, 1.0), foam) * (1.0 - night * 0.6);
+	ROUGHNESS = 0.08;
+	METALLIC = 0.1;
+	NORMAL_MAP = vec3(0.5 + (n(uv * 6.0) - 0.5) * 0.3, 0.5 + (n(uv * 6.0 + 7.0) - 0.5) * 0.3, 1.0);
+}
+"""
+	_river_mat.shader = sh
+	for r in w.data.get("rivers", []):
+		var pts: Array[Vector3] = []
+		for p in r.pts:
+			pts.append(Vector3(p[0], p[1] - 0.6, p[2]))
+		_water_ribbon(pts, float(r.width))
+	for f in w.data.get("waterfalls", []):
+		_waterfall(Vector3(f.top[0], f.top[1], f.top[2]), Vector3(f.bottom[0], f.bottom[1], f.bottom[2]), float(f.width))
+
+
+func _water_ribbon(pts: Array[Vector3], width: float) -> void:
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	var dist := 0.0
+	var n := pts.size()
+	for i in n:
+		var a: Vector3 = pts[maxi(i - 1, 0)]
+		var b: Vector3 = pts[mini(i + 1, n - 1)]
+		var t := Vector3(b.x - a.x, 0, b.z - a.z).normalized()
+		var side := Vector3(-t.z, 0, t.x) * width * 0.5
+		if i > 0:
+			dist += pts[i].distance_to(pts[i - 1])
+		verts.append_array([pts[i] - side, pts[i] + side])
+		uvs.append_array([Vector2(0, dist / width), Vector2(1, dist / width)])
+	for i in n - 1:
+		var o := i * 2
+		idx.append_array([o, o + 2, o + 1, o + 1, o + 2, o + 3])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_TEX_UV] = uvs
+	arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var st := SurfaceTool.new()
+	st.create_from(am, 0)
+	st.generate_normals()
+	st.generate_tangents()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	mi.material_override = _river_mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w.add_child(mi)
+
+
+func _waterfall(top: Vector3, bottom: Vector3, width: float) -> void:
+	## şelale: dikey akan su perdesi + dipte köpük ve sis
+	var d := bottom - top
+	var dir := Vector3(d.x, 0, d.z).normalized()
+	var side := Vector3(-dir.z, 0, dir.x)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segs := 10
+	for k in segs:
+		var t0 := float(k) / segs
+		var t1 := float(k + 1) / segs
+		var p0 := top.lerp(bottom, t0) + dir * sin(t0 * PI * 0.5) * 6.0
+		var p1 := top.lerp(bottom, t1) + dir * sin(t1 * PI * 0.5) * 6.0
+		p0.y = lerpf(top.y, bottom.y, t0)
+		p1.y = lerpf(top.y, bottom.y, t1)
+		var w0 := width * (0.8 + 0.2 * t0)
+		var w1 := width * (0.8 + 0.2 * t1)
+		var q := [p0 - side * w0 * 0.5, p0 + side * w0 * 0.5, p1 - side * w1 * 0.5, p1 + side * w1 * 0.5]
+		var uv := [Vector2(0, t0), Vector2(1, t0), Vector2(0, t1), Vector2(1, t1)]
+		for o in [0, 2, 1, 1, 2, 3]:
+			st.set_uv(uv[o])
+			st.add_vertex(q[o])
+	st.generate_normals()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var sh := Shader.new()
+	sh.code = """
+shader_type spatial;
+render_mode cull_disabled, unshaded;
+global uniform float night;
+float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float n(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+void fragment() {
+	vec2 uv = vec2(UV.x * 8.0, UV.y * 3.0 - TIME * 2.2);
+	float v = n(uv * vec2(2.0, 1.0)) * 0.7 + n(uv * vec2(6.0, 2.0)) * 0.3;
+	vec3 c = mix(vec3(0.45, 0.68, 0.78), vec3(0.95, 0.98, 1.0), smoothstep(0.35, 0.8, v));
+	ALBEDO = c * mix(1.0, 0.28, night);
+	ALPHA = 0.8 + 0.2 * v;
+}
+"""
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	w.add_child(mi)
+	# dipte köpük ve sis kümeleri
+	var foam := StandardMaterial3D.new()
+	foam.albedo_color = Color(0.95, 0.97, 1.0, 0.7)
+	foam.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	foam.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for k in 7:
+		var s := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		sm.radius = rng.randf_range(3.0, 6.0)
+		sm.height = sm.radius * 1.2
+		s.mesh = sm
+		s.material_override = foam
+		s.position = bottom + dir * (6.0 + rng.randf_range(-2, 3)) + side * rng.randf_range(-width * 0.5, width * 0.5) + Vector3(0, 0.5, 0)
+		s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		w.add_child(s)
 
 
 func _statue(p: Vector3, mat: Material, face: float) -> void:
@@ -391,124 +424,6 @@ func _statue(p: Vector3, mat: Material, face: float) -> void:
 	var sword := w._box(p + Vector3(0, 4.0 + 12.0, face * 4.6), Vector3(1.0, 22.0, 0.4), Game.paint(Color(0.55, 0.55, 0.6), 0.8, 0.3), false)
 	sword.rotation.x = face * 0.06
 	w._neon(p + Vector3(0, 4.0 + 23.5, face * 2.15), Vector3(2.6, 0.3, 0.1), Color(0.4, 0.9, 1.0), Vector3.ZERO, "far_pass")
-
-
-func _stilt_town(c: Vector3) -> void:
-	## Sis Kasabası: suyun üstünde kazıklara oturmuş ahşap evler, iskele yolları, fenerler
-	var deck_y := 3.0
-	var wood := Game.paint(Color(0.42, 0.3, 0.2), 0.0, 0.85)
-	var dark := Game.paint(Color(0.25, 0.18, 0.12), 0.0, 0.9)
-	var walls := [Color(0.55, 0.42, 0.3), Color(0.48, 0.35, 0.26), Color(0.62, 0.5, 0.36)]
-	var houses := []
-	for k in range(22):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(20.0, 150.0)
-		var p := c + Vector3(cos(a) * r, 0, sin(a) * r * 0.8)
-		var ok := true
-		for q in houses:
-			if (q as Vector3).distance_to(p) < 16.0:
-				ok = false
-		if not ok:
-			continue
-		houses.append(p)
-	for hp in houses:
-		var p: Vector3 = hp
-		var g := _y(p.x, p.z)
-		var base_y := maxf(g, w.SEA) + deck_y
-		var sz := Vector3(rng.randf_range(7, 11), 0, rng.randf_range(7, 10))
-		w._box(Vector3(p.x, base_y - 0.2, p.z), Vector3(sz.x + 4, 0.4, sz.z + 4), wood)
-		for sx in [-1.0, 1.0]:
-			for sz2 in [-1.0, 1.0]:
-				var ph := base_y - minf(g, w.SEA) + 4.0
-				w._box(Vector3(p.x + sx * (sz.x * 0.5 + 1.5), base_y - ph * 0.5, p.z + sz2 * (sz.z * 0.5 + 1.5)), Vector3(0.5, ph, 0.5), dark, false)
-		var hh := rng.randf_range(4.0, 7.0)
-		w._box(Vector3(p.x, base_y + hh * 0.5, p.z), Vector3(sz.x, hh, sz.z), Game.paint(walls[rng.randi_range(0, 2)], 0.0, 0.85))
-		w.city.pagoda_roofs(Vector3(p.x, base_y + hh, p.z), sz, Color(0.25, 0.22, 0.2), 1)
-		# evden merkeze iskele yolu
-		var to_c: Vector3 = c - p
-		to_c.y = 0
-		var L := to_c.length()
-		if L > 8.0:
-			var mid := p + to_c * 0.5
-			var walk := w._box(Vector3(mid.x, base_y - 0.2, mid.z), Vector3(2.4, 0.3, L), wood)
-			walk.rotation.y = atan2(to_c.x, to_c.z)
-			w._collider(Vector3(mid.x, base_y - 0.2, mid.z), Vector3(2.4, 0.3, L), 1, Vector3(0, atan2(to_c.x, to_c.z), 0))
-		w._neon(Vector3(p.x + sz.x * 0.5 + 0.4, base_y + 2.5, p.z), Vector3(0.5, 0.7, 0.5), Color(1.0, 0.5, 0.2), Vector3.ZERO, "far_stiix")
-	# meydan platformu ve yol bağlantısı
-	var cy := maxf(_y(c.x, c.z), w.SEA) + deck_y
-	w._box(Vector3(c.x, cy - 0.25, c.z), Vector3(40, 0.5, 40), wood)
-	w._board(Vector3(c.x, cy + 5.5, c.z - 20.0), PI, 12.0, 2.0, "SİS KASABASI", Color(0.6, 0.9, 1.0))
-	for s in [-1.0, 1.0]:
-		w._box(Vector3(c.x + s * 5.0, cy + 2.6, c.z - 20.0), Vector3(0.4, 5.2, 0.4), dark)
-
-
-func _village(c: Vector3) -> void:
-	var walls := [Color(0.95, 0.9, 0.8), Color(0.9, 0.82, 0.7)]
-	for k in range(14):
-		var a := rng.randf() * TAU
-		var r := rng.randf_range(15.0, 110.0)
-		var p := c + Vector3(cos(a) * r, 0, sin(a) * r)
-		p.y = _y(p.x, p.z)
-		var sz := Vector3(rng.randf_range(7, 10), 0, rng.randf_range(6, 9))
-		w._box(p + Vector3(0, 0.4, 0), Vector3(sz.x + 1.5, 0.8, sz.z + 1.5), Game.pbr("concrete", Color(0.7, 0.68, 0.62), 0.3))
-		w._box(p + Vector3(0, 0.8 + 2.0, 0), Vector3(sz.x, 4.0, sz.z), Game.paint(walls[k % 2], 0.0, 0.85))
-		w.city.pagoda_roofs(p + Vector3(0, 4.8, 0), sz, Color(0.18, 0.2, 0.24), 1)
-		w._neon(p + Vector3(sz.x * 0.5 + 0.5, 3.0, 0), Vector3(0.5, 0.7, 0.5), Color(1.0, 0.35, 0.15), Vector3.ZERO, "far_village")
-	# çay bahçesi: teraslarda yeşil sıralar
-	var tea_c := Vector3(880, 0, 3180)
-	var rows := []
-	for r in range(14):
-		for q in range(10):
-			var p := tea_c + Vector3(-60 + q * 12.0, 0, -45 + r * 6.5)
-			p.y = _y(p.x, p.z) + 0.5
-			rows.append(Transform3D(Basis(), p))
-	var hedge := BoxMesh.new()
-	hedge.size = Vector3(11.0, 1.1, 1.6)
-	w._multi(hedge, rows, Game.paint(Color(0.2, 0.42, 0.15), 0.0, 0.9), 700.0)
-	var sign_p := tea_c + Vector3(-70, 0, -55)
-	sign_p.y = _y(sign_p.x, sign_p.z)
-	for s in [-1.0, 1.0]:
-		w._box(sign_p + Vector3(s * 3.0, 1.5, 0), Vector3(0.25, 3.0, 0.25), Game.paint(Color(0.35, 0.22, 0.14), 0.0, 0.8))
-	w._board(sign_p + Vector3(0, 3.4, 0), 0.0, 7.5, 1.2, "BİLGE ÇAY BAHÇESİ", Color(0.6, 1.0, 0.5), Color(0.2, 0.12, 0.06))
-
-
-func _air_temple(c: Vector3) -> void:
-	## Hava Tapınağı: sıradağların tepesinde, dört katlı pagoda; çevresinde süzülen kayalar
-	var best := c
-	var bh := -1e9
-	for k in range(60):
-		var p := c + Vector3(rng.randf_range(-120, 120), 0, rng.randf_range(-120, 120))
-		var h := _y(p.x, p.z)
-		if h > bh:
-			bh = h
-			best = p
-	best.y = bh
-	var stone := Game.pbr("concrete", Color(0.8, 0.78, 0.74), 0.3)
-	w._box(best + Vector3(0, 1.0, 0), Vector3(30, 4.0, 30), stone)
-	var walls := Game.paint(Color(0.95, 0.92, 0.85), 0.0, 0.8)
-	var y := 3.0
-	var sz := Vector3(16, 0, 16)
-	for t in range(4):
-		w._box(best + Vector3(0, y + 2.0, 0), Vector3(sz.x, 4.0, sz.z), walls)
-		w.city.pagoda_roofs(best + Vector3(0, y + 4.0, 0), sz, Color(0.15, 0.4, 0.6), 1)
-		y += 7.0
-		sz *= 0.78
-	for k in range(7):
-		var a := k * TAU / 7.0
-		var p := best + Vector3(cos(a) * 34.0, 10.0 + (k % 3) * 6.0, sin(a) * 34.0)
-		var rock := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = rng.randf_range(2.5, 4.5)
-		sm.height = sm.radius * 1.4
-		sm.radial_segments = 8
-		sm.rings = 5
-		rock.mesh = sm
-		rock.material_override = stone
-		rock.position = p
-		w.add_child(rock)
-	for p in w.pois:
-		if p.id == "hava":
-			p.pos = best
 
 
 func _volcano(c: Vector3) -> void:
@@ -578,8 +493,8 @@ func _cabin(c: Vector3) -> void:
 
 func _coves() -> void:
 	var rock := Game.pbr("concrete", Color(0.55, 0.52, 0.48), 0.2)
-	for k in range(14):
-		var p := Vector3(rng.randf_range(1100, 1900), 0, rng.randf_range(4560, 4680))
+	for k in range(30):
+		var p := Vector3(rng.randf_range(5250, 5850), 0, rng.randf_range(4250, 4700))
 		var g := _y(p.x, p.z)
 		if g > w.SEA - 0.5:
 			continue
@@ -686,13 +601,44 @@ func _tree_mesh(kind: String) -> ArrayMesh:
 				s.rings = 5
 				parts.append([s, Transform3D(Basis(), p), pink])
 			return w._merged(parts)
+		"akcaagac", "kizil":
+			var cols := [Color(0.95, 0.55, 0.15), Color(0.88, 0.40, 0.12)] if kind == "akcaagac" else [Color(0.82, 0.12, 0.08), Color(0.95, 0.25, 0.12)]
+			var parts := [[tr, Transform3D(Basis(), Vector3(0, 1.5, 0)), Game.paint(Color(0.32, 0.22, 0.15), 0.0, 0.9)]]
+			for p in [Vector3(0, 4.4, 0), Vector3(1.3, 3.9, 0.3), Vector3(-1.2, 4.0, -0.4), Vector3(0.2, 3.7, 1.3), Vector3(-0.3, 5.3, -0.2)]:
+				var s := SphereMesh.new()
+				s.radius = 1.6
+				s.height = 2.8
+				s.radial_segments = 8
+				s.rings = 5
+				parts.append([s, Transform3D(Basis(), p), Game.paint(cols[int(p.x * 10.0) % 2 if p.x >= 0 else 1], 0.0, 0.85)])
+			return w._merged(parts)
+		"olu":
+			var dead := Game.paint(Color(0.30, 0.28, 0.26), 0.0, 0.95)
+			var t3 := CylinderMesh.new()
+			t3.top_radius = 0.12
+			t3.bottom_radius = 0.32
+			t3.height = 5.0
+			t3.radial_segments = 6
+			var br := CylinderMesh.new()
+			br.top_radius = 0.03
+			br.bottom_radius = 0.12
+			br.height = 2.8
+			br.radial_segments = 5
+			return w._merged([[t3, Transform3D(Basis(Vector3(0, 0, 1), 0.08), Vector3(0, 2.5, 0)), dead],
+				[br, Transform3D(Basis(Vector3(0, 0, 1), 0.9), Vector3(0.9, 4.2, 0)), dead], [br, Transform3D(Basis(Vector3(0, 0, 1), -0.8), Vector3(-0.8, 3.6, 0.1)), dead],
+				[br, Transform3D(Basis(Vector3(1, 0, 0), 0.7), Vector3(0, 4.6, 0.8)), dead], [br, Transform3D(Basis(Vector3(1, 0, 0), -1.0), Vector3(0.1, 3.0, -0.9)), dead]])
 		_:
-			var crown := SphereMesh.new()
-			crown.radius = 2.6
-			crown.height = 4.4
-			crown.radial_segments = 10
-			crown.rings = 6
-			return w._merged([[tr, Transform3D(Basis(), Vector3(0, 1.5, 0)), trunk], [crown, Transform3D(Basis(), Vector3(0, 4.6, 0)), Game.paint(Color(0.25, 0.45, 0.2), 0.0, 0.85)]])
+			var g1 := Game.paint(Color(0.25, 0.47, 0.2), 0.0, 0.85)
+			var g2 := Game.paint(Color(0.32, 0.55, 0.22), 0.0, 0.85)
+			var parts := [[tr, Transform3D(Basis(), Vector3(0, 1.5, 0)), trunk]]
+			for p in [Vector3(0, 4.5, 0), Vector3(1.2, 3.8, 0.4), Vector3(-1.0, 3.9, -0.5), Vector3(0.1, 5.4, 0.2)]:
+				var crown := SphereMesh.new()
+				crown.radius = 1.9 if p.y < 5.0 else 1.4
+				crown.height = crown.radius * 1.7
+				crown.radial_segments = 9
+				crown.rings = 5
+				parts.append([crown, Transform3D(Basis(), p), g1 if p.x <= 0.0 else g2])
+			return w._merged(parts)
 
 
 func trees() -> void:
@@ -731,7 +677,7 @@ func trees() -> void:
 		var bas := Basis.from_euler(Vector3(rng.randf() * 0.6, rng.randf() * TAU, rng.randf() * 0.6)).scaled(Vector3(s * rng.randf_range(0.9, 1.6), s * rng.randf_range(0.6, 1.1), s * rng.randf_range(0.9, 1.5)))
 		xfs.append(Transform3D(bas, p))
 		var reg := w.region_id(p)
-		cols.append(Color(0.68, 0.38, 0.24) if reg == 7 else (Color(0.85, 0.68, 0.36) if reg in [4, 6] else Color(0.52, 0.5, 0.47)))
+		cols.append(Color(0.68, 0.38, 0.24) if reg == 7 else (Color(0.85, 0.68, 0.36) if reg in [4, 6] else (Color(0.26, 0.24, 0.3) if reg == 22 else Color(0.52, 0.5, 0.47))))
 		var cs := CollisionShape3D.new()
 		var sh := SphereShape3D.new()
 		sh.radius = s * 0.9

@@ -21,6 +21,10 @@ func _ready() -> void:
 		Game.test_mode = true
 		_self_test()
 		return
+	if OS.get_cmdline_user_args().has("--dunya"):
+		await _world_shots()
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("--buildtest"):
 		await _build_test()
 		get_tree().quit()
@@ -41,7 +45,7 @@ func _ready() -> void:
 	await world.build(ld.step)
 	menu_cam = Camera3D.new()
 	menu_cam.fov = 55
-	menu_cam.far = 2500
+	menu_cam.far = 7000
 	world.add_child(menu_cam)
 	menu_cam.make_current()
 	ld.step(0.8, "Anahtar görseller çekiliyor")
@@ -68,7 +72,7 @@ func _capture_keyart() -> void:
 	var shots := [
 		[Vector3(-163, 2.2, -8), Vector3(-158, 8.0, -80), 18.0],            # Eski Çarşı fenerleri
 		[Vector3(-418, 3.0, 30), Vector3(-482, 2.0, 220), 11.0],            # Sahil
-		[Vector3(-560, 90, 520), Vector3(100, 40, -150), 21.5],             # gece Neon Şehir
+		[Vector3(-560, 90, 520), Vector3(100, 40, -150), 21.5],             # gece Neokent
 		[M + Vector3(70, 30, 150), M + Vector3(0, 8, -10), 8.0],            # Kasırga Manastırı
 	]
 	var sv := SubViewport.new()
@@ -133,12 +137,12 @@ func _start_game() -> void:
 	var parked := [["sedan-sports", Vector3(-84.6, 0.5, -46.0), 0.0], ["taxi", Vector3(-84.6, 0.5, -24.0), 0.0], ["suv", Vector3(-75.4, 0.5, -12.0), PI],
 		["police", Vector3(-155.4, 0.5, 30.0), 0.0], ["hatchback-sports", Vector3(84.6, 0.5, 30.0), 0.0], ["van", Vector3(-164.6, 0.5, 60.0), 0.0],
 		["suv-luxury", Vector3(20.0, 0.5, 235.4), -PI * 0.5], ["sedan", Vector3(124.0, 0.5, -155.4), PI * 0.5],
-		["truck", Vector3(-440.0, 0.6, -40.0), 0.0], ["sedan-sports", Vector3(-430.0, 0.6, -110.0), PI],
-		["suv", Vector3(225.0, -1.0, -925.0), PI], ["hatchback-sports", Vector3(450.0, -1.0, 4.0), -PI * 0.5],
-		["police", Vector3(-1000.0, -1.0, -920.0), 0.0], ["suv", Vector3(2930.0, -1.0, 1660.0), PI],
+		["truck", Vector3(-600.0, 0.6, -40.0), 0.0], ["sedan-sports", Vector3(-596.0, 0.6, -110.0), PI],
+		["suv", Vector3(3090.0, -1.0, 3135.0), PI], ["hatchback-sports", Vector3(650.0, -1.0, 12.0), -PI * 0.5],
+		["police", Vector3(-1350.0, -1.0, -1250.0), 0.0], ["suv", Vector3(6020.0, -1.0, 742.0), PI],
 		["race", Vector3(155.4, 0.5, -60.0), 0.0], ["race-future", Vector3(244.6, 0.5, 60.0), PI], ["ambulance", Vector3(235.4, 0.5, -30.0), 0.0],
 		["delivery", Vector3(-235.4, 0.5, -140.0), 0.0], ["garbage-truck", Vector3(-4.6, 0.5, 140.0), PI], ["firetruck", Vector3(-84.6, 0.5, 140.0), PI],
-		["truck-flat", Vector3(-450.0, 0.6, -200.0), 0.0], ["tractor", Vector3(880.0, -1.0, 3150.0), 0.0], ["sedan", Vector3(4.6, 0.5, -100.0), 0.0]]
+		["truck-flat", Vector3(-610.0, 0.6, -200.0), 0.0], ["tractor", Vector3(2262.0, -1.0, 4412.0), 0.0], ["sedan", Vector3(4.6, 0.5, -100.0), 0.0]]
 	for p in parked:
 		var c := Car.new()
 		c.model = p[0]
@@ -408,6 +412,59 @@ func _self_test() -> void:
 	get_tree().quit()
 
 
+const WORLD_SHOTS := [["d01_ada", Vector3(-1500, 1300, 4500), Vector3(1800, 0, 600), 12.0], ["d02_neokent", Vector3(-900, 160, 700), Vector3(150, 40, -100), 17.5],
+	["d03_teknokule", Vector3(560, 260, -60), Vector3(360, 160, -280), 13.0], ["d04_cayevi", Vector3(-428, 5, -163), Vector3(-440, 5, -200), 15.0],
+	["d05_manastir", Vector3(3790, 370, 4040), Vector3(3700, 336, 3900), 9.5], ["d06_manastir_uzak", Vector3(3200, 260, 3400), Vector3(3700, 320, 3900), 17.0],
+	["d07_kizilfener", Vector3(3330, 160, 3410), Vector3(3420, 104, 3530), 16.5], ["d08_cay_ciftligi", Vector3(2110, 60, 4480), Vector3(2230, 28, 4480), 10.0],
+	["d09_selale", Vector3(2330, 110, 4400), Vector3(2470, 130, 4475), 11.0], ["d10_isik", Vector3(-70, 220, 3470), Vector3(-150, 152, 3380), 21.0],
+	["d11_ruzgar", Vector3(1760, 30, -3040), Vector3(1700, 8, -3120), 18.0], ["d12_yilan", Vector3(3150, 90, 50), Vector3(3000, 8, -150), 14.0],
+	["d13_sisli", Vector3(6450, 40, 600), Vector3(6230, 5, 770), 19.5], ["d14_bulut", Vector3(3550, 1175, -3690), Vector3(3300, 1150, -3950), 12.0],
+	["d15_bulut_yerden", Vector3(2600, 380, -3000), Vector3(3300, 1000, -3950), 12.0], ["d16_col", Vector3(1800, 90, -500), Vector3(2800, 10, -200), 12.0],
+	["d17_kanyon", Vector3(1500, 160, -1900), Vector3(2000, 60, -2250), 12.0], ["d18_huslar", Vector3(300, 90, -2200), Vector3(500, 40, -2500), 12.0],
+	["d19_gecit", Vector3(4100, 120, 450), Vector3(4350, 75, 300), 12.0], ["d20_kopru", Vector3(-600, 26, -350), Vector3(-900, 14, -900), 19.8],
+	["d21_zirveler", Vector3(2200, 300, -2600), Vector3(3200, 400, -4200), 12.0], ["d22_dogu", Vector3(5000, 150, -900), Vector3(5800, 20, -500), 12.0]]
+
+
+func _world_shots() -> void:
+	## yerel/CI: yalnızca dünya manzaraları (simge yapılar) — hızlı görsel denetim
+	await get_tree().process_frame
+	world = World.new()
+	add_child(world)
+	await world.build(Callable())
+	menu_cam = Camera3D.new()
+	menu_cam.far = 7000.0
+	world.add_child(menu_cam)
+	playing = true
+	var only := OS.get_environment("NG_ONLY")
+	if only == "harita":
+		menu = MainMenu.new()
+		add_child(menu)
+		await _start_game()
+		await _wait(20)
+		var mp := open_map()
+		await _wait(10)
+		await Game.shot("h1_harita")
+		mp._zoom = 0.3
+		mp._cam = Vector2(1800, 600)
+		mp.canvas.queue_redraw()
+		await _wait(4)
+		await Game.shot("h2_harita_yakin")
+		mp._zoom = 0.9
+		mp._cam = Vector2(0, 0)
+		mp.canvas.queue_redraw()
+		await _wait(4)
+		await Game.shot("h3_harita_sehir")
+		return
+	for spec in WORLD_SHOTS:
+		if only != "" and not String(spec[0]).contains(only):
+			continue
+		_set_time(spec[3])
+		var g := world.ground_y(spec[1].x, spec[1].z)
+		_free_cam(spec[1] + Vector3(0, maxf(0.0, g + 12.0 - spec[1].y), 0), spec[2])
+		await _wait(12)
+		await Game.shot(spec[0])
+
+
 func _build_test() -> void:
 	## yerel/CI hızlı deneme: dünyayı kur, oyunu başlat, birkaç saniye oynat, haritayı aç (çizim beklemez)
 	await get_tree().process_frame
@@ -645,7 +702,7 @@ func _run_shots() -> void:
 	await _wait(16)
 	await Game.shot("11_gece_cadde")
 	_set_time(18.1)
-	_free_cam(Vector3(-418, 3.0, 30), Vector3(-482, 2.0, 220))
+	_free_cam(Vector3(-578, 3.0, 30), Vector3(-642, 2.0, 220))
 	await _wait(18)
 	await Game.shot("12_sahil_gunbatimi")
 	_set_time(15.0)
@@ -653,26 +710,31 @@ func _run_shots() -> void:
 	await _wait(16)
 	await Game.shot("13_monoray")
 	# ada: havadan, manastır, köprü, liman
-	_free_cam(Vector3(500, 2300, 3600), Vector3(900, 0, 1200))
+	_free_cam(Vector3(2200, 3800, 5000), Vector3(2200, 0, 500))
 	await _wait(18)
 	await Game.shot("18_ada_hava")
 	var M := World.MON
 	_set_time(9.5)
-	_free_cam(M + Vector3(45, 20, 105), M + Vector3(0, 8, -20))
+	_free_cam(M + Vector3(70, 28, 120), M + Vector3(0, 6, 0))
 	await _wait(18)
 	await Game.shot("19_manastir")
 	_set_time(19.8)
-	_free_cam(Vector3(-520, 24, -240), Vector3(-760, 14, -650))
+	_free_cam(Vector3(-600, 26, -350), Vector3(-900, 14, -900))
 	await _wait(18)
 	await Game.shot("20_kopru")
 	_set_time(17.2)
-	_free_cam(Vector3(-400, 16, 0), Vector3(-470, 2, -200))
+	_free_cam(Vector3(-560, 16, 0), Vector3(-630, 2, -200))
 	await _wait(18)
 	await Game.shot("21_liman")
 	_set_time(12.0)
-	for spec in [["28_col", Vector3(950, 70, 250), Vector3(1250, 10, 800)], ["29_gecit", Vector3(1880, 90, 560), Vector3(2100, 45, 640)],
-			["30_sis", Vector3(2830, 30, 1820), Vector3(2950, 3, 1950)], ["31_lunapark", Vector3(70, 32, 150), Vector3(200, 12, 280)],
-			["32_kanyon", Vector3(1150, 120, 1700), Vector3(1400, 30, 2050)], ["33_huslar", Vector3(2450, 90, -150), Vector3(2700, 40, -350)]]:
+	for spec in [["28_col", Vector3(1800, 90, -500), Vector3(2800, 10, -200)], ["29_gecit", Vector3(4100, 120, 450), Vector3(4350, 75, 300)],
+			["30_sis", Vector3(6450, 40, 600), Vector3(6230, 5, 770)], ["31_lunapark", Vector3(90, 32, 200), Vector3(160, 12, 330)],
+			["32_kanyon", Vector3(1500, 160, -1900), Vector3(2000, 60, -2250)], ["33_huslar", Vector3(300, 90, -2200), Vector3(500, 40, -2500)],
+			["26_teknokule", Vector3(560, 260, -60), Vector3(360, 160, -280)], ["27_cayevi", Vector3(-428, 5, -163), Vector3(-440, 5, -200)],
+			["48_kizilfener", Vector3(3330, 160, 3410), Vector3(3420, 104, 3530)], ["49_cay_ciftligi", Vector3(2110, 60, 4480), Vector3(2230, 28, 4480)],
+			["50_isik", Vector3(-70, 220, 3470), Vector3(-150, 152, 3380)], ["51_ruzgar", Vector3(1760, 30, -3040), Vector3(1700, 8, -3120)],
+			["52_yilan", Vector3(3150, 90, 50), Vector3(3000, 8, -150)], ["53_bulut", Vector3(3550, 1175, -3690), Vector3(3300, 1150, -3950)],
+			["54_bulut_yerden", Vector3(2600, 380, -3000), Vector3(3300, 1000, -3950)], ["55_selale", Vector3(2330, 110, 4400), Vector3(2470, 130, 4475)]]:
 		var g := world.ground_y(spec[1].x, spec[1].z)
 		_free_cam(spec[1] + Vector3(0, maxf(0.0, g + 15.0 - spec[1].y), 0), spec[2])
 		await _wait(14)

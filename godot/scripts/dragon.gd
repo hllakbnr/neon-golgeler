@@ -288,6 +288,13 @@ func _ground(p: Vector3) -> float:
 	var g := maxf(w.ground_y(p.x, p.z), World.SEA)
 	if w.in_city(p):
 		g = maxf(g, 0.0)
+	# altta bir yapı ya da süzülen ada varsa (Bulut Krallığı, çatılar) onu zemin say
+	if p.y - g > 6.0:
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), Vector3(p.x, g, p.z))
+		q.exclude = [player.get_rid()] if player else []
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			g = maxf(g, (hit.position as Vector3).y)
 	return g
 
 
@@ -347,7 +354,7 @@ func _physics_process(delta: float) -> void:
 	if np.y < gn + 2.4:
 		np.y = gn + 2.4
 		vel.y = maxf(vel.y, 0.0)
-	np.y = minf(np.y, 650.0)
+	np.y = minf(np.y, 1500.0)
 	global_position = np
 	_update_body(delta, turn)
 	if speed > 12.0:

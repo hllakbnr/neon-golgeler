@@ -2,14 +2,14 @@ extends Node3D
 class_name World
 ## Neon Gölgeler kıtası. Coğrafya tools/make_world.py tarafından üretilen verilerden kurulur:
 ## data/world.json (yollar, şehir, yerler, ağaçlar) + world_h.bin (yükseklik) + world_c.bin (zemin rengi)
-## + world_r.bin (bölgeler). Şehir (Neon Şehir) dünya merkezinde, kuzeybatı kıyısındadır.
+## + world_r.bin (bölgeler). Şehir (Neokent) dünya merkezinde, kıtanın kuzeybatı kıyısındadır.
 
 const CELL := 80.0
 const ROAD_W := 12.0
 const WALK := 5.0
-const GX := 5                           # bloklar: i = -GX..GX-1
-const GZ := 4                           # bloklar: j = -GZ..GZ-1
-const GRID := 5                         # eski kodla uyum (en büyük yarı ızgara)
+const GX := 7                           # bloklar: i = -GX..GX-1
+const GZ := 5                           # bloklar: j = -GZ..GZ-1
+const GRID := 7                         # eski kodla uyum (en büyük yarı ızgara)
 const BLOCK := CELL - ROAD_W - WALK * 2.0
 const CITY_X := GX * CELL
 const CITY_Z := GZ * CELL
@@ -19,10 +19,11 @@ const EDGE := EDGE_X
 const SEA := -1.2
 const RAIL_H := 15.0
 const RAIL_R := 80.0
-const MON := Vector3(180, 190, -1000)   # Kasırga Manastırı platosu
-const ISLE := Vector2(-1050, -950)      # Güvenlikli Ada
-const BRIDGE_X0 := -406.0               # eski kodla uyum
-const BRIDGE_X1 := -960.0
+const MON := Vector3(3700, 330, 3900)   # Kasırga Manastırı platosu (Erişilmez Dağlar)
+const ISLE := Vector2(-1350, -1300)     # Güvenlikli Ada
+const BRIDGE_X0 := -480.0               # eski kodla uyum
+const BRIDGE_X1 := -1210.0
+const SKY := Vector3(3300, 1150, -3950) # Bulut Krallığı
 
 var env: Environment
 var sun: DirectionalLight3D
@@ -93,14 +94,16 @@ func build(progress: Callable = Callable()) -> void:
 	_water()
 	city = CityBuilder.new(self)
 	places = PlacesBuilder.new(self)
-	await _step(progress, 0.25, "Neon Şehir kuruluyor")
+	await _step(progress, 0.25, "Neokent kuruluyor")
 	await city.build(progress)
 	await _step(progress, 0.55, "Yollar ve köprüler")
 	places.roads()
 	_build_graph()
-	await _step(progress, 0.62, "Kasırga Manastırı")
-	places.monastery()
-	await _step(progress, 0.66, "Simge yerler")
+	await _step(progress, 0.6, "Nehirler ve şelaleler")
+	places.rivers()
+	await _step(progress, 0.62, "Simge yapılar")
+	await places.models(progress)
+	await _step(progress, 0.68, "Simge yerler")
 	places.landmarks()
 	await _step(progress, 0.7, "Ormanlar")
 	places.trees()
@@ -234,12 +237,12 @@ func _environment() -> void:
 	env.set_glow_level(3, 0.8)
 	env.set_glow_level(5, 0.5)
 	env.fog_enabled = true
-	env.fog_density = 0.00022
-	env.fog_aerial_perspective = 0.2
-	env.fog_sky_affect = 0.12
+	env.fog_density = 0.00012
+	env.fog_aerial_perspective = 0.4
+	env.fog_sky_affect = 0.06
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.18
+	env.adjustment_contrast = 1.1
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -257,7 +260,7 @@ func _environment() -> void:
 	add_child(sun)
 	moon = DirectionalLight3D.new()
 	moon.light_color = Color(0.55, 0.65, 1.0)
-	moon.light_energy = 0.14
+	moon.light_energy = 0.32
 	moon.shadow_enabled = true
 	moon.directional_shadow_max_distance = 120.0
 	add_child(moon)
@@ -304,25 +307,26 @@ func update_time(h: float, force := false) -> void:
 	sun.look_at_from_position(sun_dir * 100.0, Vector3.ZERO, Vector3.UP)
 	var golden: float = clamp(1.0 - abs(elev) * 3.0, 0.0, 1.0)
 	sun.light_color = Color(1.0, 0.96, 0.9).lerp(Color(1.0, 0.5, 0.3), golden)
-	sun.light_energy = lerp(0.0, 1.7, day)
+	sun.light_energy = lerp(0.0, 1.55, day)
 	sun.visible = elev > -0.08
 	var moon_ang := ang + PI
 	moon.look_at_from_position(Vector3(cos(moon_ang) * 0.6, max(sin(moon_ang), 0.25), -0.5).normalized() * 100.0, Vector3.ZERO, Vector3.UP)
 	moon.visible = not sun.visible
 	var top := Color(0.16, 0.36, 0.78).lerp(Color(0.28, 0.22, 0.58), golden)
-	var hor := Color(0.78, 0.86, 0.95).lerp(Color(1.0, 0.5, 0.5), golden)
+	var hor := Color(0.70, 0.80, 0.92).lerp(Color(1.0, 0.5, 0.5), golden)
 	top = top.lerp(Color(0.04, 0.02, 0.12), night)
 	hor = hor.lerp(Color(0.32, 0.1, 0.36), night)
 	if force or Engine.get_process_frames() % 20 == 0:
 		sky_mat.set_shader_parameter("top_col", Vector3(top.r, top.g, top.b))
 		sky_mat.set_shader_parameter("hor_col", Vector3(hor.r, hor.g, hor.b))
-		sky_mat.set_shader_parameter("ground_col", Vector3(0.2, 0.19, 0.2) * (1.0 - night * 0.8))
+		sky_mat.set_shader_parameter("ground_col", Vector3(0.42, 0.56, 0.68) * (1.0 - night * 0.85))
 		sky_mat.set_shader_parameter("night_f", night)
 		sky_mat.set_shader_parameter("cloud_t", Time.get_ticks_msec() / 1000.0)
-	env.ambient_light_energy = lerp(0.3, 1.0, day)
+	env.ambient_light_energy = lerp(0.32, 0.72, day)
+	env.ambient_light_sky_contribution = lerp(0.55, 1.0, day)
 	env.background_energy_multiplier = lerp(0.55, 1.0, day)
 	env.tonemap_exposure = lerp(1.3, 1.0, day)
-	env.fog_light_color = hor.lerp(Color(0.12, 0.05, 0.18), night * 0.5)
+	env.fog_light_color = hor.lerp(Color(0.12, 0.05, 0.18), night * 0.5).darkened(0.08)
 	env.volumetric_fog_albedo = Color(0.9, 0.9, 0.95).lerp(Color(0.6, 0.4, 0.8), night)
 	env.glow_intensity = lerp(0.5, 0.95, night)
 	if force or abs(night - _last_night) > 0.02:
@@ -485,9 +489,9 @@ func _chunk_mesh(cx: int, cz: int, nx: int, nz: int, s: int) -> ArrayMesh:
 func _water() -> void:
 	var water := MeshInstance3D.new()
 	var wm := PlaneMesh.new()
-	wm.size = Vector2(16000, 16000)
-	wm.subdivide_width = 200
-	wm.subdivide_depth = 200
+	wm.size = Vector2(40000, 40000)
+	wm.subdivide_width = 400
+	wm.subdivide_depth = 400
 	water.mesh = wm
 	var r := world_rect()
 	water.position = Vector3(r.get_center().x, SEA, r.get_center().y)
@@ -637,6 +641,38 @@ func _board(center: Vector3, yaw: float, w: float, hgt: float, text: String, col
 		_neon_xf(Transform3D(b, center + b * Vector3(s * (w * 0.5 - 0.05), 0, 0.13)), Vector3(0.07, hgt - 0.1, 0.05), col)
 	var px := minf((w - 0.6) / maxf(1.0, text.length() * 0.62 * font * 0.01), (hgt * 0.7) / (font * 0.01)) * 0.01
 	_label(text, center + fwd * 0.14, yaw, col, font, px)
+
+
+var models := {}                         # kimlik → kurulmuş simge yapı (Node3D)
+
+
+func place_model(script_name: String, id: String, pos: Vector3, yaw: float) -> Node3D:
+	## scripts/models/<ad>.gd simge yapısını kurar; kapılarını ve gece ışıklarını dünyaya kaydeder
+	var scr = load("res://scripts/models/%s.gd" % script_name)
+	if scr == null or not scr.can_instantiate():
+		push_warning("model yüklenemedi: " + script_name)
+		return null
+	var m: Node3D = scr.new()
+	m.name = "Model_" + id
+	add_child(m)
+	m.position = pos
+	m.rotation.y = yaw
+	m.build()
+	var xf := m.global_transform
+	for d in m.doors:
+		_door(String(d.id), String(d.name), String(d.interior), xf * (d.pos as Vector3), yaw + float(d.yaw))
+	for l in m.lights:
+		if is_instance_valid(l):
+			street_lights.append(l)
+	models[id] = m
+	return m
+
+
+func model_spawn(id: String) -> Vector3:
+	var m: Node3D = models.get(id)
+	if m == null:
+		return poi_pos(id)
+	return m.global_transform * (m.spawn as Vector3)
 
 
 func _poi(id: String, name: String, kind: String, pos: Vector3) -> void:

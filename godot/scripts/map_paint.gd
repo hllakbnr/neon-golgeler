@@ -13,11 +13,13 @@ const POI_STYLE := {"food": ["Y", Color(1.0, 0.6, 0.2), "Yeme-içme"], "dojo": [
 	"fun": ["E", Color(1.0, 0.4, 0.9), "Eğlence"], "bank": ["B", Color(1.0, 0.85, 0.3), "Banka"],
 	"arcade": ["O", Color(0.4, 1.0, 0.3), "Oyun salonu"], "ruins": ["R", Color(0.9, 0.75, 0.45), "Harabe"],
 	"statues": ["G", Color(0.75, 0.75, 0.8), "Geçit"], "town": ["S", Color(0.6, 0.9, 1.0), "Kasaba"],
-	"village": ["K", Color(0.6, 1.0, 0.5), "Köy"], "tea": ["Ç", Color(0.5, 0.9, 0.4), "Çay bahçesi"],
+	"village": ["K", Color(1.0, 0.35, 0.25), "Köy"], "tea": ["Ç", Color(0.5, 0.9, 0.4), "Çay evi"],
 	"temple": ["T", Color(0.6, 0.85, 1.0), "Tapınak"], "volcano": ["V", Color(1.0, 0.4, 0.1), "Volkan"],
 	"cabin": ["Ku", Color(0.9, 0.9, 1.0), "Kulübe"], "coves": ["Ko", Color(0.5, 0.8, 1.0), "Koylar"],
 	"island": ["A", Color(0.4, 0.9, 0.5), "Ada"], "bridge": ["Kö", Color(1.0, 0.3, 0.3), "Köprü"],
-	"lighthouse": ["F", Color(1.0, 0.95, 0.6), "Fener"], "shop": ["$", Color(1, 1, 1), "Dükkân"]}
+	"lighthouse": ["F", Color(1.0, 0.95, 0.6), "Fener"], "shop": ["$", Color(1, 1, 1), "Dükkân"],
+	"light": ["I", Color(0.6, 0.95, 1.0), "Işık Tapınağı"], "sky": ["B", Color(1.0, 0.85, 0.55), "Bulut Krallığı"],
+	"waterfall": ["Ş", Color(0.4, 0.8, 1.0), "Şelale"]}
 const BLD_COL := {"eski": Color(0.66, 0.36, 0.27), "tekno": Color(0.59, 0.67, 0.77), "merkez": Color(0.63, 0.66, 0.73),
 	"liman": Color(0.55, 0.53, 0.47), "konut": Color(0.89, 0.84, 0.77), "sahil": Color(0.91, 0.78, 0.81)}
 

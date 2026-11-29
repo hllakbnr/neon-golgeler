@@ -73,7 +73,7 @@ func _ready() -> void:
 	cam = Camera3D.new()
 	cam.near = 0.12
 	cam.fov = Game.settings.fov
-	cam.far = 1500.0
+	cam.far = 7000.0
 	cam.h_offset = 0.55
 	get_parent().add_child.call_deferred(rig)
 	rig.add_child(yaw_node)

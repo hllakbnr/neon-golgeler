@@ -342,7 +342,9 @@ func _draw_map() -> void:
 		return
 	var center := sz * 0.5 + Vector2(0, sz.y * 0.18)
 	var spd := player.car.linear_velocity.length() if player.car else 0.0
-	_zoom = lerpf(_zoom, lerpf(1.1, 0.42, clampf(spd / 35.0, 0.0, 1.0)), 0.04)
+	if player.mount:
+		spd = maxf(spd, 60.0 + maxf(0.0, player.global_position.y - world.ground_y(player.global_position.x, player.global_position.z)) * 0.3)
+	_zoom = lerpf(_zoom, lerpf(1.1, 0.42, clampf(spd / 35.0, 0.0, 1.0)) * (0.35 if spd > 50.0 else 1.0), 0.04)
 	var sc := _zoom
 	var p := player.global_position
 	if world.interiors and world.interiors.inside():

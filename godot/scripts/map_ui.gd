@@ -13,18 +13,18 @@ const TABS := ["KAAN", "HARİTA", "GÖREVLER", "İLERLEME"]
 const CATS := [
 	["tum", "Tüm yerler", []],
 	["dukkan", "Dükkânlar", ["weapons", "clothes", "shop", "spray", "bank", "arcade"]],
-	["yemek", "Yeme-içme", ["food"]],
+	["yemek", "Yeme-içme ve çay", ["food", "tea"]],
 	["eglence", "Eğlence", ["club", "fun", "beach", "arcade"]],
 	["dovus", "Dövüş ve eğitim", ["dojo", "monastery"]],
 	["hizmet", "Hizmetler", ["hospital", "police", "station", "harbor"]],
-	["gezi", "Gezilecek yerler", ["ruins", "statues", "town", "village", "tea", "temple", "volcano", "cabin", "coves", "island", "bridge", "lighthouse", "tower", "secure"]],
+	["gezi", "Gezilecek yerler", ["ruins", "statues", "town", "village", "tea", "temple", "light", "sky", "waterfall", "volcano", "cabin", "coves", "island", "bridge", "lighthouse", "tower", "secure"]],
 ]
 
 var world: World
 var player: Node3D
 var canvas: Control
 var _cam := Vector2.ZERO
-var _zoom := 0.16
+var _zoom := 0.1
 var _drag := false
 var _hover := {}
 var _tab := 1
@@ -48,7 +48,7 @@ func _ready() -> void:
 	canvas.draw.connect(_draw)
 	canvas.gui_input.connect(_gui)
 	add_child(canvas)
-	_cam = Vector2(player.global_position.x, player.global_position.z)
+	_cam = Vector2(1900, 300)          # açılışta tüm ada görünsün (Boşluk: oyuncuya ortala)
 	Sfx.ui("select", -10.0)
 
 
@@ -132,23 +132,58 @@ func _draw_map(fd: Font) -> void:
 	var xf := _xf()
 	MapPainter.draw_world(canvas, world, xf, _zoom, Rect2(Vector2.ZERO, vs))
 	# bölge adları (GTA6'daki gibi büyük, kalın, gölgeli)
+	# etiketler çakışmasın: yerleştirilen her yazının kutusu tutulur, çakışan yazı atlanır;
+	# simgelerin altı da dolu sayılır (yazı simgenin üstüne binmez)
+	var taken: Array[Rect2] = []
+	var irad := clampf(_zoom * 60.0, 10.0, 15.0)
+	for poi in world.pois:
+		if _visible_poi(poi):
+			var ip: Vector2 = xf * Vector2(poi.pos.x, poi.pos.z)
+			taken.append(Rect2(ip - Vector2(irad + 3, irad + 3), Vector2(irad + 3, irad + 3) * 2.0))
+	var labels := []
+	var hint_r := Rect2(vs.x - 500, vs.y - 46.0 * 5 - 30.0, 500, 46.0 * 5 + 30.0)
+	taken.append(hint_r)
+	taken.append(Rect2(0, 0, vs.x, 90))
+	taken.append(Rect2(vs.x - 320, 90, 320, 100))
 	if _zoom < 0.55:
+		var fs := int(clampf(_zoom * 150.0, 15.0, 40.0))
 		for rl in world.region_labels:
-			var p: Vector2 = xf * (rl[1] as Vector2)
-			var txt: String = String(rl[0]).to_upper()
-			var fs := int(clampf(_zoom * 220.0, 22.0, 54.0))
-			canvas.draw_string(fd, p + Vector2(-300, 3), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, fs, Color(0, 0, 0, 0.35))
-			canvas.draw_string(fd, p + Vector2(-300, 0), txt, HORIZONTAL_ALIGNMENT_CENTER, 600, fs, Color(1, 1, 1, 0.95))
+			labels.append([xf * (rl[1] as Vector2), String(rl[0]).to_upper(), fs])
 	else:
-		var done := {}
+		var sums := {}
 		for b in world.data.city.blocks:
 			var nm: String = world.DISTRICT_NAMES.get(String(b.d), "")
-			if nm == "" or done.has(nm):
+			if nm == "":
 				continue
-			done[nm] = true
-			var p: Vector2 = xf * Vector2(b.c[0], b.c[1])
-			canvas.draw_string(fd, p + Vector2(-200, 2), nm.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 400, 30, Color(0, 0, 0, 0.35))
-			canvas.draw_string(fd, p + Vector2(-200, 0), nm.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 400, 30, Color(1, 1, 1, 0.95))
+			if not sums.has(nm):
+				sums[nm] = [Vector2.ZERO, 0]
+			sums[nm][0] += Vector2(b.c[0], b.c[1])
+			sums[nm][1] += 1
+		for nm in sums.keys():
+			labels.append([xf * (sums[nm][0] / float(sums[nm][1])), String(nm).to_upper(), 26])
+	var vr := Rect2(Vector2.ZERO, vs)
+	for lb in labels:
+		var p: Vector2 = lb[0]
+		var txt: String = lb[1]
+		var fs2: int = lb[2]
+		var tw := fd.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2).x
+		var placed := false
+		for off in [Vector2.ZERO, Vector2(0, -fs2 * 1.3), Vector2(0, fs2 * 1.3), Vector2(0, -fs2 * 2.4), Vector2(0, fs2 * 2.4)]:
+			var r := Rect2(p + off - Vector2(tw * 0.5 + 4, fs2 * 0.85), Vector2(tw + 8, fs2 * 1.15))
+			if not vr.encloses(r):
+				continue
+			var ok := true
+			for t in taken:
+				if t.intersects(r):
+					ok = false
+					break
+			if ok:
+				taken.append(r)
+				var q: Vector2 = p + off
+				canvas.draw_string(fd, q + Vector2(-tw * 0.5, 2), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(0, 0, 0, 0.45))
+				canvas.draw_string(fd, q + Vector2(-tw * 0.5, 0), txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs2, Color(1, 1, 1, 0.95))
+				placed = true
+				break
 	# simgeler
 	_hover = {}
 	var mouse := canvas.get_local_mouse_position()
@@ -187,9 +222,15 @@ func _draw_map(fd: Font) -> void:
 			info = "Açık Deniz"
 		dist = Vector2(player.global_position.x, player.global_position.z).distance_to(wpos)
 	var fu: Font = Game.font_ui if Game.font_ui else fd
-	var box := Rect2(mouse + Vector2(22, -14), Vector2(maxf(170.0, fu.get_string_size(info, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 24), 50))
+	var bw := maxf(170.0, fu.get_string_size(info, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 24)
+	# bilgi kutusu imlecin üstünde, yarı saydam (alttaki yazıları kapatmaz); ekran kenarında içeri kayar
+	var bpos := mouse + Vector2(-bw * 0.5, -78)
+	bpos.x = clampf(bpos.x, 8.0, vs.x - bw - 8.0)
+	if bpos.y < 8.0:
+		bpos.y = mouse.y + 26.0
+	var box := Rect2(bpos, Vector2(bw, 50))
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.03, 0.04, 0.08, 0.85)
+	sb.bg_color = Color(0.03, 0.04, 0.08, 0.72)
 	sb.set_corner_radius_all(6)
 	canvas.draw_style_box(sb, box)
 	canvas.draw_string(fu, box.position + Vector2(12, 21), info, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color.WHITE)
@@ -387,7 +428,7 @@ func _focus_sel(route: bool) -> void:
 
 func _zoom_at(screen: Vector2, k: float) -> void:
 	var before: Vector2 = _xf().affine_inverse() * screen
-	_zoom = clampf(_zoom * k, 0.05, 3.0)
+	_zoom = clampf(_zoom * k, 0.04, 3.0)
 	var after: Vector2 = _xf().affine_inverse() * screen
 	_cam += before - after
 
