@@ -47,8 +47,10 @@ CITY_X, CITY_Z = GX * CELL, GZ * CELL
 EDGE_X, EDGE_Z = CITY_X + 6, CITY_Z + 6
 
 # simge yapıların yerleri (Godot'ta World sabitleriyle aynı olmalı)
-MON = (3700.0, 3900.0, 330.0)      # Kasırga Manastırı platosu (x, z, y)
-MON_TER = MON[2] - 31.0            # manastır kayasının çevresindeki teras (merdiven buraya iner)
+MON_BASE = 40.0                    # kulenin eteği (merdiven buradan başlar)
+MON_RISE = 420.0                   # etekten zirveye
+MON = (3550.0, 2550.0, MON_BASE + MON_RISE)   # Kasırga Manastırı zirvesi (x, z, y)
+MON_OLD = (3700.0, 3900.0)         # eski manastır yeri (Kızılfener yönü buna bağlı; adım 4'te köy taşınacak)
 SKY = (3300.0, -3950.0, 1150.0)    # Bulut Krallığı merkezi (x, z, y)
 
 rng = np.random.default_rng(20261129)
@@ -364,17 +366,99 @@ def pad(x, z, r0, r1, y):
     PADS.append([x, z, r0, r1, y])
 
 
-# Kasırga Manastırı: sivri bir dağın tepesi; zirvede dar kaya (üstü düz), çevresinde merdivenin indiği teras
+# Kasırga Manastırı: ovadan tek başına yükselen sivri kaya kulesi; zirvesi düz, yanında ikiz kule (köprüyle bağlı),
+# eteğinde basamak basamak pirinç tarlaları. Merdiven batı eteğinden kulenin çevresinde kıvrılarak çıkar.
 dm = np.hypot(XX - MON[0], ZZ - MON[1])
-mon_mtn = MON_TER * np.exp(-(np.maximum(dm - 60, 0) / 430.0) ** 1.5) * (0.88 + 0.24 * n_ridge)
-h = np.maximum(h, mon_mtn)
-spire = np.where(dm < 16, MON[2] - 1.0, MON_TER + (MON[2] - 1.0 - MON_TER) * smoothstep(26, 16, dm))
-terr = smoothstep(150, 70, dm)
-h = np.where(dm < 26, spire, h * (1 - terr) + MON_TER * terr)
-PADS.append([MON[0], MON[1], 0, 0, MON[2]])
+# ova: kulenin çevresindeki sırtlar alçaltılır, etekten denize doğru hafif inen arazi
+low = 8.0 + 32.0 * smoothstep(950, 262, dm) + n_mid * 3.0 + n_lo * 6.0 * smoothstep(250, 500, dm)
+bz = smoothstep(900, 600, dm)
+h = h * (1 - bz) + low * bz
+_ang = np.arctan2(ZZ - MON[1], XX - MON[0])
+_sr = np.random.default_rng(31)
+_strat = sum(np.sin(k * _ang + _sr.uniform(0, 6.283)) / k for k in (5, 7, 11, 13, 17, 23, 31, 41))
+_strat = _strat / np.abs(_strat).max() * 0.6 + 0.6 * np.sin(2 * _ang + 1.1) + 0.45 * np.sin(3 * _ang + 4.0) + n_hi * 0.5
+
+
+def pillar_h(d, top_r, base_r, rise, ex, strat):
+    """kule profili: d < top_r düz zirve; kenarda dikey yarıklar (strat) ve kaya kuşakları"""
+    d_eff = np.where(d < top_r + 4, d, top_r + 4 + (d - top_r - 4) * (1 + 0.1 * strat))
+    t = np.clip((d_eff - top_r) / (base_r - top_r), 0, 1)
+    p = rise * (1 - t) ** ex
+    ts = 11.0
+    fr = (p / ts) % 1.0
+    band = np.floor(p / ts) * ts + ts * smoothstep(0.3, 0.7, fr)
+    return np.where(d < top_r + 4, p, p + (band - p) * 0.35)
+
+
+near = dm < 300
+h = np.where(near, np.maximum(h, MON_BASE + pillar_h(dm, 45.0, 260.0, MON_RISE, 1.35, _strat)), h)
+h = np.where(dm < 45, MON[2], h)
+# ikiz kule: güneydoğuda, arada ~90 m boşluk
+_td = np.array([3800.0 - MON[0], 2450.0 - MON[1]]); _td /= np.linalg.norm(_td)
+TWIN = (MON[0] + _td[0] * 172.0, MON[1] + _td[1] * 172.0, MON[2] - 35.0)
+dt_ = np.hypot(XX - TWIN[0], ZZ - TWIN[1])
+_ang2 = np.arctan2(ZZ - TWIN[1], XX - TWIN[0])
+_strat2 = sum(np.sin(k * _ang2 + _sr.uniform(0, 6.283)) / k ** 0.7 for k in (4, 7, 9, 15, 21, 29))
+_strat2 = _strat2 / np.abs(_strat2).max() * 0.6 + 0.5 * np.sin(2 * _ang2 + 2.3) + n_hi * 0.5
+h = np.where(dt_ < 130, np.maximum(h, MON_BASE + pillar_h(dt_, 25.0, 110.0, TWIN[2] - MON_BASE, 1.4, _strat2)), h)
+h = np.where(dt_ < 25, TWIN[2], h)
+del _ang, _ang2, _strat, _strat2
+
+
+def stair_route():
+    """batıdaki etekten başlayıp kuzey → doğu → güney yönünde kulenin çevresinde dolanan merdiven yolu.
+    eğim 0.55; her 25 m yükselişte 6 m düz sahanlık. (x, y, z) noktaları ~2 m arayla."""
+    def r_at(y):
+        f = np.clip((y - MON_BASE) / MON_RISE, 0, 1)
+        return 45.0 + 215.0 * (1 - f ** (1 / 1.35)) - 3.0
+    y, th = MON_BASE, math.pi
+    pts = [(MON[0] + r_at(y) * math.cos(th), y, MON[1] + r_at(y) * math.sin(th))]
+    since, flat_left, run = 0.0, 0.0, 0.0
+    ds = 0.25
+    while y < MON[2] - 1e-6:
+        if flat_left > 0:
+            flat_left -= ds
+            dy = 0.0
+        else:
+            dy = min(0.55 * ds, MON[2] - y)
+        y += dy
+        since += dy
+        r = r_at(y)
+        th += ds / max(r, 20.0)
+        run += ds
+        last = flat_left <= 0 and since >= 25.0 and y < MON[2] - 10
+        if run >= 2.0 or last or (flat_left > 0 and flat_left <= ds) or y >= MON[2] - 1e-6:
+            pts.append((MON[0] + r * math.cos(th), y, MON[1] + r * math.sin(th)))
+            run = 0.0
+        if last:
+            since, flat_left = 0.0, 6.0
+    # son nokta zirve düzlüğünün içinde
+    r = r_at(MON[2]) - 4.0
+    pts.append((MON[0] + r * math.cos(th + 0.05), MON[2], MON[1] + r * math.sin(th + 0.05)))
+    return pts
+
+
+STAIR = stair_route()
+print('merdiven', len(STAIR), 'nokta, tur', round((math.atan2(STAIR[-1][2] - MON[1], STAIR[-1][0] - MON[0]) - math.pi) / 6.283, 2))
+pad(MON[0] - 275, MON[1], 10, 34, MON_BASE)          # merdivenin başladığı alan
+# Pirinç Tarlaları: kulenin batısında, yamaçta kıvrımlı basamaklar (2.5 m)
+RICE = (3050.0, 2420.0, 205.0)
+dr_ = np.hypot(XX - RICE[0], ZZ - RICE[1])
+# tarlalar alçak, kıvrımlı bir tepenin yamaçlarına basamaklanır (eş yükselti eğrileri tepeyi dolanır)
+_hill = 34.0 * np.exp(-(dr_ / 165.0) ** 2) * (0.8 + 0.4 * n_ridge) + fbm(62, 40, 2) * 3.0 * smoothstep(260, 120, dr_)
+h = h + _hill * smoothstep(320, 200, dr_)
+del _hill
+_wig = fbm(61, 26, 2) * 4.0
+lev = np.floor((h + _wig) / 2.5) * 2.5
+rw = 1 - smoothstep(RICE[2] - 5, RICE[2] + 45, dr_)
+h = np.where(dr_ < RICE[2] + 50, h * (1 - rw) + np.maximum(lev, 2.5) * rw, h)
+del _wig, lev
+PIRINC = (2870.0, 2300.0)
+pirinc_y = float(np.median(h[np.hypot(XX - PIRINC[0], ZZ - PIRINC[1]) < 60]))
+pad(PIRINC[0], PIRINC[1], 60, 110, pirinc_y)
 # Kızılfener Köyü: dağ yamacında; arkasında kızıl kaya duvarı
 VIL = (3420.0, 3530.0, 0.0)
-VIL_DIR = np.array([MON[0] - VIL[0], MON[1] - VIL[1]]) / math.hypot(MON[0] - VIL[0], MON[1] - VIL[1])   # yokuş yukarı (manastıra doğru)
+VIL_DIR = np.array([MON_OLD[0] - VIL[0], MON_OLD[1] - VIL[1]]) / math.hypot(MON_OLD[0] - VIL[0], MON_OLD[1] - VIL[1])   # yokuş yukarı (manastıra doğru)
 vil_y = float(np.median(h[np.hypot(XX - VIL[0], ZZ - VIL[1]) < 130]))
 print('köy yüksekliği', round(vil_y, 1))
 h += cone(VIL[0] + VIL_DIR[0] * 170, VIL[1] + VIL_DIR[1] * 170, 110, 110) * (0.75 + 0.5 * n_ridge) * smoothstep(110, 160, np.hypot(XX - VIL[0], ZZ - VIL[1]))
@@ -427,6 +511,41 @@ for x, z, r0, r1, y in PADS:
     d = np.hypot(XX - x, ZZ - z)
     wgt = 1 - smoothstep(r0, r1, d)
     h = h * (1 - wgt) + y * wgt
+
+# Eski Şehir: Huş Deresi'nin kanal olarak ortasından geçtiği düz sokak alanı (dere yatağı sonra oyulur)
+OLD = (-150.0, -1500.0, 3.0)
+OLD_SIZE = (260.0, 120.0)
+OLD_YAW = math.atan2(-1350 - -1900, -620 - 250)      # derenin bu kesimdeki yönü
+_u = (XX - OLD[0]) * math.cos(OLD_YAW) + (ZZ - OLD[1]) * math.sin(OLD_YAW)
+_v = -(XX - OLD[0]) * math.sin(OLD_YAW) + (ZZ - OLD[1]) * math.cos(OLD_YAW)
+_rd = np.hypot(np.maximum(np.abs(_u) - OLD_SIZE[0] / 2, 0), np.maximum(np.abs(_v) - OLD_SIZE[1] / 2, 0))
+_w = 1 - smoothstep(0, 50, _rd)
+h = h * (1 - _w) + OLD[2] * _w
+del _u, _v, _rd, _w
+
+# merdiven sahanlığı: yol boyunca kayaya ~9 m genişlikte basamak oyulur, dış kenarı dolguyla desteklenir
+from scipy.spatial import cKDTree
+_dense = []
+for a, b in zip(STAIR[:-1], STAIR[1:]):
+    n = max(1, int(math.hypot(b[0] - a[0], b[2] - a[2]) / 0.5))
+    for k in range(n):
+        t = k / n
+        _dense.append((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t))
+_dense.append(STAIR[-1])
+_dense = np.array(_dense)
+_i0, _i1 = int(px(MON[0] - 330)), int(px(MON[0] + 330)) + 1
+_j0, _j1 = int(pz(MON[1] - 330)), int(pz(MON[1] + 330)) + 1
+_sub = h[_j0:_j1, _i0:_i1]
+_q = np.stack([XX[_j0:_j1, _i0:_i1].ravel(), ZZ[_j0:_j1, _i0:_i1].ravel()], 1)
+_dd, _ii = cKDTree(_dense[:, [0, 2]]).query(_q, distance_upper_bound=10.0)
+_dd = _dd.reshape(_sub.shape)
+_yv = _dense[np.minimum(_ii, len(_dense) - 1), 1].reshape(_sub.shape)
+_tw = MON_BASE + pillar_h(np.hypot(_dense[:, 0] - TWIN[0], _dense[:, 2] - TWIN[1]), 25.0, 110.0, TWIN[2] - MON_BASE, 1.4, 0.0)
+print('  merdiven: ikiz kule en çok', round(float((_tw - _dense[:, 1]).max()), 1), 'm yukarıda')
+_sub = np.where(_dd <= 4.5, _yv, _sub)
+_sub = np.where((_dd > 4.5) & (_dd < 10) & (_sub < _yv), np.maximum(_sub, _yv - (_dd - 4.5) * 2.2), _sub)
+h[_j0:_j1, _i0:_i1] = _sub
+del _q, _dd, _ii, _yv, _sub, _dense
 
 # deniz tabanı + kumsal
 sea_floor = SEA - 1.0 - np.clip(dout * 0.05, 0, 40)
@@ -571,10 +690,6 @@ road('Güney Yolu', [(360, EDGE_Z), (700, 760), (1250, 760), (1900, 880), (2500,
                     (2860, 3020), (3060, 3250), (3200, 3360), (VIL[0] - VIL_DIR[0] * 95, VIL[1] - VIL_DIR[1] * 95)], 12.0, 'yol', 0.1, {-1: vil_y + 0.2})
 road('Çay Yolu', [(2720, 2650), (2620, 3100), (2560, 3600), (2450, 4000), (2250, 4250), (2120, 4380), (TEA[0] - 88, TEA[1] - 4)], 9.0, 'yol', 0.1,
      {-1: TEA[2] + 0.2}, start_city=False)
-# Manastır yolu: köyden dağa kıvrılarak çıkan dar yol (sonu manastır kayasının çevresindeki terasta)
-road('Manastır Yolu', [(VIL[0] + VIL_DIR[1] * 95, VIL[1] - VIL_DIR[0] * 95), (3600, 3420), (3760, 3520), (3640, 3600), (3500, 3700), (3420, 3800),
-                       (3540, 3860), (3460, 3960), (3560, 4040), (3640, 3960), (MON[0] - 105, MON[1] - 60)], 8.0, 'dag', 0.16, {0: vil_y + 0.2, -1: MON_TER + 0.2},
-     start_city=False)
 # Karanlık Ada patikası: güney kuyruğundan taş geçide ve dağın içindeki tapınağa
 road('Gölge Patikası', [(1250, 5000), (900, 4700), (600, 4450), (470, 4300), (330, 4140), (180, 3990), (40, 3820), (60, 3660), (-20, 3560),
                         (LIGHT[0] + 55, LIGHT[1] + 45), (LIGHT[0] + 20, LIGHT[1] + 15)], 5.0, 'patika', 0.16,
@@ -941,7 +1056,8 @@ cz_ = tr.uniform(Z0, Z1, N).astype(np.float32)
 fi = np.clip(((cx_ - X0) / STEP).astype(int), 0, W - 1)
 fj = np.clip(((cz_ - Z0) / STEP).astype(int), 0, H - 1)
 ok = land[fj, fi] & (h[fj, fi] >= 1.0) & (best_w[fj, fi] <= 0.2) & (reg[fj, fi] != 1) & (slope[fj, fi] <= 0.7)
-for ax, az, ar in [(MON[0], MON[1], 70), (VIL[0], VIL[1], 120), (TEA[0], TEA[1], 120), (SNAKE[0], SNAKE[1], 230), (WIND[0], WIND[1], 45),
+for ax, az, ar in [(MON[0], MON[1], 300), (TWIN[0], TWIN[1], 120), (RICE[0], RICE[1], RICE[2] + 50), (PIRINC[0], PIRINC[1], 110),
+                   (OLD[0], OLD[1], 150), (VIL[0], VIL[1], 120), (TEA[0], TEA[1], 120), (SNAKE[0], SNAKE[1], 230), (WIND[0], WIND[1], 45),
                    (LIGHT[0], LIGHT[1], 60), (SISLI[0], SISLI[1], 260), (GECIT[0], GECIT[1], 120)]:
     ok &= (cx_ - ax) ** 2 + (cz_ - az) ** 2 >= ar * ar
 # nehir yatakları: nokta başına genişlikli disk ızgaraya işlenir
@@ -952,6 +1068,11 @@ for r in RIVERS:
         ii, jj = int((p_[0] - X0) / STEP), int((p_[2] - Z0) / STEP)
         riv[max(jj - rr, 0):jj + rr + 1, max(ii - rr, 0):ii + rr + 1] = True
 ok &= ~riv[fj, fi]
+# köprü ayakları: köprü arazi oyuğuna girmediği için ayrıca boş bırakılır
+for r in ROADS:
+    if r['kind'] == 'kopru':
+        for p_ in r['pts']:
+            ok &= (cx_ - p_[0]) ** 2 + (cz_ - p_[2]) ** 2 >= (r['width'] * 0.5 + 3.0) ** 2
 cx_, cz_, fi, fj = cx_[ok], cz_[ok], fi[ok], fj[ok]
 r_ = reg[fj, fi]
 y_ = h[fj, fi]
@@ -1019,13 +1140,27 @@ reg.astype(np.uint8).tofile(os.path.join(OUT, 'world_r.bin'))
 tree_arr.tofile(os.path.join(OUT, 'trees.bin'))
 # zemin türleri: 3 düzlem × (gh, gw, 4) bayt (Godot üç RGBA8 doku olarak yükler)
 np.ascontiguousarray(np.stack([Wq[..., 0:4], Wq[..., 4:8], Wq[..., 8:12]])).tofile(os.path.join(OUT, 'world_g.bin'))
+# pirinç tarlası su gözleri: dört köşesi aynı basamakta olan 4 m kareler
+import base64
+_pi0, _pi1 = int(px(RICE[0] - RICE[2])), int(px(RICE[0] + RICE[2])) + 1
+_pj0, _pj1 = int(pz(RICE[1] - RICE[2])), int(pz(RICE[1] + RICE[2])) + 1
+_c = [h[_pj0:_pj1, _pi0:_pi1], h[_pj0:_pj1, _pi0 + 1:_pi1 + 1], h[_pj0 + 1:_pj1 + 1, _pi0:_pi1], h[_pj0 + 1:_pj1 + 1, _pi0 + 1:_pi1 + 1]]
+_spread = np.maximum.reduce(_c) - np.minimum.reduce(_c)
+_inr = np.hypot(XX[_pj0:_pj1, _pi0:_pi1] + STEP / 2 - RICE[0], ZZ[_pj0:_pj1, _pi0:_pi1] + STEP / 2 - RICE[1]) < RICE[2]
+_pm = ((_spread < 0.01) & _inr & (_c[0] >= 2.0) & (np.abs(_c[0] / 2.5 - np.round(_c[0] / 2.5)) < 0.004)).astype(np.uint8)
+PADDIES = {'x0': float(X0 + _pi0 * STEP), 'z0': float(Z0 + _pj0 * STEP), 'w': int(_pi1 - _pi0), 'h': int(_pj1 - _pj0), 'step': STEP,
+           'mask': base64.b64encode(_pm.tobytes()).decode('ascii')}
+print('pirinç gözü', int(_pm.sum()))
 data = {
     'x0': X0, 'z0': Z0, 'step': STEP, 'w': W, 'h': H, 'sea': SEA,
     'gw': GW8, 'gh': GH8, 'ground_types': GROUND_TYPES,
     'city': {'cell': CELL, 'road_w': ROAD_W, 'walk': WALK, 'gx': GX, 'gz': GZ, 'blocks': blocks, 'buildings': buildings,
              'dnames': DNAMES},
     'roads': ROADS, 'rivers': RIVERS, 'waterfalls': WATERFALLS, 'stair': [],
-    'monastery': [MON[0], MON[2], MON[1]], 'islands': [[n, cx, cz, r] for n, cx, cz, r in ISLANDS],
+    'monastery': [MON[0], MON[2], MON[1]], 'mon_base': MON_BASE, 'mon_twin': [round(TWIN[0], 2), TWIN[2], round(TWIN[1], 2)],
+    'stair_path': [[round(x, 2), round(y, 2), round(z, 2)] for x, y, z in STAIR], 'paddies': PADDIES,
+    'old_town': {'pos': [OLD[0], OLD[2], OLD[1]], 'size': list(OLD_SIZE), 'yaw': round(OLD_YAW, 4)},
+    'islands': [[n, cx, cz, r] for n, cx, cz, r in ISLANDS],
     'landmarks': LANDMARK_MODELS, 'sky': [SKY[0], SKY[2], SKY[1]],
     'pois': POIS, 'regions': [[i, n, list(p)] for i, n, p in REGIONS],
     'tree_kinds': TREE_KINDS,

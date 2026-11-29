@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """make_world.py çıktısının sınamaları. Kullanım: python3 tools/test_world_data.py [data klasörü]"""
-import json, os, sys
+import json, math, os, sys
 import numpy as np
 
 D = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', 'data')
@@ -101,6 +101,131 @@ def test_trees_avoid_roads_city_water_cliffs():
     for x, z in zip(t['x'], t['z']):
         d = np.min(np.hypot(pts[:, 0] - x, pts[:, 1] - z))
         assert d > 5.5, (x, z, d)
+
+
+
+# ------------------------------------------------------------------ adım 3: manastır kulesi, merdiven, pirinç terasları, Eski Şehir
+def _grid():
+    return h.reshape(H, W)
+
+
+def _hn(x, z):
+    """en yakın ızgara noktasındaki yükseklik"""
+    return float(_grid()[int(round((z - meta['z0']) / STEP)), int(round((x - meta['x0']) / STEP))])
+
+
+def _hb(x, z):
+    """çift doğrusal örnek (oyuncunun bastığı yüzey)"""
+    g = _grid()
+    fx, fz = (x - meta['x0']) / STEP, (z - meta['z0']) / STEP
+    i, j = int(fx), int(fz)
+    u, v = fx - i, fz - j
+    return float(g[j, i] * (1 - u) * (1 - v) + g[j, i + 1] * u * (1 - v) + g[j + 1, i] * (1 - u) * v + g[j + 1, i + 1] * u * v)
+
+
+def _disc(x, z, r0, r1=None):
+    g = _grid()
+    xs = meta['x0'] + np.arange(W) * STEP
+    zs = meta['z0'] + np.arange(H) * STEP
+    i0, i1 = np.searchsorted(xs, x - (r1 or r0) - 8), np.searchsorted(xs, x + (r1 or r0) + 8)
+    j0, j1 = np.searchsorted(zs, z - (r1 or r0) - 8), np.searchsorted(zs, z + (r1 or r0) + 8)
+    XX, ZZ = np.meshgrid(xs[i0:i1], zs[j0:j1])
+    d = np.hypot(XX - x, ZZ - z)
+    sel = d <= r0 if r1 is None else (d >= r0) & (d <= r1)
+    return g[j0:j1, i0:i1][sel]
+
+
+def test_monastery_pillar():
+    mx, my, mz = meta['monastery']
+    assert (mx, mz) == (3550.0, 2550.0), (mx, mz)
+    base = meta['mon_base']
+    top = _hn(mx, mz)
+    assert 380 <= top - base <= 460, (top, base)
+    assert abs(my - top) < 0.5, (my, top)
+    assert _disc(mx, mz, 35).std() < 0.3, _disc(mx, mz, 35).std()
+    # kule tek başına yükselir: eteğinin ötesi alçak
+    assert np.median(_disc(mx, mz, 330, 430)) < base + 60, np.median(_disc(mx, mz, 330, 430))
+
+
+def test_monastery_twin_peak():
+    mx, my, mz = meta['monastery']
+    tx, ty, tz = meta['mon_twin']
+    assert 150 <= math.hypot(tx - mx, tz - mz) <= 200
+    assert 25 <= my - ty <= 50, (my, ty)
+    assert abs(_hn(tx, tz) - ty) < 0.5, (_hn(tx, tz), ty)
+    # iki kule arasında derin boşluk (köprü buradan geçecek)
+    seg = [_hn(mx + (tx - mx) * f, mz + (tz - mz) * f) for f in np.linspace(0.3, 0.75, 20)]
+    assert min(seg) < ty - 100, (min(seg), ty)
+
+
+def test_stair_path():
+    mx, my, mz = meta['monastery']
+    sp = np.array(meta['stair_path'], float)
+    assert len(sp) > 100
+    dxz = np.hypot(np.diff(sp[:, 0]), np.diff(sp[:, 2]))
+    dy = np.diff(sp[:, 1])
+    assert dxz.min() > 0.2 and dxz.max() <= 6.0, (dxz.min(), dxz.max())
+    grade = np.abs(dy) / dxz
+    assert grade.max() <= 0.65, grade.max()
+    assert (dy >= -0.01).all()               # hep yukarı
+    assert abs(sp[0, 1] - meta['mon_base']) < 2.0, (sp[0, 1], meta['mon_base'])
+    assert abs(sp[-1, 1] - my) < 1.0, (sp[-1, 1], my)
+    assert math.hypot(sp[-1, 0] - mx, sp[-1, 2] - mz) <= 46
+    # sahanlıklar: en çok 30 m yükselişte bir düz kesim
+    flat = grade < 0.02
+    ys = sp[1:, 1][flat]
+    marks = np.concatenate([[sp[0, 1]], ys, [sp[-1, 1]]])
+    assert np.diff(marks).max() <= 30.0, np.diff(marks).max()
+    # yol kayaya oyulmuş bir sahanlıkta: arazi merdivenin hemen altında
+    err = np.array([abs(_hb(x, z) - y) for x, y, z in sp[::3]])
+    assert np.mean(err < 1.0) > 0.95, np.mean(err < 1.0)
+
+
+def _paddies():
+    import base64
+    p = meta['paddies']
+    m = np.frombuffer(base64.b64decode(p['mask']), np.uint8).reshape(p['h'], p['w'])
+    return p, m
+
+
+def test_rice_terraces_flat():
+    p, m = _paddies()
+    assert p['step'] == STEP
+    g = _grid()
+    i0 = int(round((p['x0'] - meta['x0']) / STEP))
+    j0 = int(round((p['z0'] - meta['z0']) / STEP))
+    jj, ii = np.nonzero(m)
+    assert len(jj) >= 2000, len(jj)
+    c = np.stack([g[j0 + jj, i0 + ii], g[j0 + jj, i0 + ii + 1], g[j0 + jj + 1, i0 + ii], g[j0 + jj + 1, i0 + ii + 1]])
+    spread = c.max(0) - c.min(0)
+    assert spread.max() < 0.05, spread.max()       # her su gözü düz
+    levels = np.unique(np.round(c[0], 1))
+    assert len(levels) >= 6, levels                # basamak basamak
+    assert c[0].min() >= 2.0, c[0].min()           # deniz/kıyı değil
+
+
+def test_old_town_pad_flat():
+    # Eski Şehir: Huş Deresi ortasından kanal olarak geçer; kanal dışı düz
+    o = meta['old_town']
+    (x, y, z), (sl, sw), yaw = o['pos'], o['size'], o['yaw']
+    g = _grid()
+    xs = meta['x0'] + np.arange(W) * STEP
+    zs = meta['z0'] + np.arange(H) * STEP
+    i0, i1 = np.searchsorted(xs, x - 200), np.searchsorted(xs, x + 200)
+    j0, j1 = np.searchsorted(zs, z - 200), np.searchsorted(zs, z + 200)
+    XX, ZZ = np.meshgrid(xs[i0:i1], zs[j0:j1])
+    ax, az = math.cos(yaw), math.sin(yaw)
+    u = (XX - x) * ax + (ZZ - z) * az
+    v = -(XX - x) * az + (ZZ - z) * ax
+    inside = (np.abs(u) < sl / 2 - 10) & (np.abs(v) < sw / 2 - 10)
+    riv = [r for r in meta['rivers'] if r['name'] == 'Huş Deresi'][0]
+    rp = np.array([[p_[0], p_[2]] for p_ in riv['pts']])
+    near = np.zeros_like(inside)
+    for px_, pz_ in rp:
+        near |= np.hypot(XX - px_, ZZ - pz_) < 27
+    assert (inside & near).sum() > 50                 # kanal sokağın içinden geçiyor
+    a = g[j0:j1, i0:i1][inside & ~near]
+    assert a.size > 500 and a.std() < 0.05 and abs(a.mean() - y) < 0.1, (a.size, a.std(), a.mean(), y)
 
 
 for name, fn in list(globals().items()):
