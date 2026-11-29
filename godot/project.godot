@@ -6,7 +6,7 @@ config_version=5
 config/name="Neon Golgeler"
 config/description="Neon Gölgeler — açık dünya aksiyon-macera"
 run/main_scene="res://scenes/boot.tscn"
-config/features=PackedStringArray("4.3", "Forward Plus")
+config/features=PackedStringArray("4.7", "Forward Plus")
 boot_splash/bg_color=Color(0.05, 0.03, 0.09, 1)
 boot_splash/show_image=false
 
@@ -29,6 +29,8 @@ common/physics_ticks_per_second=60
 3d/physics_engine="GodotPhysics3D"
 
 [rendering]
+
+rendering_device/driver.windows="vulkan"
 
 anti_aliasing/quality/use_taa=true
 anti_aliasing/quality/screen_space_aa=1
