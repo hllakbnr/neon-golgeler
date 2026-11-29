@@ -10,7 +10,6 @@ const WALL_T := 0.5
 const WALL_OUT := 0.95      # uçurum tarafı korkuluk
 const WALL_IN := 0.6        # kaya tarafı bordür
 const MAX_SHAPES := 150     # Jolt bileşik şekil sınırının altında
-const TORII_EVERY := 4      # her dördüncü sahanlıkta bir torii
 const VIS := 2600.0
 
 var pts: Array[Vector3] = []
@@ -201,8 +200,11 @@ func _torii() -> void:
 	var xs: Array = []
 	var d0 := Vector3(pts[1].x - pts[0].x, 0, pts[1].z - pts[0].z).normalized()
 	xs.append(Transform3D(Basis(Vector3.UP, atan2(d0.x, d0.z)), pts[0] - d0 * 3.0))
+	var picks := {}
+	for q in [0.25, 0.5, 0.75]:              # plan: üç sahanlıkta torii (+ başta ve zirvede)
+		picks[clampi(roundi(landings.size() * q), 0, landings.size() - 1)] = true
 	for i in landings.size():
-		if i % TORII_EVERY == TORII_EVERY - 1:
+		if picks.has(i):
 			var L: Array = landings[i]
 			var d: Vector3 = L[1]
 			xs.append(Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), L[0]))

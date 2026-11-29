@@ -1037,7 +1037,7 @@ for i in range(-GX, GX):
 
 # ------------------------------------------------------------------ simge yapılar (scripts/models/*.gd) ve önemli yerler
 LANDMARK_MODELS = [
-    {'id': 'manastir', 'model': 'manastir', 'pos': [MON[0], MON[2], MON[1]], 'yaw': -0.17},
+    {'id': 'manastir', 'model': 'manastir', 'pos': [MON[0], MON[2], MON[1]], 'yaw': round(math.atan2(STAIR[-1][0] - MON[0], STAIR[-1][2] - MON[1]), 3)},   # kapı merdivene bakar
     {'id': 'pirinc', 'model': 'pirinckoy', 'pos': [PIRINC[0], round(pirinc_y, 2), PIRINC[1]], 'yaw': 0.0},
     {'id': 'kizilfener', 'model': 'kizilfener', 'pos': [VIL[0], vil_y, VIL[1]], 'yaw': round(math.atan2(-VIL_DIR[0], -VIL_DIR[1]), 3)},
     {'id': 'cay', 'model': 'cayciftligi', 'pos': [TEA[0], TEA[2], TEA[1]], 'yaw': -1.5708},

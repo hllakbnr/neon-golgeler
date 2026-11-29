@@ -576,6 +576,20 @@ func _t_monastery_stairs() -> void:
 	await _frames(30)
 	var dn := await _walk_path(down, 200 * 60, true)
 	var e2: Vector3 = dn.end
+	# zirvede merdivenin bittiği yerden manastırın kapısından avluya yürünür
+	var mon: Node3D = world.models.get("manastir")
+	if mon != null:
+		var gate: Vector3 = mon.global_transform * Vector3(0, 0, 12)
+		var outside: Vector3 = mon.global_transform * Vector3(0, 0, 20)
+		var yard: Vector3 = mon.global_transform * Vector3(0, 0, 2)
+		await _place(pts[pts.size() - 1] + Vector3(0, 1.0, 0))
+		await _frames(20)
+		var g := await _walk_path([pts[pts.size() - 1], outside, gate, yard], 30 * 60, false)
+		var ge: Vector3 = g.end
+		_ok("Merdivenin ucundan manastır avlusuna girilir", Vector2(ge.x - yard.x, ge.z - yard.z).length() < 3.0 and absf(ge.y - top) < 2.0,
+			"avluya %.1f m, y %.1f" % [Vector2(ge.x - yard.x, ge.z - yard.z).length(), ge.y])
+	else:
+		_ok("Merdivenin ucundan manastır avlusuna girilir", false, "manastır modeli yok")
 	_ok("Manastır merdiveninden iniliyor, düşülmüyor (≤ 200 sn)", absf(e2.y - pts[0].y) < 3.0 and dn.frames < 200 * 60 and dn.worst > -4.0,
 		"%.0f sn, y %.1f, en derin %.1f m" % [dn.frames / 60.0, e2.y, dn.worst])
 
