@@ -82,4 +82,22 @@ func _segments() -> Array:
 		["Otoyol (araba)", road, 25.0, 1.5, 15.0],
 		["Ejderha uçuşu", [Vector3(0, 0, 0), Vector3(2600, 0, -1200), Vector3(3400, 0, -3600)], 60.0, 120.0, 20.0],
 		["Orman", [forest + Vector3(-200, 0, -150), forest + Vector3(200, 0, 150)], 12.0, 6.0, 12.0],
-	]
+	] + _quality_segments()
+
+
+func _quality_segments() -> Array:
+	## adım 3 kalite örneği: manastır merdiveni, pirinç tarlaları, Eski Şehir kanal sokağı
+	var out := []
+	var sp: Array = world.data.get("stair_path", [])
+	if sp.size() > 40:
+		var st: Array = []
+		for k in range(0, 160, 4):
+			st.append(Vector3(sp[k][0], sp[k][1] + 1.7, sp[k][2]))
+		out.append(["Manastır merdiveni", st, 5.0, 1.7, 12.0])
+	var pd: Node3D = world.models.get("pirinc")
+	if pd:
+		out.append(["Pirinç Tarlaları", [pd.global_position + Vector3(-40, 0, 0), Vector3(3050, 0, 2420), Vector3(3290, 0, 2550)], 15.0, 25.0, 15.0])
+	var es: Node3D = world.models.get("eskisehir")
+	if es:
+		out.append(["Eski Şehir", [es.global_transform * Vector3(-125, 0, 15), es.global_transform * Vector3(125, 0, 15)], 5.0, 1.7, 15.0])
+	return out

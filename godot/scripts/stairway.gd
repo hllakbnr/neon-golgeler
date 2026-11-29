@@ -161,13 +161,13 @@ func _lanterns() -> void:
 		var d: Vector3 = L[1]
 		var side := Vector3(-d.z, 0, d.x) * -float(L[2])      # kaya tarafı
 		xs.append(Transform3D(Basis(Vector3.UP, atan2(d.x, d.z)), mid + side * (WIDTH * 0.5 + WALL_T + 0.9)))
-	_mm(body, xs, Mats.get_mat("granit", Color(0.55, 0.53, 0.5)), 1400.0)
+	_mm(body, xs, Mats.get_mat("granit", Color(0.55, 0.53, 0.5)), 3000.0)
 	var glow := StandardMaterial3D.new()
 	glow.albedo_color = Color(1.0, 0.78, 0.45)
 	glow.emission_enabled = true
 	glow.emission = Color(1.0, 0.62, 0.28)
-	glow.emission_energy_multiplier = 2.2
-	_mm(fire, xs, glow, 1400.0)
+	glow.emission_energy_multiplier = 4.0
+	_mm(fire, xs, glow, 3000.0)          # gece uzaktan kuleye dolanan ışık dizisi görünür
 	for x in xs:
 		var l := OmniLight3D.new()
 		l.position = (x as Transform3D).origin + Vector3(0, 1.55, 0)
@@ -175,8 +175,8 @@ func _lanterns() -> void:
 		l.light_energy = 1.6
 		l.omni_range = 9.0
 		l.distance_fade_enabled = true
-		l.distance_fade_begin = 160.0
-		l.distance_fade_length = 60.0
+		l.distance_fade_begin = 500.0
+		l.distance_fade_length = 150.0
 		add_child(l)
 
 

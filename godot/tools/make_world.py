@@ -379,15 +379,21 @@ _strat = sum(np.sin(k * _ang + _sr.uniform(0, 6.283)) / k for k in (5, 7, 11, 13
 _strat = _strat / np.abs(_strat).max() * 0.6 + 0.6 * np.sin(2 * _ang + 1.1) + 0.45 * np.sin(3 * _ang + 4.0) + n_hi * 0.5
 
 
-def pillar_h(d, top_r, base_r, rise, ex, strat):
-    """kule profili: d < top_r düz zirve; kenarda dikey yarıklar (strat) ve kaya kuşakları"""
+def pillar_h(d, top_r, base_r, rise, ex, strat, tier=38.0):
+    """kule profili: d < top_r düz zirve. Yüzey üst üste binen dik kaya kademeleri (tier m) ve aralarında
+    yosunlu raflardan oluşur (çamlar burada biter); raf genişliği açıya göre değişir, ince kaya kuşakları üstte."""
     d_eff = np.where(d < top_r + 4, d, top_r + 4 + (d - top_r - 4) * (1 + 0.1 * strat))
     t = np.clip((d_eff - top_r) / (base_r - top_r), 0, 1)
     p = rise * (1 - t) ** ex
-    ts = 11.0
-    fr = (p / ts) % 1.0
-    band = np.floor(p / ts) * ts + ts * smoothstep(0.3, 0.7, fr)
-    return np.where(d < top_r + 4, p, p + (band - p) * 0.35)
+    fr = (p / tier) % 1.0
+    edge = 0.5 + 0.12 * np.clip(strat, -1.5, 1.5)
+    big = np.floor(p / tier) * tier + tier * smoothstep(edge, edge + 0.3, fr)
+    q = p + (big - p) * 0.85
+    ts = 7.0
+    fr2 = (q / ts) % 1.0
+    band = np.floor(q / ts) * ts + ts * smoothstep(0.3, 0.7, fr2)
+    q = q + (band - q) * 0.25
+    return np.where(d < top_r + 4, p, np.minimum(q, rise))
 
 
 near = dm < 300
@@ -400,7 +406,7 @@ dt_ = np.hypot(XX - TWIN[0], ZZ - TWIN[1])
 _ang2 = np.arctan2(ZZ - TWIN[1], XX - TWIN[0])
 _strat2 = sum(np.sin(k * _ang2 + _sr.uniform(0, 6.283)) / k ** 0.7 for k in (4, 7, 9, 15, 21, 29))
 _strat2 = _strat2 / np.abs(_strat2).max() * 0.6 + 0.5 * np.sin(2 * _ang2 + 2.3) + n_hi * 0.5
-h = np.where(dt_ < 130, np.maximum(h, MON_BASE + pillar_h(dt_, 25.0, 110.0, TWIN[2] - MON_BASE, 1.4, _strat2)), h)
+h = np.where(dt_ < 130, np.maximum(h, MON_BASE + pillar_h(dt_, 25.0, 110.0, TWIN[2] - MON_BASE, 1.4, _strat2, 28.0)), h)
 h = np.where(dt_ < 25, TWIN[2], h)
 del _ang, _ang2, _strat, _strat2
 
@@ -450,10 +456,13 @@ pad(MON[0] - 275, MON[1], 10, 34, MON_BASE)          # merdivenin başladığı 
 RICE = (3050.0, 2420.0, 205.0)
 dr_ = np.hypot(XX - RICE[0], ZZ - RICE[1])
 # tarlalar alçak, kıvrımlı bir tepenin yamaçlarına basamaklanır (eş yükselti eğrileri tepeyi dolanır)
-_hill = 34.0 * np.exp(-(dr_ / 165.0) ** 2) * (0.8 + 0.4 * n_ridge) + fbm(62, 40, 2) * 3.0 * smoothstep(260, 120, dr_)
+_ra = np.arctan2(ZZ - RICE[1], XX - RICE[0])
+_drl = dr_ * (1 + 0.22 * np.sin(2 * _ra + 0.7) + 0.12 * np.sin(3 * _ra + 2.1))   # tepe yuvarlak değil, loblu
+_hill = 34.0 * np.exp(-(_drl / 165.0) ** 2) * (0.8 + 0.4 * n_ridge) + fbm(62, 40, 2) * 3.0 * smoothstep(260, 120, dr_)
+del _ra, _drl
 h = h + _hill * smoothstep(320, 200, dr_)
 del _hill
-_wig = fbm(61, 26, 2) * 4.0
+_wig = fbm(61, 26, 2) * 6.5
 lev = np.floor((h + _wig) / 2.5) * 2.5
 # basamak alanının sürekli alanı (u: basamak numarası + kesir) — su ve set kenarları bu düzgün eğrilerden çizilir
 _ri0, _ri1 = int(px(RICE[0] - RICE[2])), int(px(RICE[0] + RICE[2])) + 2
@@ -549,7 +558,7 @@ _q = np.stack([XX[_j0:_j1, _i0:_i1].ravel(), ZZ[_j0:_j1, _i0:_i1].ravel()], 1)
 _dd, _ii = cKDTree(_dense[:, [0, 2]]).query(_q, distance_upper_bound=30.0)
 _dd = _dd.reshape(_sub.shape)
 _yv = _dense[np.minimum(_ii, len(_dense) - 1), 1].reshape(_sub.shape)
-_tw = MON_BASE + pillar_h(np.hypot(_dense[:, 0] - TWIN[0], _dense[:, 2] - TWIN[1]), 25.0, 110.0, TWIN[2] - MON_BASE, 1.4, 0.0)
+_tw = MON_BASE + pillar_h(np.hypot(_dense[:, 0] - TWIN[0], _dense[:, 2] - TWIN[1]), 25.0, 110.0, TWIN[2] - MON_BASE, 1.4, 0.0, 28.0)
 print('  merdiven: ikiz kule en çok', round(float((_tw - _dense[:, 1]).max()), 1), 'm yukarıda')
 _sub = np.where(_dd <= 6.0, _yv, _sub)
 # iki yanda kaya kesiği en çok ~72°: oyuk yolun dibinde ızgara üçgenleri yola taşmaz
@@ -876,7 +885,7 @@ old_w = smoothstep(14, 0, np.hypot(np.maximum(np.abs(_ou) - OLD_SIZE[0] / 2, 0),
 C = mix(C, np.array([0.48, 0.42, 0.33]), old_w * 0.85)
 del _ou, _ov
 C = mix(C, autumn, vil_w * 0.4)
-rk = np.clip(smoothstep(0.55, 1.0, slope) + smoothstep(220, 360, h) * 0.45, 0, 1)
+rk = np.clip(smoothstep(0.55, 1.0, slope) + smoothstep(220, 360, h) * 0.45 * smoothstep(260, 380, dm), 0, 1)   # kulenin rafları yosunlu
 gk = np.clip(REG['golden'] * 0.9, 0, 1)[..., None]
 rockcol = rock * (1 - gk) + gold * gk
 rockcol = rockcol * (1 - cr[..., None]) + red * cr[..., None]
@@ -1094,6 +1103,7 @@ POIS = [
     {'id': 'gecit', 'name': 'Atalar Geçidi', 'kind': 'statues', 'pos': [GECIT[0], 0, GECIT[1]]},
     {'id': 'sis', 'name': 'Sisliköy', 'kind': 'town', 'pos': [SISLI[0] - 60, 0, SISLI[1]]},
     {'id': 'pirinc', 'name': 'Pirinç Tarlaları', 'kind': 'village', 'pos': [PIRINC[0], round(pirinc_y, 2), PIRINC[1]]},
+    {'id': 'eskisehir', 'name': 'Eski Şehir', 'kind': 'town', 'pos': [OLD[0], OLD[2], OLD[1]]},
     {'id': 'koy', 'name': 'Kızılfener Köyü', 'kind': 'village', 'pos': [VIL[0], vil_y, VIL[1]]},
     {'id': 'cay', 'name': 'Demlenmiş Bilgelik Çay Çiftliği', 'kind': 'tea', 'pos': [TEA[0], TEA[2], TEA[1]]},
     {'id': 'hava', 'name': 'Rüzgâr Tapınağı', 'kind': 'temple', 'pos': [WIND[0], 0, WIND[1]]},
@@ -1122,7 +1132,7 @@ cz_ = tr.uniform(Z0, Z1, N).astype(np.float32)
 fi = np.clip(((cx_ - X0) / STEP).astype(int), 0, W - 1)
 fj = np.clip(((cz_ - Z0) / STEP).astype(int), 0, H - 1)
 ok = land[fj, fi] & (h[fj, fi] >= 1.0) & (best_w[fj, fi] <= 0.2) & (reg[fj, fi] != 1) & (slope[fj, fi] <= 0.7)
-for ax, az, ar in [(MON[0], MON[1], 300), (TWIN[0], TWIN[1], 120), (RICE[0], RICE[1], RICE[2] + 50), (PIRINC[0], PIRINC[1], 110),
+for ax, az, ar in [(MON[0], MON[1], 50), (TWIN[0], TWIN[1], 30), (RICE[0], RICE[1], RICE[2] + 50), (PIRINC[0], PIRINC[1], 110),
                    (OLD[0], OLD[1], 150), (VIL[0], VIL[1], 120), (TEA[0], TEA[1], 120), (SNAKE[0], SNAKE[1], 230), (WIND[0], WIND[1], 45),
                    (LIGHT[0], LIGHT[1], 60), (SISLI[0], SISLI[1], 260), (GECIT[0], GECIT[1], 120)]:
     ok &= (cx_ - ax) ** 2 + (cz_ - az) ** 2 >= ar * ar
@@ -1134,6 +1144,10 @@ for r in RIVERS:
         ii, jj = int((p_[0] - X0) / STEP), int((p_[2] - Z0) / STEP)
         riv[max(jj - rr, 0):jj + rr + 1, max(ii - rr, 0):ii + rr + 1] = True
 ok &= ~riv[fj, fi]
+# kulenin raflarında çam olur ama merdivenin 9 m yakınında olmaz
+_sd, _ = cKDTree(np.array([[x_, z_] for x_, y_, z_ in STAIR])).query(np.stack([cx_, cz_], 1), distance_upper_bound=12.0)
+ok &= _sd > 9.0
+del _sd
 # köprü ayakları: köprü arazi oyuğuna girmediği için ayrıca boş bırakılır
 for r in ROADS:
     if r['kind'] == 'kopru':

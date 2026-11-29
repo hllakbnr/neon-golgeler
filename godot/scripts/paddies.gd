@@ -104,7 +104,7 @@ func _materials() -> void:
 	_rice_mat.roughness = 0.75
 	_rice_mat.backlight_enabled = true
 	_rice_mat.backlight = Color(0.25, 0.35, 0.1)
-	_bund_mat = Mats.get_mat("siva", Color(0.36, 0.38, 0.24))
+	_bund_mat = Mats.get_mat("siva", Color(0.4, 0.47, 0.24))     # çimenli toprak
 
 
 func _rice_mesh() -> ArrayMesh:
@@ -159,7 +159,8 @@ func _chunk(ci: int, cj: int, rice: Mesh, bund: Mesh) -> void:
 				for seg in _iso(c, k):
 					var p0 := Vector3(ax + seg[0].x * step, 0, az + seg[0].y * step)
 					var p1 := Vector3(ax + seg[1].x * step, 0, az + seg[1].y * step)
-					_bund(bund_x, p0, p1, k * band)
+					var gdir := Vector3((c[1] - c[0] + c[2] - c[3]) * 0.5, 0, (c[3] - c[0] + c[2] - c[1]) * 0.5)
+					_bund(bund_x, p0, p1, k * band, -gdir)
 				k += 1.0
 			# basamak alanının dış kenarı: komşu göz basamak dışıysa kenar boyunca set
 			for e in [[0, -1, 0, 1], [1, 0, 1, 2], [0, 1, 3, 2], [-1, 0, 0, 3]]:
@@ -169,7 +170,7 @@ func _chunk(ci: int, cj: int, rice: Mesh, bund: Mesh) -> void:
 				var q0: Vector2 = corners[e[2]]
 				var q1: Vector2 = corners[e[3]]
 				var top := maxf(floorf(c[e[2]]), floorf(c[e[3]])) * band
-				_bund(bund_x, Vector3(ax + q0.x * step, 0, az + q0.y * step), Vector3(ax + q1.x * step, 0, az + q1.y * step), top)
+				_bund(bund_x, Vector3(ax + q0.x * step, 0, az + q0.y * step), Vector3(ax + q1.x * step, 0, az + q1.y * step), top, Vector3(e[0], 0, e[1]))
 			# pirinç: sıra sıra, setlere değmeden
 			for a in per:
 				for b in per:
@@ -231,14 +232,18 @@ static func _iso(c: Array, t: float) -> Array:
 	return []
 
 
-func _bund(out: Array, p0: Vector3, p1: Vector3, top: float) -> void:
+func _bund(out: Array, p0: Vector3, p1: Vector3, top: float, downhill: Vector3) -> void:
+	## set: üstü basamak kenarında, gövdesi aşağı yamaca doğru ~35° yatık toprak sırt (dikey tepsi kenarı gibi durmasın)
 	var d := p1 - p0
 	var L := d.length()
 	if L < 0.05:
 		return
-	var bas := Basis.looking_at(d / L, Vector3.UP)
+	var axis := d / L
+	var bas := Basis.looking_at(axis, Vector3.UP)
+	var s := signf(bas.x.dot(downhill))
+	bas = bas.rotated(axis, -s * deg_to_rad(35.0))     # üst uç yokuş yukarı, alt uç yamaca
 	var hgt := BUND_TOP + BUND_DROP
-	var c := (p0 + p1) * 0.5 + Vector3(0, top + BUND_TOP - hgt * 0.5, 0)
+	var c := (p0 + p1) * 0.5 + Vector3(0, top + BUND_TOP, 0) - bas.y * hgt * 0.5
 	out.append(Transform3D(bas.scaled_local(Vector3(BUND_W, hgt, L + 0.35)), c))
 
 

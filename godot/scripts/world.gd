@@ -317,10 +317,11 @@ func update_time(h: float, force := false) -> void:
 	var moon_ang := ang + PI
 	moon.look_at_from_position(Vector3(cos(moon_ang) * 0.6, max(sin(moon_ang), 0.25), -0.5).normalized() * 100.0, Vector3.ZERO, Vector3.UP)
 	moon.visible = not sun.visible
-	var top := Color(0.16, 0.36, 0.78).lerp(Color(0.28, 0.22, 0.58), golden)
-	var hor := Color(0.70, 0.80, 0.92).lerp(Color(1.0, 0.5, 0.5), golden)
-	top = top.lerp(Color(0.04, 0.02, 0.12), night)
-	hor = hor.lerp(Color(0.32, 0.1, 0.36), night)
+	# gün batımı: turuncu ufuk, mavi-mor tepe; gece: koyu lacivert (eski mor gece fazla göz alıyordu)
+	var top := Color(0.16, 0.36, 0.78).lerp(Color(0.24, 0.28, 0.62), golden)
+	var hor := Color(0.70, 0.80, 0.92).lerp(Color(1.0, 0.6, 0.34), golden)
+	top = top.lerp(Color(0.015, 0.025, 0.08), night)
+	hor = hor.lerp(Color(0.07, 0.1, 0.2), night)
 	if force or Engine.get_process_frames() % 20 == 0:
 		sky_mat.set_shader_parameter("top_col", Vector3(top.r, top.g, top.b))
 		sky_mat.set_shader_parameter("hor_col", Vector3(hor.r, hor.g, hor.b))

@@ -305,9 +305,10 @@ void fragment() {
 	vec2 uv = vec2(UV.x * 3.0, UV.y * 0.25 - TIME * 0.6);
 	float v = n(uv * 3.0) * 0.6 + n(uv * 9.0) * 0.4;
 	float foam = smoothstep(0.72, 0.9, v) * 0.5 + smoothstep(0.42, 0.5, abs(UV.x - 0.5)) * 0.35;
-	vec3 deep = vec3(0.10, 0.32, 0.40);
-	vec3 shallow = vec3(0.22, 0.55, 0.62);
-	ALBEDO = mix(mix(deep, shallow, v), vec3(0.9, 0.95, 1.0), foam) * (1.0 - night * 0.6);
+	// doğrusal renk: koyu yeşilimsi mavi (eskiden fosforlu camgöbeği görünüyordu)
+	vec3 deep = vec3(0.018, 0.055, 0.065);
+	vec3 shallow = vec3(0.045, 0.12, 0.13);
+	ALBEDO = mix(mix(deep, shallow, v), vec3(0.75, 0.8, 0.82), foam * 0.8) * (1.0 - night * 0.6);
 	ROUGHNESS = 0.08;
 	METALLIC = 0.1;
 	NORMAL_MAP = vec3(0.5 + (n(uv * 6.0) - 0.5) * 0.3, 0.5 + (n(uv * 6.0 + 7.0) - 0.5) * 0.3, 1.0);
