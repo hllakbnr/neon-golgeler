@@ -12,22 +12,27 @@ import pck
 full, ver, out, exe = sys.argv[1], int(sys.argv[2]), sys.argv[3], sys.argv[4]
 URL = 'https://github.com/hllakbnr/neon-golgeler/releases/download/godot-guncel/base.json'
 # uid_cache.bin kritik değil: yeni varlıklar yola göre de yüklenir (Godot uid bulamazsa yola düşer)
-CRIT = ('res://project.binary', 'res://.godot/global_script_class_cache.cfg',
-        'res://scripts/patcher.gd', 'res://scripts/patcher.gdc', 'res://scripts/patcher.gd.remap')
+CRIT = ('project.binary', '.godot/global_script_class_cache.cfg',
+        'scripts/patcher.gd', 'scripts/patcher.gdc', 'scripts/patcher.gd.remap')
+
+
+def norm(path):
+    # Godot 4.3 paketlerinde yollar 'res://' ile, 4.7'de öneksiz
+    return path[len('res://'):] if path.startswith('res://') else path
 
 
 def fp(e):
     # Godot 4.3 .gdc (ikili betik) her dışa aktarmada farklı bayt üretir → kaynağın parmak izi kullanılır
-    path = e['path']
+    path = norm(e['path'])
     if path.endswith('.gdc'):
-        src = path[len('res://'):-1]
+        src = path[:-1]
         if os.path.exists(src):
             return 'src:' + pck.hashlib.md5(open(src, 'rb').read()).hexdigest()
     return pck.hashlib.md5(e['data']).hexdigest()
 
 
 p = pck.read(full)
-cur = {e['path']: fp(e) for e in p['entries']}
+cur = {norm(e['path']): fp(e) for e in p['entries']}
 total = sum(len(e['data']) for e in p['entries'])
 base = None
 try:
@@ -44,7 +49,7 @@ if base and base.get('engine') == list(p['ver']) and base.get('fmt') == 2:
     old = base.get('files', {})
     crit = [k for k in CRIT if old.get(k) != cur.get(k)]
     changed = [k for k, v in cur.items() if old.get(k) != v]
-    size = sum(len(e['data']) for e in p['entries'] if e['path'] in changed)
+    size = sum(len(e['data']) for e in p['entries'] if norm(e['path']) in changed)
     print('değişen dosya:', len(changed), 'boyut MB %.2f' % (size / 1e6), 'kritik:', crit)
     for k in changed[:80]:
         print('  ~', k)
@@ -57,8 +62,8 @@ if new_base:
     info['base'] = ver
     print('yeni taban:', ver)
 else:
-    want = set(changed) | {'res://version.txt'}
-    pck.write(os.path.join(out, 'yama.pck'), p['ver'], [e for e in p['entries'] if e['path'] in want])
+    want = set(changed) | {'version.txt'}
+    pck.write(os.path.join(out, 'yama.pck'), p['ver'], [e for e in p['entries'] if norm(e['path']) in want])
     info['base'] = int(base['base'])
     info['patch'] = 'yama.pck'
     info['patch_size'] = os.path.getsize(os.path.join(out, 'yama.pck'))

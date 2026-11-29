@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Godot 4 .pck okuyucu / yazıcı (paket biçimi 2) — parçalı güncelleme için.
+"""Godot 4 .pck okuyucu (paket biçimi 2, 3, 4) / yazıcı (biçim 2; 4.7 de okur) — parçalı güncelleme için.
   python3 pck.py list <pck>                    → yol, boyut, md5
   python3 pck.py subset <pck> <çıktı> <liste>   → listedeki dosyalardan yeni pck
 """
@@ -20,11 +20,18 @@ def read(path):
         off = len(data) - 12 - size
     p = off
     magic, ver, vmaj, vmin, vpat, flags, file_base = struct.unpack_from('<IIIIIIQ', data, p)
-    assert magic == MAGIC and ver == 2, (magic, ver)
-    p += 4 * 6 + 8 + 16 * 4
+    assert magic == MAGIC and ver in (2, 3, 4), (magic, ver)
+    assert not flags & 1, 'şifreli dizin desteklenmiyor'
+    assert not flags & 4, 'seyrek paket desteklenmiyor'
+    p += 4 * 6 + 8
+    if ver == 2:
+        rel = flags & 2
+        p += 16 * 4
+    else:  # biçim 3/4: dizin ofseti başlıkta, taban her zaman pakete göre
+        rel = True
+        p = off + struct.unpack_from('<Q', data, p)[0]
     count = struct.unpack_from('<I', data, p)[0]
     p += 4
-    rel = flags & 2
     entries = []
     for _ in range(count):
         ln = struct.unpack_from('<I', data, p)[0]
@@ -39,7 +46,7 @@ def read(path):
         p += 4
         start = file_base + fo + (off if rel else 0)
         entries.append({'path': name, 'size': sz, 'md5': md5.hex(), 'flags': fl, 'data': data[start:start + sz]})
-    return {'ver': (vmaj, vmin, vpat), 'flags': flags, 'entries': entries}
+    return {'ver': (vmaj, vmin, vpat), 'fmt': ver, 'flags': flags, 'entries': entries}
 
 
 def write(path, ver, entries):
