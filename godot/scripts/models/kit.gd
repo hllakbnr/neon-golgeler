@@ -33,6 +33,11 @@ func build() -> void:
 
 
 # ------------------------------------------------------------------ malzemeler
+## ortak malzeme kütüphanesinden (bkz. docs/stil-rehberi.md): yeni yapılar bunu kullanır
+func _lib(key: String, tint := Color.WHITE) -> Material:
+	return Mats.get_mat(key, tint)
+
+
 func _m(key: String, col: Color, rough := 0.8, metal := 0.0) -> StandardMaterial3D:
 	if _mats.has(key):
 		return _mats[key]

@@ -368,6 +368,37 @@ def flora():
             print('Bitki', key, '→', aid)
 
 
+# ortak yapı malzemeleri (scripts/models/mats.gd) — Poly Haven CC0
+MATS = [('ahsap', 'wood_planks'), ('ahsap_eski', 'weathered_planks'), ('kiremit', 'ceramic_roof_01'), ('kiremit_kil', 'clay_roof_tiles_02'),
+        ('tas_duvar', 'japanese_stone_wall'), ('arnavut', 'cobblestone_floor_04'), ('kaldirim', 'patterned_paving_02'),
+        ('siva', 'white_plaster_02'), ('bambu', 'bamboo_wall'), ('metal', 'green_metal_rust'), ('granit', 'granite_tile'),
+        ('tugla', 'red_brick')]
+
+
+def mats():
+    manifest.setdefault('mats', {})
+    for key, aid in MATS:
+        try:
+            files = get('https://api.polyhaven.com/files/' + aid, False)
+        except Exception as e:
+            print('  ✗', aid, e)
+            continue
+        out = {}
+        for slot, names in (('diff', ['Diffuse', 'diff']), ('nor', ['nor_gl']), ('rough', ['Rough', 'rough'])):
+            for n in names:
+                f = files.get(n, {}).get('1k', {}).get('jpg')
+                path = os.path.join(ROOT, 'mats', key, slot + '.jpg')
+                if f and (os.path.exists(path) or try_dl(f['url'], path)):
+                    imp = path + '.import'
+                    if not os.path.exists(imp):
+                        save(imp, (IMPORT.replace('assets/terrain/', 'assets/mats/') % (key, slot, 1 if slot == 'nor' else 0)).encode())
+                    out[slot] = 'res://assets/mats/%s/%s.jpg' % (key, slot)
+                    break
+        if 'diff' in out:
+            manifest['mats'][key] = out
+            print('Malzeme', key, '→', aid)
+
+
 def fonts():
     for key, url in {
         'display': 'https://github.com/google/fonts/raw/main/ofl/bebasneue/BebasNeue-Regular.ttf',
@@ -385,7 +416,7 @@ if __name__ == '__main__':
         old = json.load(open(mp, encoding='utf-8'))
         for k, v in old.items():
             manifest.setdefault(k, v)
-    for name, fn in [('polyhaven', polyhaven), ('terrain', terrain), ('flora', flora), ('kenney', kenney), ('anim', animations), ('chars', characters), ('fonts', fonts)]:
+    for name, fn in [('polyhaven', polyhaven), ('terrain', terrain), ('flora', flora), ('mats', mats), ('kenney', kenney), ('anim', animations), ('chars', characters), ('fonts', fonts)]:
         # chars: yalnızca CI testinde iskeletli özel model denemesi için
         if not only or name in only:
             fn()
