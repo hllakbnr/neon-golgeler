@@ -212,7 +212,7 @@ def test_rice_terraces_flat():
 
 
 def test_old_town_pad_flat():
-    # Eski Şehir: Huş Deresi ortasından kanal olarak geçer; kanal dışı düz
+    # Eski Şehir: Huş Deresi sokağın ortasından dümdüz, taş duvarlı bir kanal olarak geçer; kanal dışı düz
     o = meta['old_town']
     (x, y, z), (sl, sw), yaw = o['pos'], o['size'], o['yaw']
     g = _grid()
@@ -225,14 +225,19 @@ def test_old_town_pad_flat():
     u = (XX - x) * ax + (ZZ - z) * az
     v = -(XX - x) * az + (ZZ - z) * ax
     inside = (np.abs(u) < sl / 2 - 10) & (np.abs(v) < sw / 2 - 10)
+    cw = o['canal_w']
+    a = g[j0:j1, i0:i1][inside & (np.abs(v) > cw / 2 + 10)]
+    assert a.size > 900 and a.std() < 0.05 and abs(a.mean() - y) < 0.1, (a.size, a.std(), a.mean(), y)
+    # kanal: eksen boyunca, suyun altında oyulmuş
     riv = [r for r in meta['rivers'] if r['name'] == 'Huş Deresi'][0]
-    rp = np.array([[p_[0], p_[2]] for p_ in riv['pts']])
-    near = np.zeros_like(inside)
-    for px_, pz_ in rp:
-        near |= np.hypot(XX - px_, ZZ - pz_) < 27
-    assert (inside & near).sum() > 50                 # kanal sokağın içinden geçiyor
-    a = g[j0:j1, i0:i1][inside & ~near]
-    assert a.size > 500 and a.std() < 0.05 and abs(a.mean() - y) < 0.1, (a.size, a.std(), a.mean(), y)
+    rp = np.array([[p_[0], p_[2], p_[1]] for p_ in riv['pts']])
+    ru = (rp[:, 0] - x) * ax + (rp[:, 1] - z) * az
+    rv = -(rp[:, 0] - x) * az + (rp[:, 1] - z) * ax
+    on = np.abs(ru) < sl / 2 - 10
+    assert on.sum() >= 10 and np.abs(rv[on]).max() < 0.5, np.abs(rv[on]).max()
+    assert rp[on, 2].max() < y - 0.8, (rp[on, 2].max(), y)          # su sokağın altında akar
+    bed = g[j0:j1, i0:i1][inside & (np.abs(v) < cw / 2 - 2)]
+    assert bed.size > 50 and bed.max() < rp[on, 2].min() - 0.5, (bed.max(), rp[on, 2].min())
 
 
 for name, fn in list(globals().items()):

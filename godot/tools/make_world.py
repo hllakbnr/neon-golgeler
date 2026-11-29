@@ -596,12 +596,29 @@ def densify(pts, step=8.0, smooth=3):
 RIVERS = []
 
 
-def river(name, pts, width, end_y=SEA):
+def snap_old_town(p):
+    """Eski Şehir içinde dere sokak ekseni üstüne düz çekilir (kanal), uçlarda 80 m'de eski yatağına döner"""
+    ca, sa = math.cos(OLD_YAW), math.sin(OLD_YAW)
+    out = []
+    for x, z in p:
+        u = (x - OLD[0]) * ca + (z - OLD[1]) * sa
+        v = -(x - OLD[0]) * sa + (z - OLD[1]) * ca
+        k = 1 - float(smoothstep(OLD_SIZE[0] / 2, OLD_SIZE[0] / 2 + 80, abs(u)))
+        v *= 1 - k
+        out.append((OLD[0] + u * ca - v * sa, OLD[1] + u * sa + v * ca))
+    return out
+
+
+def river(name, pts, width, end_y=SEA, snap=None, cut=False):
     p = densify(pts, 10.0, 4)
+    if snap:
+        p = snap(p)
     ys = np.array([sample_h(x, z) for x, z in p])
     ys = np.convolve(np.pad(ys, 6, mode='edge'), np.ones(13) / 13, mode='same')[6:-6]
     ys[-1] = end_y
     for i in range(len(ys) - 2, -1, -1):          # akış yönünde hep inen
+        if cut:                                    # aşağıdaki tepeyi yararak geçer (su yukarıdaki düzlüğün altında kalır)
+            break
         ys[i] = max(ys[i], ys[i + 1] + 0.02)
     for i in range(1, len(ys)):
         ys[i] = min(ys[i], ys[i - 1])
@@ -633,8 +650,21 @@ def carve(p, ys, width, depth=2.2):
 
 rp, ry = river('Gümüş Nehir', [(4650, -3550), (4950, -2900), (5250, -2100), (5500, -1400), (5800, -900), (6150, -600), (6640, -420)], 26.0)
 carve(rp, ry, 26.0)
-rp2, ry2 = river('Huş Deresi', [(1000, -3350), (800, -2900), (520, -2450), (250, -1900), (-150, -1500), (-620, -1350), (-760, -1330)], 16.0)
+rp2, ry2 = river('Huş Deresi', [(1000, -3350), (800, -2900), (520, -2450), (250, -1900), (-150, -1500), (-620, -1350), (-760, -1330)], 16.0,
+                 snap=snap_old_town, cut=True)
 carve(rp2, ry2, 16.0, 1.8)
+# Eski Şehir kanalı: dere yatağının yamaçları sokak düzlüğüne geri doldurulur, kanal dik duvarlı (duvarlar modelde)
+CANAL_W = 17.0
+_ca, _sa = math.cos(OLD_YAW), math.sin(OLD_YAW)
+_u = (XX - OLD[0]) * _ca + (ZZ - OLD[1]) * _sa
+_v = -(XX - OLD[0]) * _sa + (ZZ - OLD[1]) * _ca
+_in = (np.abs(_u) < OLD_SIZE[0] / 2) & (np.abs(_v) < OLD_SIZE[1] / 2)
+_wy = float(min(y for (x_, z_), y in zip(rp2, ry2) if abs((x_ - OLD[0]) * _ca + (z_ - OLD[1]) * _sa) < OLD_SIZE[0] / 2))
+# yatak duvarların bir hücre ötesine kadar oyulur: ızgara eğimi kanalın içinde değil, rıhtım taşının altında kalır
+_bed = CANAL_W / 2 + STEP * 1.45
+h = np.where(_in & (np.abs(_v) >= _bed), OLD[2], h)
+h = np.where(_in & (np.abs(_v) < _bed), np.minimum(h, _wy - 1.6), h)
+del _u, _v, _in
 # Çay Vadisi deresi: şelalenin dibinden koya
 FALL = (2430.0, 4470.0)                              # şelalenin düştüğü yer
 FALL_TOP = sample_h(2510, 4480)
@@ -840,6 +870,11 @@ vil_w = smoothstep(260, 120, np.hypot(XX - VIL[0], ZZ - VIL[1]))
 # Pirinç köyü avlusu: toprak zemin, yer yer çimen
 pir_w = smoothstep(58, 44, np.hypot(XX - PIRINC[0], ZZ - PIRINC[1])) * (0.55 + 0.45 * smoothstep(-0.1, 0.3, n_hi))
 C = mix(C, np.array([0.50, 0.43, 0.32]), pir_w)
+_ou = (XX - OLD[0]) * math.cos(OLD_YAW) + (ZZ - OLD[1]) * math.sin(OLD_YAW)
+_ov = -(XX - OLD[0]) * math.sin(OLD_YAW) + (ZZ - OLD[1]) * math.cos(OLD_YAW)
+old_w = smoothstep(14, 0, np.hypot(np.maximum(np.abs(_ou) - OLD_SIZE[0] / 2, 0), np.maximum(np.abs(_ov) - OLD_SIZE[1] / 2, 0)))
+C = mix(C, np.array([0.48, 0.42, 0.33]), old_w * 0.85)
+del _ou, _ov
 C = mix(C, autumn, vil_w * 0.4)
 rk = np.clip(smoothstep(0.55, 1.0, slope) + smoothstep(220, 360, h) * 0.45, 0, 1)
 gk = np.clip(REG['golden'] * 0.9, 0, 1)[..., None]
@@ -885,6 +920,7 @@ mixw(gi('orman'), REG['forest'] * 0.8 + REG['tail'] * 0.3 + REG['east'] * 0.85)
 mixw(gi('col'), REG['desert'])
 mixw(gi('kizil'), cr)
 mixw(gi('toprak'), REG['haunt'] * 0.8 + vil_w * 0.3 + pir_w * 0.85)
+mixw(gi('cakil'), old_w * 0.8)
 mixw(gi('volkan'), REG['dark'])
 mixw(gi('kaya'), rk * (1 - np.clip(REG['golden'] * 1.2, 0, 1)) * (1 - cr) * (1 - REG['dark']))
 mixw(gi('altin'), rk * np.clip(REG['golden'] * 1.2, 0, 1))
@@ -1039,6 +1075,7 @@ for i in range(-GX, GX):
 LANDMARK_MODELS = [
     {'id': 'manastir', 'model': 'manastir', 'pos': [MON[0], MON[2], MON[1]], 'yaw': round(math.atan2(STAIR[-1][0] - MON[0], STAIR[-1][2] - MON[1]), 3)},   # kapı merdivene bakar
     {'id': 'pirinc', 'model': 'pirinckoy', 'pos': [PIRINC[0], round(pirinc_y, 2), PIRINC[1]], 'yaw': 0.0},
+    {'id': 'eskisehir', 'model': 'eskisehir', 'pos': [OLD[0], OLD[2], OLD[1]], 'yaw': round(-OLD_YAW, 4)},
     {'id': 'kizilfener', 'model': 'kizilfener', 'pos': [VIL[0], vil_y, VIL[1]], 'yaw': round(math.atan2(-VIL_DIR[0], -VIL_DIR[1]), 3)},
     {'id': 'cay', 'model': 'cayciftligi', 'pos': [TEA[0], TEA[2], TEA[1]], 'yaw': -1.5708},
     {'id': 'yilan', 'model': 'yilankenti', 'pos': [SNAKE[0], SNAKE[2], SNAKE[1]], 'yaw': 0.0},
@@ -1194,7 +1231,7 @@ data = {
     'roads': ROADS, 'rivers': RIVERS, 'waterfalls': WATERFALLS, 'stair': [],
     'monastery': [MON[0], MON[2], MON[1]], 'mon_base': MON_BASE, 'mon_twin': [round(TWIN[0], 2), TWIN[2], round(TWIN[1], 2)],
     'stair_path': [[round(x, 2), round(y, 2), round(z, 2)] for x, y, z in STAIR], 'paddies': PADDIES,
-    'old_town': {'pos': [OLD[0], OLD[2], OLD[1]], 'size': list(OLD_SIZE), 'yaw': round(OLD_YAW, 4)},
+    'old_town': {'pos': [OLD[0], OLD[2], OLD[1]], 'size': list(OLD_SIZE), 'yaw': round(OLD_YAW, 4), 'canal_w': CANAL_W},
     'islands': [[n, cx, cz, r] for n, cx, cz, r in ISLANDS],
     'landmarks': LANDMARK_MODELS, 'sky': [SKY[0], SKY[2], SKY[1]],
     'pois': POIS, 'regions': [[i, n, list(p)] for i, n, p in REGIONS],

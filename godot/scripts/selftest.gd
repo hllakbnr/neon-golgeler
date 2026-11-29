@@ -51,7 +51,7 @@ func run() -> void:
 	var only := OS.get_environment("NG_ONLY")
 	for t in ["_t_walls", "_t_peds_solid", "_t_peds_buildings", "_t_traffic", "_t_car_drive", "_t_props", "_t_spin_traffic",
 			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator", "_t_stairs", "_t_terrain", "_t_trees",
-			"_t_monastery_stairs", "_t_paddies"]:
+			"_t_monastery_stairs", "_t_paddies", "_t_old_town"]:
 		if only != "" and not t.contains(only):
 			continue
 		await call(t)
@@ -640,6 +640,39 @@ func _t_paddies() -> void:
 			ok += 1
 		notes.append("%.1f m" % dist)
 	_ok("Pirinç köyü kapılarından girilir", gates.size() >= 2 and ok == gates.size(), ", ".join(notes))
+
+
+func _t_old_town() -> void:
+	# Eski Şehir: kanalın iki yanındaki sokaklar uçtan uca (sokak kapılarından geçerek) yürünür; iki köprüden karşıya geçilir
+	var m: Node3D = world.models.get("eskisehir")
+	if m == null:
+		_ok("Eski Şehir sokağı uçtan uca yürünür", false, "model yok")
+		return
+	if player.mount:
+		player.dismount()
+		await _frames(5)
+	var xf := m.global_transform
+	var notes := PackedStringArray()
+	var ok := 0
+	var routes := [[Vector3(-142, 0, 15), Vector3(142, 0, 15)], [Vector3(142, 0, -15), Vector3(-142, 0, -15)]]
+	for b in m.BRIDGES:
+		routes.append([Vector3(b, 0, 15), Vector3(b, 0, -15)])
+	for r in routes:
+		var a: Vector3 = xf * (r[0] as Vector3)
+		var b2: Vector3 = xf * (r[1] as Vector3)
+		a.y = world.terrain_h(a.x, a.z) + 1.0
+		var pts: Array[Vector3] = []
+		for k in 21:
+			pts.append(a.lerp(b2, k / 20.0))
+		await _place(a, atan2(-(b2.x - a.x), -(b2.z - a.z)))
+		await _frames(20)
+		var res := await _walk_path(pts, 80 * 60, false)
+		var e: Vector3 = res.end
+		var d := Vector2(e.x - b2.x, e.z - b2.z).length()
+		if d < 3.0 and e.y > m.global_position.y - 1.0:
+			ok += 1
+		notes.append("%.1f m" % d)
+	_ok("Eski Şehir sokağı uçtan uca yürünür, köprülerden geçilir", ok == routes.size() and routes.size() >= 4, ", ".join(notes))
 
 
 func _t_terrain() -> void:
