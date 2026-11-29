@@ -641,10 +641,26 @@ func _tree_mesh(kind: String) -> ArrayMesh:
 			return w._merged(parts)
 
 
+## data/trees.bin: ağaç başına 17 bayt (float32 x, y, z, boy m + uint8 tür)
+static func load_trees(kinds: Array) -> Dictionary:
+	var out := {}
+	for k in kinds:
+		out[k] = PackedFloat32Array()
+	if not FileAccess.file_exists("res://data/trees.bin"):
+		return out
+	var raw := FileAccess.get_file_as_bytes("res://data/trees.bin")
+	var n := raw.size() / 17
+	for i in n:
+		var o := i * 17
+		var k: String = kinds[raw[o + 16]]
+		(out[k] as PackedFloat32Array).append_array([raw.decode_float(o), raw.decode_float(o + 4), raw.decode_float(o + 8), raw.decode_float(o + 12)])
+	return out
+
+
 func trees() -> void:
-	var td: Dictionary = w.data.trees
+	var td := load_trees(w.data.get("tree_kinds", []))
 	for kind in td.keys():
-		var flat: Array = td[kind]
+		var flat: PackedFloat32Array = td[kind]
 		if flat.is_empty():
 			continue
 		var mesh := _tree_mesh(kind)
@@ -654,7 +670,7 @@ func trees() -> void:
 			var x: float = flat[i]
 			var y: float = flat[i + 1]
 			var z: float = flat[i + 2]
-			var s: float = flat[i + 3]
+			var s: float = flat[i + 3] / 6.0
 			i += 4
 			var key := "%d_%d" % [int(floor(x / 500.0)), int(floor(z / 500.0))]
 			if not chunks.has(key):

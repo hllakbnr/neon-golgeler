@@ -69,6 +69,40 @@ def test_ground_types_follow_biomes():
     assert np.argmax(top) in (GT.index('kar'), GT.index('kaya')), top
 
 
+TREE_H = {'cam': (16, 30), 'yuvarlak': (10, 18), 'hus': (12, 22), 'palmiye': (9, 15), 'kaktus': (3, 6), 'kuru': (2, 4),
+          'sakura': (6, 10), 'akcaagac': (10, 16), 'kizil': (8, 14), 'olu': (6, 12)}
+
+
+def _trees():
+    return np.fromfile(os.path.join(D, 'trees.bin'), dtype=[('x', '<f4'), ('y', '<f4'), ('z', '<f4'), ('s', '<f4'), ('k', 'u1')])
+
+
+def test_tree_count_and_heights():
+    t = _trees()
+    assert 60000 <= len(t) <= 160000, len(t)
+    kinds = meta['tree_kinds']
+    for i, k in enumerate(kinds):
+        s = t['s'][t['k'] == i]
+        if len(s):
+            lo, hi = TREE_H[k]
+            assert s.min() >= lo - 0.01 and s.max() <= hi + 0.01, (k, s.min(), s.max())
+
+
+def test_trees_avoid_roads_city_water_cliffs():
+    t = _trees()[::max(1, len(_trees()) // 5000)]
+    g = h.reshape(H, W)
+    i = ((t['x'] - meta['x0']) / STEP).astype(int)
+    j = ((t['z'] - meta['z0']) / STEP).astype(int)
+    assert (g[j, i] > 0.5).all()
+    gz, gx = np.gradient(g, STEP)
+    assert (np.hypot(gx, gz)[j, i] <= 0.75).all(), np.hypot(gx, gz)[j, i].max()
+    assert not ((np.abs(t['x']) < 566) & (np.abs(t['z']) < 406)).any()
+    pts = np.array([[p[0], p[2]] for r in meta['roads'] for p in r['pts']])
+    for x, z in zip(t['x'], t['z']):
+        d = np.min(np.hypot(pts[:, 0] - x, pts[:, 1] - z))
+        assert d > 5.5, (x, z, d)
+
+
 for name, fn in list(globals().items()):
     if name.startswith('test_'):
         fn()

@@ -931,103 +931,83 @@ for p in POIS:
 
 # ------------------------------------------------------------------ ağaçlar ve kayalar
 print('ağaçlar…')
-trees = {'cam': [], 'yuvarlak': [], 'hus': [], 'palmiye': [], 'kaktus': [], 'kuru': [], 'sakura': [], 'akcaagac': [], 'kizil': [], 'olu': []}
-rocks = []
+TREE_KINDS = ['cam', 'yuvarlak', 'hus', 'palmiye', 'kaktus', 'kuru', 'sakura', 'akcaagac', 'kizil', 'olu']
+TREE_H = {'cam': (16, 30), 'yuvarlak': (10, 18), 'hus': (12, 22), 'palmiye': (9, 15), 'kaktus': (3, 6), 'kuru': (2, 4),
+          'sakura': (6, 10), 'akcaagac': (10, 16), 'kizil': (8, 14), 'olu': (6, 12)}
 tr = np.random.default_rng(99)
-N = 520000
-cand_x = tr.uniform(X0, X1, N)
-cand_z = tr.uniform(Z0, Z1, N)
-fi = np.clip(((cand_x - X0) / STEP).astype(int), 0, W - 1)
-fj = np.clip(((cand_z - Z0) / STEP).astype(int), 0, H - 1)
-avoid = [(MON[0], MON[1], 70), (VIL[0], VIL[1], 120), (TEA[0], TEA[1], 120), (SNAKE[0], SNAKE[1], 230), (WIND[0], WIND[1], 45),
-         (LIGHT[0], LIGHT[1], 60), (SISLI[0], SISLI[1], 260), (GECIT[0], GECIT[1], 120)]
-river_pts = np.array([[p[0], p[2], r['width']] for r in RIVERS for p in r['pts'][::3]])
-for x, z, i_, j_ in zip(cand_x, cand_z, fi, fj):
-    if not land[j_, i_] or h[j_, i_] < 1.0 or best_w[j_, i_] > 0.2 or reg[j_, i_] == 1:
-        continue
-    if slope[j_, i_] > 0.85:
-        continue
-    if any((x - ax) ** 2 + (z - az) ** 2 < ar * ar for ax, az, ar in avoid):
-        continue
-    dr = np.min((river_pts[:, 0] - x) ** 2 + (river_pts[:, 1] - z) ** 2 - (river_pts[:, 2] * 0.9) ** 2) if len(river_pts) else 1e9
-    if dr < 0:
-        continue
-    y = float(h[j_, i_])
-    r_ = reg[j_, i_]
-    u = tr.random()
-    s = float(tr.uniform(0.8, 1.45))
-    kind = None
-    if r_ == 6:
-        if u < 0.012:
-            kind = 'kaktus'
-        elif u < 0.022:
-            rocks.append([x, y, z, s * 1.4])
-    elif r_ == 7:
-        if u < 0.03:
-            rocks.append([x, y, z, s * 2.2])
-        elif u < 0.04:
-            kind = 'kuru'
-    elif r_ == 5:
-        if u < 0.02:
-            kind = 'kuru'
-        elif u < 0.035:
-            rocks.append([x, y, z, s])
-    elif r_ == 10:
-        if u < 0.28:
-            kind = 'hus'
-        elif u < 0.36:
-            kind = 'cam'
-    elif r_ == 23:
-        if u < 0.22:
-            kind = 'olu'
-        elif u < 0.26:
-            rocks.append([x, y, z, s * 1.6])
-    elif r_ in (3, 8, 11, 2):
-        if y < 300 and u < 0.16:
-            kind = 'cam'
-        elif u < 0.2:
-            rocks.append([x, y, z, s * 2.0])
-    elif r_ == 24:
-        if u < 0.2:
-            kind = 'kizil' if tr.random() < 0.7 else 'cam'
-    elif r_ == 4:
-        if u < 0.06:
-            rocks.append([x, y, z, s * 2.5])
-    elif r_ == 20:
-        if u < 0.3:
-            kind = 'yuvarlak' if tr.random() < 0.6 else 'cam'
-    elif r_ == 13:
-        if u < 0.32:
-            kind = 'yuvarlak' if tr.random() < 0.55 else ('akcaagac' if tr.random() < 0.6 else 'sakura')
-    elif r_ == 14:
-        if u < 0.08:
-            kind = 'akcaagac'
-    elif r_ == 17:
-        if u < 0.35:
-            kind = 'palmiye' if tr.random() < 0.5 else 'yuvarlak'
-    elif r_ == 18:
-        if u < 0.03:
-            kind = 'kuru'
-        elif u < 0.07:
-            rocks.append([x, y, z, s * 1.8])
-    elif r_ == 22:
-        if u < 0.06:
-            kind = 'olu'
-        elif u < 0.1:
-            rocks.append([x, y, z, s * 2.0])
-    elif r_ == 19:
-        if din[j_, i_] < 60 and y < 6 and u < 0.06:
-            kind = 'palmiye'
-        elif u < 0.1:
-            kind = 'yuvarlak' if tr.random() < 0.7 else 'akcaagac'
-    else:
-        if din[j_, i_] < 60 and y < 6 and u < 0.05:
-            kind = 'palmiye'
-        elif u < 0.065:
-            kind = 'yuvarlak' if tr.random() < 0.6 else 'cam'
-    if kind:
-        trees[kind].append([round(float(x), 1), round(y - 0.2, 2), round(float(z), 1), round(s, 2)])
-print({k: len(v) for k, v in trees.items()}, 'kaya', len(rocks))
+N = 1700000
+cx_ = tr.uniform(X0, X1, N).astype(np.float32)
+cz_ = tr.uniform(Z0, Z1, N).astype(np.float32)
+fi = np.clip(((cx_ - X0) / STEP).astype(int), 0, W - 1)
+fj = np.clip(((cz_ - Z0) / STEP).astype(int), 0, H - 1)
+ok = land[fj, fi] & (h[fj, fi] >= 1.0) & (best_w[fj, fi] <= 0.2) & (reg[fj, fi] != 1) & (slope[fj, fi] <= 0.7)
+for ax, az, ar in [(MON[0], MON[1], 70), (VIL[0], VIL[1], 120), (TEA[0], TEA[1], 120), (SNAKE[0], SNAKE[1], 230), (WIND[0], WIND[1], 45),
+                   (LIGHT[0], LIGHT[1], 60), (SISLI[0], SISLI[1], 260), (GECIT[0], GECIT[1], 120)]:
+    ok &= (cx_ - ax) ** 2 + (cz_ - az) ** 2 >= ar * ar
+# nehir yatakları: nokta başına genişlikli disk ızgaraya işlenir
+riv = np.zeros((H, W), bool)
+for r in RIVERS:
+    for p_ in r['pts']:
+        rr = int(r['width'] * 0.9 / STEP) + 1
+        ii, jj = int((p_[0] - X0) / STEP), int((p_[2] - Z0) / STEP)
+        riv[max(jj - rr, 0):jj + rr + 1, max(ii - rr, 0):ii + rr + 1] = True
+ok &= ~riv[fj, fi]
+cx_, cz_, fi, fj = cx_[ok], cz_[ok], fi[ok], fj[ok]
+r_ = reg[fj, fi]
+y_ = h[fj, fi]
+u = tr.random(len(cx_))
+u2 = tr.random(len(cx_))
+coast = (din[fj, fi] < 60) & (y_ < 6)
+kind = np.full(len(cx_), -1, np.int16)
+rock_s = np.zeros(len(cx_), np.float32)
+K = TREE_KINDS.index
+
+
+def put(mask, k):
+    sel = mask & (kind < 0) & (rock_s == 0)
+    kind[sel] = k
+
+
+def rk(mask, sc):
+    sel = mask & (kind < 0) & (rock_s == 0)
+    rock_s[sel] = sc
+
+
+def two(mask, a, b, pa):
+    put(mask & (u2 < pa), K(a))
+    put(mask & (u2 >= pa), K(b))
+
+
+R = lambda *ids: np.isin(r_, ids)
+put(R(6) & (u < 0.012), K('kaktus')); rk(R(6) & (u < 0.022), 1.4)
+rk(R(7) & (u < 0.03), 2.2); put(R(7) & (u < 0.04), K('kuru'))
+put(R(5) & (u < 0.02), K('kuru')); rk(R(5) & (u < 0.035), 1.0)
+put(R(10) & (u < 0.30), K('hus')); put(R(10) & (u < 0.40), K('cam'))
+put(R(23) & (u < 0.22), K('olu')); rk(R(23) & (u < 0.26), 1.6)
+put(R(3, 8, 11, 2) & (y_ < 300) & (u < 0.20), K('cam')); rk(R(3, 8, 11, 2) & (u < 0.23), 2.0)
+two(R(24) & (u < 0.22), 'kizil', 'cam', 0.7)
+rk(R(4) & (u < 0.06), 2.5)
+two(R(20) & (u < 0.34), 'yuvarlak', 'cam', 0.6)
+m13 = R(13) & (u < 0.34)
+put(m13 & (u2 < 0.55), K('yuvarlak')); put(m13 & (u2 >= 0.55) & (u2 < 0.82), K('akcaagac')); put(m13 & (u2 >= 0.82), K('sakura'))
+put(R(14) & (u < 0.09), K('akcaagac'))
+two(R(17) & (u < 0.36), 'palmiye', 'yuvarlak', 0.5)
+put(R(18) & (u < 0.03), K('kuru')); rk(R(18) & (u < 0.07), 1.8)
+put(R(22) & (u < 0.06), K('olu')); rk(R(22) & (u < 0.10), 2.0)
+put(R(19) & coast & (u < 0.06), K('palmiye')); two(R(19) & (u < 0.11), 'yuvarlak', 'akcaagac', 0.7)
+other = ~R(6, 7, 5, 10, 23, 3, 8, 11, 2, 24, 4, 20, 13, 14, 17, 18, 22, 19)
+put(other & coast & (u < 0.05), K('palmiye')); two(other & (u < 0.07), 'yuvarlak', 'cam', 0.6)
+ti = kind >= 0
+lo = np.array([TREE_H[k][0] for k in TREE_KINDS], np.float32)
+hi = np.array([TREE_H[k][1] for k in TREE_KINDS], np.float32)
+kk = kind[ti]
+th = lo[kk] + (hi[kk] - lo[kk]) * tr.random(ti.sum()).astype(np.float32)
+tree_arr = np.zeros(ti.sum(), dtype=[('x', '<f4'), ('y', '<f4'), ('z', '<f4'), ('s', '<f4'), ('k', 'u1')])
+tree_arr['x'], tree_arr['y'], tree_arr['z'], tree_arr['s'], tree_arr['k'] = cx_[ti], y_[ti] - 0.2, cz_[ti], th, kk
+ri = rock_s > 0
+rocks = [[round(float(a_), 2), round(float(b_), 2), round(float(c_), 2), round(float(d_) * float(e_), 2)]
+         for a_, b_, c_, d_, e_ in zip(cx_[ri], y_[ri], cz_[ri], rock_s[ri], tr.uniform(0.8, 1.45, ri.sum()))]
+print({k: int((kk == i).sum()) for i, k in enumerate(TREE_KINDS)}, 'toplam', int(ti.sum()), 'kaya', len(rocks))
 
 # ------------------------------------------------------------------ dosyalar
 os.makedirs(OUT, exist_ok=True)
@@ -1036,6 +1016,7 @@ h32.tofile(os.path.join(OUT, 'world_h.bin'))
 col = np.concatenate([np.clip(C, 0, 1) * 255, A[..., None] * 255], -1).astype(np.uint8)
 col.tofile(os.path.join(OUT, 'world_c.bin'))
 reg.astype(np.uint8).tofile(os.path.join(OUT, 'world_r.bin'))
+tree_arr.tofile(os.path.join(OUT, 'trees.bin'))
 # zemin türleri: 3 düzlem × (gh, gw, 4) bayt (Godot üç RGBA8 doku olarak yükler)
 np.ascontiguousarray(np.stack([Wq[..., 0:4], Wq[..., 4:8], Wq[..., 8:12]])).tofile(os.path.join(OUT, 'world_g.bin'))
 data = {
@@ -1047,7 +1028,7 @@ data = {
     'monastery': [MON[0], MON[2], MON[1]], 'islands': [[n, cx, cz, r] for n, cx, cz, r in ISLANDS],
     'landmarks': LANDMARK_MODELS, 'sky': [SKY[0], SKY[2], SKY[1]],
     'pois': POIS, 'regions': [[i, n, list(p)] for i, n, p in REGIONS],
-    'trees': {k: [c for t in v for c in t] for k, v in trees.items()},
+    'tree_kinds': TREE_KINDS,
     'rocks': [c for r in rocks for c in [round(float(v), 2) for v in r]],
     'canyon': canyon_line, 'pass': pass_line,
 }
