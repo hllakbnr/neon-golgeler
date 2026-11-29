@@ -51,6 +51,7 @@ var step := 8.0
 var hw := 0
 var hh := 0
 var heights := PackedFloat32Array()
+var terrain: Terrain
 var colors := PackedByteArray()
 var regions := PackedByteArray()
 var region_names := {}
@@ -348,6 +349,10 @@ func update_time(h: float, force := false) -> void:
 
 func _process(delta: float) -> void:
 	update_time(Game.time_of_day)
+	if terrain:
+		var tc := get_viewport().get_camera_3d()
+		if tc:
+			terrain.update(tc.global_position)
 	_move_train(delta)
 	if city:
 		city.tick(delta)
@@ -385,105 +390,46 @@ func _terrain() -> void:
 	if rt:
 		mat.set_shader_parameter("rock_tex", rt)
 		mat.set_shader_parameter("has_rock", true)
-	var C := 64
-	var cz := 0
-	while cz < hh - 1:
-		var cx := 0
-		while cx < hw - 1:
-			var nx := mini(C, hw - 1 - cx)
-			var nz := mini(C, hh - 1 - cz)
-			var hi := _chunk_mesh(cx, cz, nx, nz, 1)
-			if hi:
-				var mi := MeshInstance3D.new()
-				mi.mesh = hi
-				mi.material_override = mat
-				mi.visibility_range_end = 950.0
-				mi.visibility_range_end_margin = 60.0
-				add_child(mi)
-				var lo := _chunk_mesh(cx, cz, nx, nz, 4)
-				if lo:
-					var ml := MeshInstance3D.new()
-					ml.mesh = lo
-					ml.material_override = mat
-					ml.visibility_range_begin = 950.0
-					ml.visibility_range_begin_margin = 60.0
-					ml.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-					add_child(ml)
-			cx += C
-		cz += C
-	var body := StaticBody3D.new()
-	var cs := CollisionShape3D.new()
-	var hs := HeightMapShape3D.new()
-	hs.map_width = hw
-	hs.map_depth = hh
-	hs.map_data = heights
-	cs.shape = hs
-	cs.scale = Vector3(step, 1.0, step)
-	cs.position = Vector3(x0 + (hw - 1) * step * 0.5, 0.0, z0 + (hh - 1) * step * 0.5)
-	body.add_child(cs)
-	add_child(body)
-
-
-func _chunk_mesh(cx: int, cz: int, nx: int, nz: int, s: int) -> ArrayMesh:
-	var ii: Array[int] = []
-	var i := 0
-	while i < nx:
-		ii.append(i)
-		i += s
-	ii.append(nx)
-	var jj: Array[int] = []
-	var j := 0
-	while j < nz:
-		jj.append(j)
-		j += s
-	jj.append(nz)
-	var cw := ii.size()
-	var verts := PackedVector3Array()
-	var norms := PackedVector3Array()
-	var cols := PackedColorArray()
-	verts.resize(cw * jj.size())
-	norms.resize(cw * jj.size())
-	cols.resize(cw * jj.size())
-	var k := 0
-	for jv in jj:
-		var gj := cz + jv
-		for iv in ii:
-			var gi := cx + iv
-			var hgt := heights[gj * hw + gi]
-			verts[k] = Vector3(x0 + gi * step, hgt, z0 + gj * step)
-			var dx := h_at(gi + 1, gj) - h_at(gi - 1, gj)
-			var dz := h_at(gi, gj + 1) - h_at(gi, gj - 1)
-			norms[k] = Vector3(-dx, 2.0 * step, -dz).normalized()
-			var ci := (gj * hw + gi) * 4
-			cols[k] = Color(colors[ci] / 255.0, colors[ci + 1] / 255.0, colors[ci + 2] / 255.0, colors[ci + 3] / 255.0)
-			k += 1
-	var idx := PackedInt32Array()
-	for b in jj.size() - 1:
-		for a in cw - 1:
-			var v0 := b * cw + a
-			var v1 := v0 + 1
-			var v2 := v0 + cw
-			var v3 := v2 + 1
-			var p0 := verts[v0]
-			var p3 := verts[v3]
-			if maxf(maxf(p0.y, p3.y), maxf(verts[v1].y, verts[v2].y)) < SEA - 7.0:
-				continue
-			var mx := (p0.x + p3.x) * 0.5
-			var mz := (p0.z + p3.z) * 0.5
-			if absf(mx) < EDGE_X - 10.0 and absf(mz) < EDGE_Z - 10.0:
-				continue
-			idx.append_array([v0, v1, v2, v1, v3, v2])
-	if idx.is_empty():
-		return null
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts
-	arr[Mesh.ARRAY_NORMAL] = norms
-	arr[Mesh.ARRAY_COLOR] = cols
-	arr[Mesh.ARRAY_INDEX] = idx
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	return am
+	terrain = Terrain.new(self, mat)
+	add_child(terrain)
+	terrain.build()
+	# çarpışma: kare karolar (Jolt yalnız kare yükseklik haritasını hızlı yükseklik alanıyla kurar; kare olmayan
+	# 2501×2801 harita 14 milyon üçgenli ağa dönüşüyordu → açılış 30 sn)
+	var T := 513
+	var tj := 0
+	while tj < hh - 1:
+		var ti := 0
+		while ti < hw - 1:
+			var data := PackedFloat32Array()
+			data.resize(T * T)
+			data.fill(-30.0)
+			var any := false
+			for j in T:
+				var gj := tj + j
+				if gj >= hh:
+					break
+				for i in T:
+					var gi := ti + i
+					if gi >= hw:
+						break
+					var hv := heights[gj * hw + gi]
+					data[j * T + i] = hv
+					if hv > SEA - 8.0:
+						any = true
+			if any:
+				var body := StaticBody3D.new()
+				var cs := CollisionShape3D.new()
+				var hs := HeightMapShape3D.new()
+				hs.map_width = T
+				hs.map_depth = T
+				hs.map_data = data
+				cs.shape = hs
+				cs.scale = Vector3(step, 1.0, step)
+				cs.position = Vector3(x0 + (ti + (T - 1) * 0.5) * step, 0.0, z0 + (tj + (T - 1) * 0.5) * step)
+				body.add_child(cs)
+				add_child(body)
+			ti += T - 1
+		tj += T - 1
 
 
 func _water() -> void:

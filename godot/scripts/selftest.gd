@@ -47,7 +47,7 @@ func run() -> void:
 	await _frames(30)
 	var only := OS.get_environment("NG_ONLY")
 	for t in ["_t_walls", "_t_peds_solid", "_t_peds_buildings", "_t_traffic", "_t_car_drive", "_t_props", "_t_spin_traffic",
-			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator", "_t_stairs"]:
+			"_t_interiors", "_t_dragon", "_t_police_spawn", "_t_ui", "_t_world", "_t_sky", "_t_elevator", "_t_stairs", "_t_terrain"]:
 		if only != "" and not t.contains(only):
 			continue
 		await call(t)
@@ -509,3 +509,47 @@ func _t_stairs() -> void:
 	var on_top := absf(player.global_position.x - base.x) < 2.0 and player.global_position.z < base.z - 6.5 and player.global_position.z > base.z - 56.0
 	_ok("Merdiven çıkılıyor (20 × 18 cm)", on_top and climbed >= 3.4 and climbed < 4.2, "%.2f m yükseldi, %.1f m ilerledi" % [climbed, base.z + 1.5 - player.global_position.z])
 	root.queue_free()
+
+
+func _t_terrain() -> void:
+	var t: Terrain = world.terrain
+	if t == null:
+		_ok("Arazi: yakın hücre ayrıntısı yükleniyor", false, "Terrain yok")
+		return
+	if player.mount:
+		player.dismount()
+		await _frames(5)
+	# (a) oyuncunun bulunduğu hücre 3 sn içinde en ince ayrıntıyla (LOD0) yüklenir
+	var p := Vector3(1200, 0, -2300)
+	await _place(Vector3(p.x, world.terrain_h(p.x, p.z) + 2.0, p.z))
+	var waited := 0
+	while not t.lod0_loaded(t.cell_of(player.global_position)) and waited < 180:
+		await _frames(1)
+		waited += 1
+	_ok("Arazi: yakın hücre ayrıntısı yükleniyor", t.lod0_loaded(t.cell_of(player.global_position)), "%.1f sn" % (waited / 60.0))
+	# (b) ejderha hızında (60 m/sn) uçarken iş kuyruğu birikmez, bellek şişmez
+	var worst_pending := 0
+	for i in 1200:
+		player.global_position += Vector3(1.0, 0, 0.3)
+		player.global_position.y = world.terrain_h(player.global_position.x, player.global_position.z) + 40.0
+		player.velocity = Vector3.ZERO
+		await get_tree().process_frame
+		worst_pending = maxi(worst_pending, t.pending())
+	_ok("Arazi: hızlı uçuşta kuyruk birikmiyor", worst_pending <= 9 and t.lod0_count() <= 50, "kuyruk en çok %d, yüklü %d" % [worst_pending, t.lod0_count()])
+	# (c) her mesafede en az bir ayrıntı katmanı görünür (boşluk yok)
+	var holes := 0
+	for loaded in [true, false]:
+		for d in range(0, 6000, 25):
+			if t.visible_lod(float(d), loaded) < 0:
+				holes += 1
+	_ok("Arazi: hiçbir mesafede delik yok", holes == 0, "%d delik" % holes)
+	# (d) ince katmanın tepe noktaları çarpışma yüksekliğiyle aynı
+	var bad := 0
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = 7
+	for i in 100:
+		var c: Vector2i = t.cell_of(player.global_position)
+		var v: Vector3 = t.lod0_vertex(c, rng2.randi_range(0, 4000))
+		if absf(v.y - world.terrain_h(v.x, v.z)) > 0.01:
+			bad += 1
+	_ok("Arazi: görünen yüzey = çarpışma yüzeyi", bad == 0, "%d uyumsuz nokta" % bad)

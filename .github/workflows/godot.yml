@@ -98,6 +98,11 @@ jobs:
         run: |
           timeout 900 godot --headless --import 2>&1 | grep -v "^$" | tail -40 || true
           timeout 600 godot --headless --editor --quit 2>&1 | grep -iE "error|warning|parse" | head -60 || true
+      - name: Arazi katmanlarını pişir (açılış hızlansın)
+        working-directory: godot
+        run: |
+          set -o pipefail
+          timeout 900 godot --headless --path . -s res://tools/bake_terrain.gd 2>&1 | grep -E "ARAZİ|ERROR"
       - name: Betik denetimi
         working-directory: godot
         run: |
