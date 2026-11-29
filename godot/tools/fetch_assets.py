@@ -342,6 +342,32 @@ def terrain():
             print('Zemin', key, '→', aid)
 
 
+# ağaç kabukları ve taç yaprak dokusu (Poly Haven CC0)
+FLORA = [('kabuk_cam', 'pine_bark'), ('kabuk', 'bark_brown_02'), ('kabuk_sakura', 'sakura_bark'), ('kabuk_palmiye', 'palm_tree_bark'),
+         ('kabuk_hus', 'bark_willow'), ('yaprak', 'forest_leaves_02')]
+
+
+def flora():
+    manifest.setdefault('flora', {})
+    for key, aid in FLORA:
+        try:
+            files = get('https://api.polyhaven.com/files/' + aid, False)
+        except Exception as e:
+            print('  ✗', aid, e)
+            continue
+        out = {}
+        for slot, names in (('diff', ['Diffuse', 'diff']), ('nor', ['nor_gl'])):
+            for n in names:
+                f = files.get(n, {}).get('1k', {}).get('jpg')
+                path = os.path.join(ROOT, 'flora', key, slot + '.jpg')
+                if f and (os.path.exists(path) or try_dl(f['url'], path)):
+                    out[slot] = 'res://assets/flora/%s/%s.jpg' % (key, slot)
+                    break
+        if len(out) == 2:
+            manifest['flora'][key] = out
+            print('Bitki', key, '→', aid)
+
+
 def fonts():
     for key, url in {
         'display': 'https://github.com/google/fonts/raw/main/ofl/bebasneue/BebasNeue-Regular.ttf',
@@ -359,7 +385,7 @@ if __name__ == '__main__':
         old = json.load(open(mp, encoding='utf-8'))
         for k, v in old.items():
             manifest.setdefault(k, v)
-    for name, fn in [('polyhaven', polyhaven), ('terrain', terrain), ('kenney', kenney), ('anim', animations), ('chars', characters), ('fonts', fonts)]:
+    for name, fn in [('polyhaven', polyhaven), ('terrain', terrain), ('flora', flora), ('kenney', kenney), ('anim', animations), ('chars', characters), ('fonts', fonts)]:
         # chars: yalnızca CI testinde iskeletli özel model denemesi için
         if not only or name in only:
             fn()
