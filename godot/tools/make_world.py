@@ -462,15 +462,6 @@ _hill = 34.0 * np.exp(-(_drl / 165.0) ** 2) * (0.8 + 0.4 * n_ridge) + fbm(62, 40
 del _ra, _drl
 h = h + _hill * smoothstep(320, 200, dr_)
 del _hill
-_wig = fbm(61, 26, 2) * 6.5
-lev = np.floor((h + _wig) / 2.5) * 2.5
-# basamak alanının sürekli alanı (u: basamak numarası + kesir) — su ve set kenarları bu düzgün eğrilerden çizilir
-_ri0, _ri1 = int(px(RICE[0] - RICE[2])), int(px(RICE[0] + RICE[2])) + 2
-_rj0, _rj1 = int(pz(RICE[1] - RICE[2])), int(pz(RICE[1] + RICE[2])) + 2
-RICE_U = np.where(dr_[_rj0:_rj1, _ri0:_ri1] < RICE[2] - 5, (h + _wig)[_rj0:_rj1, _ri0:_ri1] / 2.5, -1.0).astype(np.float32)
-rw = 1 - smoothstep(RICE[2] - 5, RICE[2] + 45, dr_)
-h = np.where(dr_ < RICE[2] + 50, h * (1 - rw) + np.maximum(lev, 2.5) * rw, h)
-del _wig, lev
 PIRINC = (2870.0, 2300.0)
 pirinc_y = 12.0     # kıyı yolunun (~8 m) biraz üstünde: batı kapısı yola yumuşak iner, doğuda tarlalara çıkılır
 pad(PIRINC[0], PIRINC[1], 62, 140, pirinc_y)
@@ -529,6 +520,17 @@ for x, z, r0, r1, y in PADS:
     d = np.hypot(XX - x, ZZ - z)
     wgt = 1 - smoothstep(r0, r1, d)
     h = h * (1 - wgt) + y * wgt
+
+# Pirinç basamakları köy pad'inden SONRA: köye inen yamaç da basamaklanır (pad rampası tarlaları yarıda kesmesin)
+_wig = fbm(61, 26, 2) * 6.5
+lev = np.floor((h + _wig) / 2.5) * 2.5
+# basamak alanının sürekli alanı (u: basamak numarası + kesir) — su ve set kenarları bu düzgün eğrilerden çizilir
+_ri0, _ri1 = int(px(RICE[0] - RICE[2])), int(px(RICE[0] + RICE[2])) + 2
+_rj0, _rj1 = int(pz(RICE[1] - RICE[2])), int(pz(RICE[1] + RICE[2])) + 2
+RICE_U = np.where(dr_[_rj0:_rj1, _ri0:_ri1] < RICE[2] - 5, (h + _wig)[_rj0:_rj1, _ri0:_ri1] / 2.5, -1.0).astype(np.float32)
+rw = (1 - smoothstep(RICE[2] - 5, RICE[2] + 45, dr_)) * smoothstep(64, 92, np.hypot(XX - PIRINC[0], ZZ - PIRINC[1]))   # köy düzlüğü basamaklanmaz
+h = np.where(dr_ < RICE[2] + 50, h * (1 - rw) + np.maximum(lev, 2.5) * rw, h)
+del _wig, lev
 
 # Eski Şehir: Huş Deresi'nin kanal olarak ortasından geçtiği düz sokak alanı (dere yatağı sonra oyulur)
 OLD = (-150.0, -1500.0, 3.0)
