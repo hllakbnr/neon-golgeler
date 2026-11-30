@@ -1,0 +1,41 @@
+✓ Oyuncu bina duvarından geçmiyor  (0 kare bina içinde)
+✓ Yaya katı (içinden geçilmez)  (en yakın 0.62 m)
+✓ Yayalar bina içine girmiyor  (0 ihlal)
+✓ Trafik: araçlar iç içe girmiyor (60 sn)  (0 çakışma )
+✓ Trafik: araç üst üste binmiyor  (0)
+✓ Araba sürüşü: hızlanıyor  (25.2 m, 9.9 m/s)
+✓ Araba sürüşü: devrilmiyor
+✓ Araçtan inince oyuncu yerde
+✓ Eşya kırılıyor ve fizikle düşüyor
+✓ Kasırgada karakter gizleniyor
+✓ Kasırga arabaları fırlatmıyor  (en yüksek 0.0 m)
+✓ İç mekânlara girip çıkılıyor, içeride kalınıyor
+✓ Ejderha uçuyor
+✓ Ejderhadan inince bulunduğun yere iniliyor  (y=0.1 zemin=0.2)
+✓ Polis gözümüzün önünde belirmiyor  (0 görünür doğma)
+✓ Harita, telefon, silah çarkı açılıp kapanıyor
+✓ Ayarlarda kullanılan ekran kartı yazıyor
+✓ Simge yapıların hepsi kuruldu  (10 yapı)
+✓ Simge yapılara inilip yüründü
+✓ Kapıların önü yürünebilir  (20 kapı)
+✓ Yollar araziyle hizalı (168 nokta)  (0 sorunlu )
+✓ Bulut Krallığı'nda yere basılıyor
+✓ Ejderhayla Bulut Krallığı'na çıkılıyor  (19 m/sn tırmanış, ~55 sn)
+✓ Ejderhadan Bulut Krallığı'na iniliyor  (y=1150.0 (ada 1150))
+✓ Tekno Kule: lobi + asansörle seyir terası  (lobi=true teras_y=193)
+✓ Merdiven çıkılıyor (20 × 18 cm)  (3.60 m yükseldi, 27.5 m ilerledi)
+✓ Arazi: yakın hücre ayrıntısı yükleniyor  (0.2 sn)
+✓ Arazi: hızlı uçuşta kuyruk birikmiyor  (kuyruk en çok 4, yüklü 31)
+✓ Arazi: hiçbir mesafede delik yok  (0 delik)
+✓ Arazi: görünen yüzey = çarpışma yüzeyi  (0 uyumsuz nokta)
+✓ Arazi: 12 gerçek zemin dokusu + zemin türü haritası  (katman 12)
+✓ Ağaçlar: yakındaki gövdelere çarpılıyor  (25 ağaç, 0 çarpışmasız)
+✓ Ağaçlar: hızlı uçuşta yük birikmiyor  (çarpışmalı hücre 10, canlı grup 453)
+✓ Manastır merdiveni çıkılıyor (≤ 240 sn)  (195 sn, y 460.0 / 460.0, en derin -0.4 m)
+✓ Merdivenin ucundan manastır avlusuna girilir  (avluya 1.9 m, y 460.1)
+✓ Manastır merdiveninden iniliyor, düşülmüyor (≤ 200 sn)  (120 sn, y 40.8, en derin -0.4 m)
+✓ Pirinç tarlası suyu basamağın 5–30 cm üstünde  (4249 göz, 0 hatalı )
+✓ Pirinç köyü kapılarından girilir  (2.0 m, 2.0 m)
+✓ Eski Şehir sokağı uçtan uca yürünür, köprülerden geçilir  (2.0 m, 1.9 m, 2.0 m, 1.9 m)
+TAKILMA: 12 kare (eşik 33 ms), en kötü 141 ms, ort FPS 136.6, %1 düşük 60.5
+SONUÇ: 39 sınama, 0 hata
