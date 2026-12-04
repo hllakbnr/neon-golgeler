@@ -9,7 +9,7 @@ var manifest := {"tex": {}, "models": {}, "chars": {}, "fonts": {}, "kenney": {}
 const ADMIN_PATH := "user://admin/slots.json"
 ## admin bölümünde değiştirilebilen karakter yuvaları
 const SLOTS := {
-	"kaan": ["Kaan Demir", "kaan.png"], "ela": ["Ela Poyraz", "ela.png"],
+	"kaan": ["Kevin", "kaan.png"], "ela": ["Gwen", "ela.png"],
 	"polis": ["Polis", "texture-j.png"],
 	"yaya1": ["Yaya 1", "texture-a.png"], "yaya2": ["Yaya 2", "texture-b.png"], "yaya3": ["Yaya 3", "texture-c.png"],
 	"yaya4": ["Yaya 4", "texture-e.png"], "yaya5": ["Yaya 5", "texture-f.png"], "yaya6": ["Yaya 6", "texture-g.png"],

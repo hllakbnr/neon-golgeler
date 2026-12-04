@@ -4,7 +4,7 @@ class_name Outfits
 ## yüklenmişse modelin kumaş renkleri (ten/yüz rengi korunarak) yeniden boyanır.
 
 const LIST := [
-	{"id": "varsayilan", "name": "Kaan'ın Metal Gi'si", "skin": "kaan.png", "tint": Color(0, 0, 0, 0), "price": 0},
+	{"id": "varsayilan", "name": "Kevin'in Metal Gi'si", "skin": "kaan.png", "tint": Color(0, 0, 0, 0), "price": 0},
 	{"id": "ates", "name": "Ateş Gi'si", "skin": "kaan_ates.png", "tint": Color(0.85, 0.16, 0.1), "price": 300},
 	{"id": "simsek", "name": "Şimşek Gi'si", "skin": "kaan_simsek.png", "tint": Color(0.18, 0.42, 1.0), "price": 300},
 	{"id": "buz", "name": "Buz Gi'si", "skin": "kaan_buz.png", "tint": Color(0.88, 0.92, 0.98), "price": 300},

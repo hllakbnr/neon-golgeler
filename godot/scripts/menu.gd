@@ -82,7 +82,7 @@ func build() -> void:
 	if pause_mode:
 		items.append(["Devam Et", "Şehre geri dön.", func(): resume_pressed.emit()])
 	else:
-		items.append(["Hikâye Modu", "Kaan Demir'in hikâyesine başla.", func(): play_pressed.emit()])
+		items.append(["Hikâye Modu", "Kevin'in hikâyesine başla.", func(): play_pressed.emit()])
 	if pause_mode:
 		items.append(["Harita", "Tüm harita: yerler, kategoriler, işaret ve GPS rotası.", func(): map_pressed.emit()])
 	items.append(["Fotoğraf Stüdyosu", "Kamerayı serbest bırak, kareyi yakala (yakında).", func(): pass])

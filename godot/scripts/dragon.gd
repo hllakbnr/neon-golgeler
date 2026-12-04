@@ -10,7 +10,7 @@ const SEGS := 22
 const GAP := 0.8
 
 var player: Player
-var base_col := Color(0.16, 0.17, 0.2)      # Kaan: koyu metal
+var base_col := Color(0.16, 0.17, 0.2)      # Kevin: koyu metal
 var glow_col := Color(1.0, 0.45, 0.1)       # turuncu enerji çatlakları
 var vel := Vector3.ZERO
 var speed := 0.0

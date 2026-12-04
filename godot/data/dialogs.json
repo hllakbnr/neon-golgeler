@@ -3,12 +3,12 @@
   {
    "id": "ela_01",
    "who": "ela",
-   "text": "Kaan, şehre hoş geldin. Neon gecesi başlamak üzere."
+   "text": "Kevin, şehre hoş geldin. Neon gecesi başlamak üzere."
   },
   {
    "id": "kaan_01",
    "who": "kaan",
-   "text": "Ela? Bu şehir eskisinden çok daha parlak olmuş."
+   "text": "Gwen? Bu şehir eskisinden çok daha parlak olmuş."
   },
   {
    "id": "ela_02",
@@ -25,7 +25,7 @@
   {
    "id": "tel_ela_1_1",
    "who": "ela",
-   "text": "Kaan! Şehri dolaşıyor musun? Lunapark gece çok güzel oluyor."
+   "text": "Kevin! Şehri dolaşıyor musun? Lunapark gece çok güzel oluyor."
   },
   {
    "id": "tel_ela_1_2",
@@ -85,7 +85,7 @@
   {
    "id": "tel_usta_1_1",
    "who": "usta",
-   "text": "Kasırga senin içinde, Kaan. Önce dengeni bul."
+   "text": "Kasırga senin içinde, Kevin. Önce dengeni bul."
   },
   {
    "id": "tel_usta_1_2",
@@ -323,7 +323,7 @@
   {
    "id": "intro_story_5",
    "who": "kaan",
-   "text": "Ben Kaan Demir. Metal elementinin ustasıyım. Ve uzun bir aradan sonra, eve döndüm."
+   "text": "Ben Kevin. Metal elementinin ustasıyım. Ve uzun bir aradan sonra, eve döndüm."
   }
  ]
 }

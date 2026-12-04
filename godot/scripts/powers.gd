@@ -3,11 +3,11 @@ class_name Powers
 ## Ninja güçleri
 ##  • X — Kasırga (spinjitzu): karakter dönen bir hortuma dönüşür, çarptığını savurur, eşyaları kırar
 ##  • Havada tekrar Boşluk — Hava kasırgası (airjitzu): yükselip süzülür
-##  • Z — Element gücü (Kaan: Metal): yere vurur, metal şok dalgası etraftakileri savurur
+##  • Z — Element gücü (Kevin: Metal): yere vurur, metal şok dalgası etraftakileri savurur
 ##  • B — Element ejderhası: çağır / bin / gönder
 ## Kasırga modeli: "Spinjitzu (green)", AAV's 3D Models (Sketchfab), CC BY 4.0 — renkleri oyunda değiştirildi.
 
-const C1 := Color(1.0, 0.5, 0.12)     # Kaan: turuncu kasırga gövdesi
+const C1 := Color(1.0, 0.5, 0.12)     # Kevin: turuncu kasırga gövdesi
 const C2 := Color(0.85, 0.9, 1.0)     # metalik parlama
 
 var p: Player

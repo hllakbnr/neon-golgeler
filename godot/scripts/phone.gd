@@ -8,9 +8,9 @@ const APPS := [
 	["yolculuk", "Yolculuk", Color(1.0, 0.75, 0.15)], ["banka", "Banka", Color(0.15, 0.75, 0.7)], ["radyo", "Radyo", Color(1.0, 0.3, 0.6)],
 	["kamera", "Kamera", Color(0.55, 0.55, 0.6)], ["neongram", "NeonGram", Color(0.85, 0.3, 1.0)], ["gardirop", "Gardırop", Color(1.0, 0.5, 0.25)],
 ]
-const CONTACTS := [["ela", "Ela Poyraz"], ["tarik", "Turbo Tarık"], ["taksi", "Yolculuk Merkezi"], ["usta", "Bilge Usta"]]
+const CONTACTS := [["ela", "Gwen"], ["tarik", "Turbo Tarık"], ["taksi", "Yolculuk Merkezi"], ["usta", "Bilge Usta"]]
 const MESSAGES := [
-	["Ela", "Şehre hoş geldin! Eski Çarşı'daki Noda Erişte Evi'nde buluşalım. Haritada işaret koymak için M'ye bas."],
+	["Gwen", "Şehre hoş geldin! Eski Çarşı'daki Noda Erişte Evi'nde buluşalım. Haritada işaret koymak için M'ye bas."],
 	["Turbo Tarık", "Dojoya bekliyorum! Mankenlerde kombo çalış: sol tık hafif, Q ağır vuruş, V blok, sağ tık hedefe kilitlen."],
 	["Bilge Usta", "Kasırga tekniği seninle: X ile dön, havada Boşluk ile süzül, Z ile metal şok dalgası, B ile ejderini çağır."],
 	["Ada Bankası", "Hesabına ₺2.500 yatırıldı. Telefonundaki Banka uygulamasından para çekebilirsin."],

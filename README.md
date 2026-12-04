@@ -73,7 +73,7 @@ Uygulama, assets klasörünü `127.0.0.1:48219` üzerinden sunar. Bu sayede ES m
 | Gardırop (Sivil ↔ Ninja) | O | D-Sağ | 👕 |
 | Maske tak/çıkar | K | D-Sol | 😷 |
 | Telefon | Tab / P | Back | 📱 |
-| Ela'yı çağır | G | (telefon) | 📞 |
+| Gwen'i çağır | G | (telefon) | 📞 |
 | Araçta: el freni · korna · radyo | Boşluk · H · N | Ⓐ · Ⓧ · — | — |
 | Ejderhada: yüksel · alçal · ateş | Boşluk · Shift/C/Ctrl · Sol tık | Ⓐ · R3 · RT | — |
 | Duraklat / Sinematiği atla | Esc | Start | ⏸ / "Atla" |
@@ -92,7 +92,7 @@ Uygulama, assets klasörünü `127.0.0.1:48219` üzerinden sunar. Bu sayede ES m
 | Dünya | `05_world.js` | ~1200×1200 m şehir: Liman, Eski Çarşı, Dağ Manastırı, Neon Bulvar, Teknoloji Merkezi (170 m kule + teraslar), Doğu Konutları, Güvenlikli Ada. Kanal köprüleri, ada köprüsü, iskeleler, ara sokaklar, dağ patikası. 160 m'lik parçalarda instancing + mesafe culling, çarpışma ızgarası. |
 | Figür + iskelet | `06_figure.js` | `head/torso/arm_L/arm_R/leg_L/leg_R` pivotları, prosedürel poz animasyonu (yürü, koş, süzül, sür, otur, kasırga…), parçalar pivot başına tek geometriye birleştirilir (düşük çizim çağrısı). |
 | Giriş | `07_input.js` | Tek `InputManager`: klavye/fare, gamepad, dokunmatik. |
-| Aktörler | `08_actors.js` | Oyuncu güçleri, kamera, dövüş, mermiler, Ela AI, element ustaları, çete/polis AI, 3 patron, aranma sistemi, siviller (yağmurda şemsiye veya saçak altı, panik/kaçış/sinme), Metal Ejderhası. |
+| Aktörler | `08_actors.js` | Oyuncu güçleri, kamera, dövüş, mermiler, Gwen AI, element ustaları, çete/polis AI, 3 patron, aranma sistemi, siviller (yağmurda şemsiye veya saçak altı, panik/kaçış/sinme), Metal Ejderhası. |
 | Araçlar | `09_vehicles.js` | Motor, spor, sedan, kamyon, polis, van; drift ve ıslak zemin, hasar/patlama, trafik havuzu, polis takibi, yarış AI, modifiye, radyo + `Radio_NewsHost`. |
 | Arayüz | `10_ui.js` | HUD, mini harita, seçimli diyalog, `CutscenePlayer`, `Phone_UI`, `Wardrobe_Menu`, silah tekerleği, dükkânlar, güvenli ev, Admin paneli. |
 | Görevler | `11_missions.js` | Veri güdümlü adım motoru, başarısızlık/yeniden deneme, 3 final, Easter Egg mantığı. |
@@ -105,7 +105,7 @@ Uygulama, assets klasörünü `127.0.0.1:48219` üzerinden sunar. Bu sayede ES m
 ### Taşıma sınırı, gardırop, telefon
 - Yumruğa ek olarak en fazla **3 silah** taşınır. Fazlası güvenli ev deposuna ya da silahçıdaki emanete gider.
 - Gardırop her yerde açılır (çatışma sırasında açılmaz). Maske her iki kıyafette de ayrı bir tuşla takılıp çıkarılır.
-- Telefon sekmeleri: Harita (dokunarak yol noktası koy), Görevler, Mesajlar, Ev/Araç (araç teslimi), **Ela** (ara, çağır, buluşma noktası ayarla), Ayarlar.
+- Telefon sekmeleri: Harita (dokunarak yol noktası koy), Görevler, Mesajlar, Ev/Araç (araç teslimi), **Gwen** (ara, çağır, buluşma noktası ayarla), Ayarlar.
 
 ### Finaller (5.3)
 | Final | Koşul |
@@ -121,10 +121,10 @@ Finalden sonra serbest dolaşım devam eder.
 ## 6. Görev listesi
 
 **Perde 1 — Liman & Eski Çarşı:** 1.1 Gece Vardiyası · 1.2 Çay Evindeki Kıvılcım (Kasırga açılır) · 1.3 Hurda Motor & Sokak Yarışı (ilk araç + modifiye dükkânı) · 1.4 Rıhtım Depo Baskını (polis çatışması) · 1.5 İlk Güvenli Ev · 1.6 Limanın Nabzı (patron: Kanca)
-**Perde 2 — Neon Bulvar & Teknoloji:** 2.1 Neon Geceleri (gece yarışı, Kor) · 2.2 Çatıdaki Ortak (Ela ile tanışma) · 2.3 Smoothie Molası & İstihbarat · 2.4 Yıldırım ve Dalga · 2.5 Kule Sızması (gizlilik) · 2.6 Gerçek Ninja (dönüm noktası)
+**Perde 2 — Neon Bulvar & Teknoloji:** 2.1 Neon Geceleri (gece yarışı, Kai) · 2.2 Çatıdaki Ortak (Gwen ile tanışma) · 2.3 Smoothie Molası & İstihbarat · 2.4 Yıldırım ve Dalga · 2.5 Kule Sızması (gizlilik) · 2.6 Gerçek Ninja (dönüm noktası)
 **Perde 3 — Dağ, Gökyüzü & Ada:** 3.1 Zirveye Tırmanış · 3.2 Rüzgar ve Kanatlar (Süzülme) · 3.3 Gökyüzünün Sesi (Ejderha + halkalar) · 3.4 Ada Çıkarması · 3.5 Büyük İhanet
 **Perde 4 — Yağmurlu Sıkıyönetim:** 4.1 Sıkıyönetim Gecesi · 4.2 Karanlıkta Karar (ahlak kırılması) · 4.3 Gölge Hatları · 4.4 Son Hazırlık
-**Perde 5 — Kule Zirvesi:** 5.1 Kuleye Hücum · 5.2 Çekirdek Muhafızları (yola göre Kor ya kurtarılır ya da yenilir) · 5.3 Son Çekirdek (Mimar + 3 final)
+**Perde 5 — Kule Zirvesi:** 5.1 Kuleye Hücum · 5.2 Çekirdek Muhafızları (yola göre Kai ya kurtarılır ya da yenilir) · 5.3 Son Çekirdek (Mimar + 3 final)
 
 **Yan görevler:** Sahte Kahramanlık 1 & 2 · Sıcak Erişte Teslimatı · Gece Vardiyası Siparişi · Gece Yarışı Bahsi · Kayıp Parça Avı · Kartel Devriye Avı (günde bir tekrarlanabilir)
 **Aktiviteler (günde bir, bağ artırır):** Akşam Yemeği · Spor Salonu (kalıcı +10 can) · Manzara Anı · Garaj & Sürüş Turu · Neon Smoothie Molası (enerji + 2 dk hızlı yenilenme)
@@ -181,7 +181,7 @@ Sonra Admin → Supabase alanına **Project URL** ve **anon key** gir → Kaydet
 
 ```jsonc
 {
-  "CAST": { "Hero_Main": { "name": "Kaan Demir", "element": "Metal", "looks": { "civil": {…}, "ninja": {…} }, "mask": "#8d97a3" } },
+  "CAST": { "Hero_Main": { "name": "Kevin", "element": "Metal", "looks": { "civil": {…}, "ninja": {…} }, "mask": "#8d97a3" } },
   "LOC": { "teahouse": [-360, -26] },                      // [x, z] metre
   "MISSIONS": [{
     "id": "m12", "act": 1, "num": "1.2", "title": "…", "at": "teahouse", "req": ["m11"],
@@ -192,8 +192,8 @@ Sonra Admin → Supabase alanına **Project URL** ve **anon key** gir → Kaydet
   }],
   "SIDES": [ /* aynı yapı + kind:"side", repeat */ ],
   "ACTIVITIES": [ /* kind:"activity", needAlly, hours:[18,23.9], cost */ ],
-  "DIALOGUES": { "d22_meet": [ { "who": "Kaan", "text": "…" },
-                               { "choice": [ { "text": "…", "bond": 6, "moral": 1, "flag": "x", "reply": { "who": "Ela", "text": "…" } } ] } ] },
+  "DIALOGUES": { "d22_meet": [ { "who": "Kevin", "text": "…" },
+                               { "choice": [ { "text": "…", "bond": 6, "moral": 1, "flag": "x", "reply": { "who": "Gwen", "text": "…" } } ] } ] },
   "CUTSCENES": { "c_intro": { "at": "harborGate", "time": 21.5, "weather": "storm", "title": "…",
                  "cast": { "kaan": [dx, dz, yönDerece, "anim"] },
                  "steps": [ { "shot": "sky|wide|close|over|low|top|orbit", "on": "kaan", "dur": 4, "sub": { "who": "", "text": "…" } } ] } }
@@ -206,7 +206,7 @@ Sonra Admin → Supabase alanına **Project URL** ve **anon key** gir → Kaydet
 
 ## 8.5 Sürüm 1.1 yenilikleri
 
-**Hazır 3D modeller:** İlk açılışta açık kaynak GLB modeller indirilir (three.js örnek modelleri, raw.githubusercontent / jsDelivr / threejs.org aynalarından sırayla denenir) ve IndexedDB'ye kaydedilir. Sonraki açılışlarda yeniden indirilmez. İnsan karakterleri `Xbot` (Idle/Walk/Run klipleri), muhafız ve polisler `Soldier`, Çekirdek Muhafızları ve Mimar `RobotExpressive` (Jump/Punch/Death dahil), spor araba `ferrari.glb` (DRACO) ile gelir. Karakterler kostüm renklerine boyanır; Kaan ve Ela'nın saç ve maskesi kafa kemiğine takılır. İnternet yoksa çok parçalı, yuvarlatılmış blok figürler kullanılır. Ayarlar'da "Blok figürler" seçilerek tamamen çevrimdışı mod açılabilir.
+**Hazır 3D modeller:** İlk açılışta açık kaynak GLB modeller indirilir (three.js örnek modelleri, raw.githubusercontent / jsDelivr / threejs.org aynalarından sırayla denenir) ve IndexedDB'ye kaydedilir. Sonraki açılışlarda yeniden indirilmez. İnsan karakterleri `Xbot` (Idle/Walk/Run klipleri), muhafız ve polisler `Soldier`, Çekirdek Muhafızları ve Mimar `RobotExpressive` (Jump/Punch/Death dahil), spor araba `ferrari.glb` (DRACO) ile gelir. Karakterler kostüm renklerine boyanır; Kevin ve Gwen'in saç ve maskesi kafa kemiğine takılır. İnternet yoksa çok parçalı, yuvarlatılmış blok figürler kullanılır. Ayarlar'da "Blok figürler" seçilerek tamamen çevrimdışı mod açılabilir.
 Ağaç, sokak lambası ve bank için Admin → "Bu slota yükle / URL ata" ile `lib_tree`, `lib_lamp` ve `lib_bench` slotlarına kendi .glb modellerini (ör. Kenney/Quaternius) verebilirsin. Şehir bu modelleri instanced olarak dizer.
 
 **Animasyon:** GLB'deki klipler `AnimationMixer` ile `crossFadeTo` geçişli oynatılır. Kombo yumruk/tekme, şok dalgası, süzülme ve kasırga pozları kemiklere katman olarak eklenir. Blok figürlerde nefes alma, koşarken öne eğilme ve kalça-omuz karşı salınımı var.
@@ -217,7 +217,7 @@ Ağaç, sokak lambası ve bank için Admin → "Bu slota yükle / URL ata" ile `
 
 **Aranma (WantedSystem):** Suçlar "ısı" üretir; yıldızlar 12/30/50/70/88 eşiklerinde artar. Isı yalnızca tanık varsa eklenir: polis görüş hattı varsa hemen, sivil ihbarında 3 sn sonra ve daha az. Hafif çarpmalar çok düşük ısı verir. Görüşten çıkınca ısı soğur; mini haritadaki arama çemberinin dışında daha hızlı soğur. Polis, gözden kaybettiğinde son görüldüğün yeri arar.
 
-**NPC ve trafik:** Engelden kaçınma (önü tarayıp sağa-sola sapma), takılma kurtarma, kavşaklarda 8 sn'lik sırayla yanan ışıklarda duran trafik. Ela takılırsa ya da çok geride kalırsa yanına yetişir.
+**NPC ve trafik:** Engelden kaçınma (önü tarayıp sağa-sola sapma), takılma kurtarma, kavşaklarda 8 sn'lik sırayla yanan ışıklarda duran trafik. Gwen takılırsa ya da çok geride kalırsa yanına yetişir.
 
 **Otomatik güncelleme (AutoUpdater):** Oyun açılışta ve menüden `game/version.json` dosyasını kontrol eder (GitHub → jsDelivr → isteğe bağlı Supabase `ng-assets/version.json` → Ayarlar'daki özel adres). Yeni sürüm varsa notlar ve ilerleme çubuğuyla dosyaları indirir, SHA-256 ile doğrular, servis çalışanı önbelleğine (`sw.js`) uygular ve oyunu yeniden başlatır (Electron: `app.relaunch()`). Yeni .exe/.apk kurulursa eski paket önbelleği kendiliğinden temizlenir. Ayarlar → "Yerleşik sürüme dön" ile geri alınabilir. Kabuk güncellemeleri: kurulumlu Windows sürümünde `electron-updater` (GitHub Releases); APK'da `minShell` yeni APK gerektirirse indirme bağlantısı açılır.
 Yeni bir içerik güncellemesi yayınlamak için: `VERSION` dosyasını artır → `sh tools/build.sh` → `node tools/make-version.mjs "notlar"` → GitHub'a gönder.
@@ -232,7 +232,7 @@ Yeni bir içerik güncellemesi yayınlamak için: `VERSION` dosyasını artır �
 6. **Hava:** Admin → Hava: rain. Siviller şemsiye açar veya saçak altına koşar, zemin parlar, neon yansımaları belirir.
 7. **Gece:** Admin → Saat 22. Pencereler yanar, neon halelerle sokak ışıkları ve ışık havuzu devreye girer.
 8. **Yetenekler:** Admin → Tüm yetenekler. 1 (kasırga), çatıdan atlayıp Boşluk basılı (süzülme), 2 (ejderha, uç, ateş et, in).
-9. **Telefon:** Tab → sekmeler, haritaya dokunarak yol noktası, Ela'yı arama.
+9. **Telefon:** Tab → sekmeler, haritaya dokunarak yol noktası, Gwen'i arama.
 10. **Kayıt:** Duraklat → Kaydet → sayfayı yenile → Devam Et (konum, kıyafet, silahlar ve ilerleme korunur).
 11. **Özel model:** Admin → Hero_Main → .glb yükle → karakter anında değişir. Sayfayı yenile: model yeniden indirilmez, durum "IndexedDB ✓" görünür.
 12. **Görev atlama:** Admin → görev seç → *Önceki görevleri tamamla* → *Görevi başlat* (ör. 5.3 final testi).

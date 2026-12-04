@@ -1,6 +1,6 @@
 extends CharacterBody3D
 class_name Player
-## Kaan Demir: GTA tarzı omuz üstü kamera, yürü / hafif koş / koş, zıplama, araca binme.
+## Kevin: GTA tarzı omuz üstü kamera, yürü / hafif koş / koş, zıplama, araca binme.
 
 signal entered_vehicle(car)
 signal exited_vehicle

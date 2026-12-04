@@ -213,7 +213,7 @@ def _montage(tdir):
 
 
 def _make_skins():
-    """Kaan ve Ela için özgün kostümler (ninja şablonundan yeniden renklendirme)."""
+    """Kevin ve Gwen için özgün kostümler (ninja şablonundan yeniden renklendirme)."""
     try:
         from PIL import Image  # noqa
     except Exception:
@@ -229,7 +229,7 @@ def _make_skins():
         return r > 200 and g > 150 and b > 110 and r > b + 40
     def is_belt(r, g, b):
         return r > 180 and g < 120 and b < 130
-    # Kaan: grafit siyahı kıyafet, turuncu kuşak ve kol şeritleri (Metal)
+    # Kevin: grafit siyahı kıyafet, turuncu kuşak ve kol şeritleri (Metal)
     def kaan(x, y, r, g, b):
         if is_skin(r, g, b):
             return None
@@ -251,7 +251,7 @@ def _make_skins():
             pts = [(cx + rr * __import__('math').cos(a * 1.0472), cy + rr * __import__('math').sin(a * 1.0472)) for a in range(6)]
             d.polygon(pts, fill=col + (255,))
     _recolor(src, os.path.join(tdir, 'kaan.png'), kaan, kaan_extra)
-    # Ela: camgöbeği / beyaz kıyafet, beyaz kuşak (Rüzgâr)
+    # Gwen: camgöbeği / beyaz kıyafet, beyaz kuşak (Rüzgâr)
     def ela(x, y, r, g, b):
         if is_skin(r, g, b):
             return None
@@ -267,7 +267,7 @@ def _make_skins():
         for i in range(3):
             d.arc((cx - 34 + i * 6, cy - 30 + i * 10, cx + 34 - i * 6, cy + 10 + i * 10), 200, 340, fill=(240, 250, 255, 255), width=6)
     _recolor(src, os.path.join(tdir, 'ela.png'), ela, ela_extra)
-    # Kaan için satın alınabilir gi'ler (butik / gardırop): (dosya, koyu ton, açık ton, kuşak)
+    # Kevin için satın alınabilir gi'ler (butik / gardırop): (dosya, koyu ton, açık ton, kuşak)
     gis = [('kaan_ates.png', (120, 14, 10), (230, 40, 22), (255, 200, 40)),
            ('kaan_simsek.png', (14, 40, 120), (40, 110, 240), (255, 230, 60)),
            ('kaan_buz.png', (170, 180, 195), (245, 248, 255), (90, 170, 255)),

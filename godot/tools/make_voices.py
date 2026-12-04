@@ -3,7 +3,7 @@
 Önce XTTS v2 (Coqui, çok dilli, doğal insan sesi; kadın/erkek hazır konuşmacılar) denenir;
 kurulamazsa Piper (MIT) + rhasspy/piper-voices Türkçe modeline düşülür.
 Not: XTTS v2 modeli Coqui Public Model License ile gelir (ticari olmayan kullanım).
-Ela için ses perdesi yükseltilir, Kaan için hafif kalınlaştırılır. Çıktı: assets/voice/<id>.ogg
+Gwen için ses perdesi yükseltilir, Kevin için hafif kalınlaştırılır. Çıktı: assets/voice/<id>.ogg
 Öncelik: edge-tts (Microsoft'un doğal Türkçe sinir ağı sesleri: Ahmet / Emel; hız ve perde ile
 karaktere göre çeşitlendirilir) → XTTS v2 (yalnız hikâye satırları) → Piper.
 Not: edge-tts çevrim içi bir hizmettir; kişisel deneme sürümleri içindir. Ticari sürümde lisanslı
@@ -19,7 +19,7 @@ HF = 'https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR/'
 VOICES = {'dfki': 'dfki/medium/tr_TR-dfki-medium', 'fahrettin': 'fahrettin/medium/tr_TR-fahrettin-medium', 'fettah': 'fettah/medium/tr_TR-fettah-medium'}
 # karakter → (ses modeli, perde çarpanı)
 CAST = {'kaan': ('fahrettin', 0.97), 'ela': ('dfki', 1.24), 'polis': ('fettah', 1.0)}
-# XTTS hazır konuşmacıları: Kaan genç erkek, Ela genç kadın, polis tok erkek sesi
+# XTTS hazır konuşmacıları: Kevin genç erkek, Gwen genç kadın, polis tok erkek sesi
 XCAST = {'kaan': 'Damien Black', 'ela': 'Ana Florence', 'polis': 'Viktor Menelaos', 'tarik': 'Craig Gutsy', 'usta': 'Baldur Sanjin'}
 
 

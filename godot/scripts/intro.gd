@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name Intro
 ## Oyun başında hikâyeyi anlatan sinematik giriş (GTA girişleri gibi): sinema şeritleri, ağır kamera
-## kaydırmaları, anlatıcı (Bilge Usta) ve Kaan'ın sesi, sonda oyun adı. Enter / Esc / Boşluk ile geçilir.
+## kaydırmaları, anlatıcı (Bilge Usta) ve Kevin'in sesi, sonda oyun adı. Enter / Esc / Boşluk ile geçilir.
 
 signal finished
 

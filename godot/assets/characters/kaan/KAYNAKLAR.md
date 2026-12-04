@@ -1,6 +1,6 @@
-# Kaan (ana karakter) — model kaynakları
+# Kevin (ana karakter) — model kaynakları
 
-Parçalar LDraw.org Parts Library'den alındı ve Kaan'ın görünüşüyle boyandı
+Parçalar LDraw.org Parts Library'den alındı ve Kevin'in görünüşüyle boyandı
 (ceket/tişört baskısı, yüz, renkler projeye özel). Lisans: CC BY 4.0
 (https://creativecommons.org/licenses/by/4.0/). LDraw™ is a trademark owned and
 licensed by the Estate of James Jessiman.

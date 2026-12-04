@@ -1,7 +1,7 @@
 extends CanvasLayer
 class_name AdminPanel
 ## Gizli yönetici bölümü (menüde F10, PIN korumalı).
-## Her karakter yuvası (Kaan, Ela, polis, yayalar) için:
+## Her karakter yuvası (Kevin, Gwen, polis, yayalar) için:
 ##  • 3B model yükle (.glb/.gltf) → otomatik olarak oyunun iskeletine bağlanır ve
 ##    tüm animasyonları oynar (parçalı, iskeletli veya tek parça modeller)
 ##  • kostüm dokusu yükle (.png, bloklu karakter şablonu)

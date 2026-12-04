@@ -3,7 +3,7 @@ class_name CharacterVisual
 
 signal rebuilt
 ## Karakter görseli + parça iskeleti + gerçekçi animasyonlar (AnimLib / UAL, CC0).
-##  • Varsayılan: Kenney "Blocky Characters" (CC0) + kostüm dokusu (Kaan/Ela için özel)
+##  • Varsayılan: Kenney "Blocky Characters" (CC0) + kostüm dokusu (Kevin/Gwen için özel)
 ##  • Admin bölümünden yüklenen modeller (Element Arenası'ndaki sistemle aynı mantık):
 ##      - parça adları olan modeller (arm_R, leg_L, hips…) → doğrudan eklemlere takılır
 ##      - iskeletli modeller → kemiklere UAL animasyonları aktarılır (yoksa kendi animasyonları)

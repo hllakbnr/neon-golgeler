@@ -1,7 +1,7 @@
 {
   "CAST": {
     "Hero_Main": {
-      "name": "Kaan Demir",
+      "name": "Kevin",
       "element": "Metal",
       "color": "#c9d3df",
       "looks": {
@@ -44,7 +44,7 @@
       "mask": "#8d97a3"
     },
     "Ally_Partner": {
-      "name": "Ela Poyraz",
+      "name": "Gwen",
       "element": "Rüzgar",
       "color": "#7fffe0",
       "looks": {
@@ -86,7 +86,7 @@
       "mask": "#eafffb"
     },
     "Master_Lightning": {
-      "name": "Ray",
+      "name": "Jay",
       "element": "Şimşek",
       "color": "#ffd23b",
       "look": {
@@ -109,7 +109,7 @@
       }
     },
     "Master_Fire": {
-      "name": "Kor",
+      "name": "Kai",
       "element": "Ateş",
       "color": "#ff6a1f",
       "look": {
@@ -132,7 +132,7 @@
       }
     },
     "Master_Water": {
-      "name": "Derya",
+      "name": "Nya",
       "element": "Su",
       "color": "#38d6ff",
       "look": {
@@ -156,7 +156,7 @@
       }
     },
     "Master_Earth": {
-      "name": "Taşkın",
+      "name": "Cole",
       "element": "Toprak",
       "color": "#a8916a",
       "look": {
@@ -181,7 +181,7 @@
       }
     },
     "Master_Ice": {
-      "name": "Ayaz",
+      "name": "Zane",
       "element": "Buz",
       "color": "#bff4ff",
       "look": {
@@ -204,7 +204,7 @@
       }
     },
     "Master_Green": {
-      "name": "Filiz",
+      "name": "Lloyd",
       "element": "Doğa",
       "color": "#6fbf3a",
       "look": {
@@ -861,10 +861,10 @@
     "d11_intro": [
       {
         "who": "Hikmet Usta",
-        "text": "Kaan! Rıhtımdaki vardiyan bitmeden telsizden kartel konuşmaları geldi. Konteynerleri yağmalayacaklar."
+        "text": "Kevin! Rıhtımdaki vardiyan bitmeden telsizden kartel konuşmaları geldi. Konteynerleri yağmalayacaklar."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Tamir ettiğim forkliftleri de kırarlarsa maaşımı kimden alacağım usta? Hallederim."
       },
       {
@@ -882,7 +882,7 @@
         "text": "Bedenin metal gibi sertleşiyor, ama kafan hâlâ yumuşak. Gücün eldivende değil, sende."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Usta, bu metal işi yumruğa iyi geliyor ama… havada dönmek mi? Ciddi misin?"
       },
       {
@@ -900,13 +900,13 @@
         "text": "Motoru geri getiren sen misin? Kartelin elinden kurtulmuş tek parça bu. Garaja bırak, sana modifiye dükkanımı açayım."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Egzozu ben kaynatmıştım zaten. Rengini de değiştirelim, kimse tanımasın."
       }
     ],
     "d15_safe": [
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Liman üstünde bir oda, eski bir dolap ve sızdıran bir çatı. Ev gibi."
       },
       {
@@ -924,7 +924,7 @@
         "text": "Tamirci çocuk! Benim limanımda kahramanlık mı oynuyorsun?"
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Senin liman mı? Tapusunu göster, ben de forkliftimi göstereyim."
       }
     ],
@@ -940,7 +940,7 @@
             "moral": 1,
             "rep": 3,
             "reply": {
-              "who": "Kaan",
+              "who": "Kevin",
               "text": "Söyleyeceklerini emniyette anlatırsın Kanca."
             }
           },
@@ -949,7 +949,7 @@
             "moral": -1,
             "rep": 2,
             "reply": {
-              "who": "Kaan",
+              "who": "Kevin",
               "text": "Herkes bilsin bu liman artık kimseye ait değil."
             }
           }
@@ -962,15 +962,15 @@
     ],
     "d21_kor": [
       {
-        "who": "Kor",
+        "who": "Kai",
         "text": "Yarışı kazanmak için yolu yakmak gerekir, tamirci. Hızlıydın — ama yeterince değil."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Sen kimsin, ateşli kask? Lastiklerimi eritiyorsun!"
       },
       {
-        "who": "Kor",
+        "who": "Kai",
         "text": "Bir gün aynı tarafta olabiliriz. Ya da olmayız. Kule'ye bak, orada her şey başlıyor."
       }
     ],
@@ -980,26 +980,26 @@
         "text": "Bir adım daha atarsan seni rüzgârla çatıdan aşağı uçururum, Metal Çocuk."
       },
       {
-        "who": "Kaan",
-        "text": "Metal Çocuk mu? Adım Kaan. Kaan Demir. Sen de bu çatıda turist değilsin galiba."
+        "who": "Kevin",
+        "text": "Metal Çocuk mu? Adım Kevin. Kevin. Sen de bu çatıda turist değilsin galiba."
       },
       {
-        "who": "Ela",
-        "text": "Ela. Ela Poyraz. Mimar'ın kapsül sevkiyatını üç haftadır izliyorum ve sen gelip alarmları çaldırdın."
+        "who": "Gwen",
+        "text": "Gwen. Gwen. Mimar'ın kapsül sevkiyatını üç haftadır izliyorum ve sen gelip alarmları çaldırdın."
       },
       {
-        "who": "Kaan",
-        "text": "Alarmı ben çaldırmadım Ela — şu ayak sesleri de benim değil."
+        "who": "Kevin",
+        "text": "Alarmı ben çaldırmadım Gwen — şu ayak sesleri de benim değil."
       },
       {
-        "who": "Ela",
-        "text": "Harika. Pusu. Kaan, sırtını bana ver ve şu yumruklarının gerçekten metal olduğunu kanıtla."
+        "who": "Gwen",
+        "text": "Harika. Pusu. Kevin, sırtını bana ver ve şu yumruklarının gerçekten metal olduğunu kanıtla."
       }
     ],
     "d22_after": [
       {
-        "who": "Ela",
-        "text": "Fena değildin Kaan. Biraz gürültülü, biraz kaba… ama güvenilir."
+        "who": "Gwen",
+        "text": "Fena değildin Kevin. Biraz gürültülü, biraz kaba… ama güvenilir."
       },
       {
         "choice": [
@@ -1007,7 +1007,7 @@
             "text": "\"Sen de fena değildin. Rüzgârın sırtımı kolladı.\"",
             "bond": 6,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Alışma. Ama… teşekkürler."
             }
           },
@@ -1015,33 +1015,33 @@
             "text": "\"Bir dahaki sefere beni çatıdan atmakla tehdit etme.\"",
             "bond": 2,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Söz vermem. Ama önce uyarırım."
             }
           }
         ]
       },
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Numaramı telefonuna kaydettim. Smoothie dükkânında buluşalım — şifreleri birlikte çözeriz."
       }
     ],
     "d23_smoothie": [
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Mango-ejder meyvesi. Şekersiz. Beynim böyle çalışıyor."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Ben çift şekerli alayım, kasırga dönüşü yapınca tansiyonum düşüyor."
       },
       {
         "choice": [
           {
-            "text": "\"Neden tek başına bu işe girdin Ela?\"",
+            "text": "\"Neden tek başına bu işe girdin Gwen?\"",
             "bond": 6,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Kardeşim kulede çalışıyordu. Bir gece eve dönmedi. Bu yüzden."
             }
           },
@@ -1049,38 +1049,38 @@
             "text": "\"Şifreleri çözelim, laf kalabalığına gerek yok.\"",
             "bond": 2,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Pratik. Bunu sevdim."
             }
           }
         ]
       },
       {
-        "who": "Ela",
-        "text": "Bu şifreler enerji aktarıcılarına ait. Şehirde iki tane var. Ray ve Derya da onları izliyor."
+        "who": "Gwen",
+        "text": "Bu şifreler enerji aktarıcılarına ait. Şehirde iki tane var. Jay ve Nya da onları izliyor."
       }
     ],
     "d24_masters": [
       {
-        "who": "Ray",
-        "text": "Ben Ray. Şimşek benim işim. Aktarıcı bobinlerini ben aşırı yüklerim, siz muhafızları dağıtın."
+        "who": "Jay",
+        "text": "Ben Jay. Şimşek benim işim. Aktarıcı bobinlerini ben aşırı yüklerim, siz muhafızları dağıtın."
       },
       {
-        "who": "Derya",
-        "text": "Derya. Su soğutma hatlarını keserim. Ela, Kaan — bize zaman kazandırın."
+        "who": "Nya",
+        "text": "Nya. Su soğutma hatlarını keserim. Gwen, Kevin — bize zaman kazandırın."
       }
     ],
     "d25_core": [
       {
-        "who": "Ela",
-        "text": "Veri çekirdeği burada… Mimar sadece kapsül toplamıyor Kaan. Altı elementin enerjisini tek çekirdekte birleştiriyor."
+        "who": "Gwen",
+        "text": "Veri çekirdeği burada… Mimar sadece kapsül toplamıyor Kevin. Altı elementin enerjisini tek çekirdekte birleştiriyor."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Ve bunu şehre yaparsa ne olur?"
       },
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Şehir bir pil olur. Biz de içindeki toz."
       }
     ],
@@ -1094,36 +1094,36 @@
         "text": "Teşkilat artık sizi tanıyor. Bundan sonra peşinizde değiliz — yanınızdayız. Suçlular sizin, kanun bizim."
       },
       {
-        "who": "Kaan",
-        "text": "Duydun mu Ela? Artık gerçek ninjayız."
+        "who": "Kevin",
+        "text": "Duydun mu Gwen? Artık gerçek ninjayız."
       },
       {
-        "who": "Ela",
-        "text": "Gerçek ninjalar bunu yüksek sesle söylemez Kaan."
+        "who": "Gwen",
+        "text": "Gerçek ninjalar bunu yüksek sesle söylemez Kevin."
       }
     ],
     "d31_earth": [
       {
-        "who": "Taşkın",
+        "who": "Cole",
         "text": "Dağ sabırsızları sevmez. Benim taşlarım üzerine yağarken dimdik durabilirsen geçersin."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Metal sertleşmesi taşa karşı. Bu adil bir dövüş bile değil."
       }
     ],
     "d32_glide": [
       {
-        "who": "Ayaz",
+        "who": "Zane",
         "text": "Soğuk hava ağırdır, sıcak hava hafiftir. Sen ikisinin arasında süzüleceksin."
       },
       {
-        "who": "Filiz",
+        "who": "Lloyd",
         "text": "Kanatların yok ama yaprakların da yok. Yine de düşüyorlar mı? Hayır, süzülüyorlar."
       },
       {
-        "who": "Ela",
-        "text": "Ben de rüzgârımla alttan iterim. Atla Kaan — bana güven."
+        "who": "Gwen",
+        "text": "Ben de rüzgârımla alttan iterim. Atla Kevin — bana güven."
       },
       {
         "who": "İpucu",
@@ -1136,7 +1136,7 @@
         "text": "Metal soğuktur, ama ruhun sıcak. İkisini birleştirdiğinde ejderha uyanır."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Bir ejderha mı? Usta, ben forklift kullanmayı bile zor öğrendim."
       },
       {
@@ -1147,10 +1147,10 @@
     "d34_rescue": [
       {
         "who": "Hikmet Usta",
-        "text": "Kaan… Ela… Bu yaşlı adam için adaya mı çıktınız? Deli çocuklar."
+        "text": "Kevin… Gwen… Bu yaşlı adam için adaya mı çıktınız? Deli çocuklar."
       },
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Usta, Mimar ne istiyordu senden?"
       },
       {
@@ -1160,19 +1160,19 @@
     ],
     "d35_betray": [
       {
-        "who": "Kor",
+        "who": "Kai",
         "text": "Üzgünüm. Mimar bana ateşin sonsuz olacağını söyledi. Söndürülmeyen bir ateş…"
       },
       {
-        "who": "Ela",
-        "text": "Kor! Ray ve Derya sana güveniyordu!"
+        "who": "Gwen",
+        "text": "Kai! Jay ve Nya sana güveniyordu!"
       },
       {
         "who": "Mimar",
         "text": "Güven, kırılmak için yapılmış bir yapıdır. Ben mimarım; yapıları bilirim."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Bırak onları! Benimle uğraş!"
       },
       {
@@ -1186,17 +1186,17 @@
         "text": "SIKIYÖNETİM: Saat 22:00 sonrası sokağa çıkmak yasaktır. Çekirdek Muhafızları devriyede."
       },
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Bize kalan tek şey yeraltı ağı. Üç bağlantı noktası, üç güvenilir insan. Görünmeden gideceğiz."
       }
     ],
     "d42_choice": [
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Depoda Mimar'ın kapsül stoğu var… ve içeride zorla çalıştırılan liman işçileri."
       },
       {
-        "who": "Taşkın",
+        "who": "Cole",
         "text": "Depoyu havaya uçurursak Mimar'ın üçte bir gücü gider. Bugün. Şimdi."
       },
       {
@@ -1210,7 +1210,7 @@
             "moral": -3,
             "flag": "vengeful",
             "reply": {
-              "who": "Kaan",
+              "who": "Kevin",
               "text": "Yeterince bekledik. Şimdi o kaybedecek."
             }
           },
@@ -1220,7 +1220,7 @@
             "flag": "protective",
             "bond": 5,
             "reply": {
-              "who": "Kaan",
+              "who": "Kevin",
               "text": "Kimseyi geride bırakmıyoruz. Bu yüzden bizi tanıyorlar."
             }
           }
@@ -1229,42 +1229,42 @@
     ],
     "d43_found": [
       {
-        "who": "Ray",
-        "text": "Kaan! Biliyordum geleceğini. Kafes bobinleri kısa devre yaptı — teşekkürler."
+        "who": "Jay",
+        "text": "Kevin! Biliyordum geleceğini. Kafes bobinleri kısa devre yaptı — teşekkürler."
       },
       {
-        "who": "Derya",
-        "text": "Ayaz ve Filiz kulenin alt katlarında. Hepimizi çekirdeğe bağlayacaklardı."
+        "who": "Nya",
+        "text": "Zane ve Lloyd kulenin alt katlarında. Hepimizi çekirdeğe bağlayacaklardı."
       }
     ],
     "d44_plan": [
       {
-        "who": "Ela",
-        "text": "Plan basit: Ray ve Derya alt katlar, Taşkın, Ayaz ve Filiz teraslar. Kaan ve ben zirve."
+        "who": "Gwen",
+        "text": "Plan basit: Jay ve Nya alt katlar, Cole, Zane ve Lloyd teraslar. Kevin ve ben zirve."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Basit planlar hep bir yerde patlar."
       },
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "O zaman patladığı yerde ben olayım. Yanında."
       },
       {
         "choice": [
           {
-            "text": "\"Bu bitince seninle gün doğumunu izlemek istiyorum Ela.\"",
+            "text": "\"Bu bitince seninle gün doğumunu izlemek istiyorum Gwen.\"",
             "bond": 8,
             "reply": {
-              "who": "Ela",
-              "text": "O zaman hayatta kal, Kaan Demir. Bu bir emir."
+              "who": "Gwen",
+              "text": "O zaman hayatta kal, Kevin. Bu bir emir."
             }
           },
           {
             "text": "\"Ne olursa olsun, şehri kurtaracağız.\"",
             "bond": 3,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Şehri. Ve birbirimizi."
             }
           },
@@ -1273,8 +1273,8 @@
             "bond": -4,
             "moral": -2,
             "reply": {
-              "who": "Ela",
-              "text": "…Bunu duymamış olayım Kaan."
+              "who": "Gwen",
+              "text": "…Bunu duymamış olayım Kevin."
             }
           }
         ]
@@ -1282,26 +1282,26 @@
     ],
     "d52_kor_good": [
       {
-        "who": "Kor",
-        "text": "Kaan… Mimar'ın ateşi sönmez dediği şey beni yakıyor. Bitir şunu."
+        "who": "Kai",
+        "text": "Kevin… Mimar'ın ateşi sönmez dediği şey beni yakıyor. Bitir şunu."
       },
       {
-        "who": "Kaan",
-        "text": "Seni bitirmeye gelmedim Kor. Çıkarmaya geldim. Tut elimi."
+        "who": "Kevin",
+        "text": "Seni bitirmeye gelmedim Kai. Çıkarmaya geldim. Tut elimi."
       },
       {
-        "who": "Kor",
+        "who": "Kai",
         "text": "…Arkanı kollayacağım. Bu sefer gerçekten."
       }
     ],
     "d52_kor_dark": [
       {
-        "who": "Kor",
+        "who": "Kai",
         "text": "İntikam mı istiyorsun tamirci? Benim gibi oldun."
       },
       {
-        "who": "Kaan",
-        "text": "Hayır Kor. Ben kazanıyorum."
+        "who": "Kevin",
+        "text": "Hayır Kai. Ben kazanıyorum."
       }
     ],
     "d53_boss": [
@@ -1310,12 +1310,12 @@
         "text": "Altı element, bir çekirdek, tek bir irade. Şehir bana ait olacak, tamirci."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Şehir kimsenin değil. Ama bu çatı… bu çatı benim."
       },
       {
-        "who": "Ela",
-        "text": "Kaan, çekirdeği koruyan kalkan dönerken açılıyor. Kasırganı kullan!"
+        "who": "Gwen",
+        "text": "Kevin, çekirdeği koruyan kalkan dönerken açılıyor. Kasırganı kullan!"
       }
     ],
     "d53_final": [
@@ -1324,8 +1324,8 @@
         "text": "Yapamazsın… çekirdek… artık senin…"
       },
       {
-        "who": "Ela",
-        "text": "Kaan, çekirdek kararsız! Ne yapacaksan şimdi yap!"
+        "who": "Gwen",
+        "text": "Kevin, çekirdek kararsız! Ne yapacaksan şimdi yap!"
       }
     ],
     "s_tarik1": [
@@ -1334,7 +1334,7 @@
         "text": "Sen! Kaslı tamirci! Bana bir kahraman sahnesi lazım. Öğrencilerim \"kötü adam\" olacak, ben onları yeneceğim, sen de alkışlayacaksın!"
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Bu… acayip derecede utanç verici."
       },
       {
@@ -1342,7 +1342,7 @@
         "text": "İki yüz lira."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Alkışlarım çok profesyoneldir."
       }
     ],
@@ -1358,7 +1358,7 @@
         "text": "Haberlere çıktım! \"Kasırga Tarık şehri kurtardı!\" Ama şampiyonluk kemerim çalındı. Benim adıma geri alır mısın?"
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Senin adına mı? Kemer de mi senin adına kazanılmıştı?"
       }
     ],
@@ -1400,7 +1400,7 @@
     ],
     "a_dinner": [
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Bir restoranda, masada, silahsız oturuyoruz. Bu tuhaf."
       },
       {
@@ -1409,7 +1409,7 @@
             "text": "\"Tuhaf ama güzel. Bunu daha sık yapalım.\"",
             "bond": 10,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Tamam. Ama hesap senden."
             }
           },
@@ -1417,7 +1417,7 @@
             "text": "\"Menüde metal yok mu? Diş sertleştirmeye ihtiyacım var.\"",
             "bond": 5,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Gülmeyeceğim. …Tamam, güldüm."
             }
           },
@@ -1425,7 +1425,7 @@
             "text": "Telefona bak, görev haberlerini oku.",
             "bond": 1,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Ben de buradayım, haberin olsun."
             }
           }
@@ -1434,7 +1434,7 @@
     ],
     "a_smoothie": [
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Bu dükkânın çatısındaki dev ananasın her gece neden döndüğünü biliyor musun?"
       },
       {
@@ -1443,7 +1443,7 @@
             "text": "\"Çünkü şehirdeki en mutlu şey o.\"",
             "bond": 8,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Sen yanındayken ikinci olabilir."
             }
           },
@@ -1451,7 +1451,7 @@
             "text": "\"Motoru bozuk, dönmeyi bırakamıyor. Tamir edeyim mi?\"",
             "bond": 5,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Dokunma. Mükemmel bozuk."
             }
           }
@@ -1460,11 +1460,11 @@
     ],
     "a_view": [
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Buradan bakınca şehir gerçekten neon bir okyanus gibi."
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Ve biz o okyanusta yüzen iki inatçı balık."
       },
       {
@@ -1473,7 +1473,7 @@
             "text": "Sessizce omzuna yaslan.",
             "bond": 6,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "…Bir dakika daha kalalım."
             }
           },
@@ -1481,7 +1481,7 @@
             "text": "\"Rüzgâr senin için mi esiyor, yoksa sen mi estiriyorsun?\"",
             "bond": 5,
             "reply": {
-              "who": "Ela",
+              "who": "Gwen",
               "text": "Bazen ikisi de. Şu an… sana doğru esiyor."
             }
           }
@@ -1496,11 +1496,11 @@
     ],
     "a_garage": [
       {
-        "who": "Ela",
+        "who": "Gwen",
         "text": "Bana yeni modifiyeni göstereceksin, değil mi? Neon Bulvar, sahil yolu, ve geri. Hız sınırına uyacak mısın?"
       },
       {
-        "who": "Kaan",
+        "who": "Kevin",
         "text": "Hız sınırı bir öneridir."
       }
     ],
@@ -1523,7 +1523,7 @@
       },
       {
         "who": "Hikmet Usta",
-        "text": "Bir fincan çay, bir ömür sabır. Bunu hatırla Kaan."
+        "text": "Bir fincan çay, bir ömür sabır. Bunu hatırla Kevin."
       }
     ],
     "e_backroom": [
@@ -1566,7 +1566,7 @@
           "on": "kaan",
           "dur": 4,
           "sub": {
-            "who": "Kaan",
+            "who": "Kevin",
             "text": "Rıhtımda gece vardiyası. Forklift tamiri, kahve, sessizlik… normalde."
           }
         },
@@ -1575,7 +1575,7 @@
           "on": "kaan",
           "dur": 3,
           "sub": {
-            "who": "Kaan",
+            "who": "Kevin",
             "text": "Bu gece pek normal görünmüyor."
           }
         }
@@ -1605,7 +1605,7 @@
           "dur": 3,
           "sub": {
             "who": "Hikmet Usta",
-            "text": "Kaan! Çay evimi kırıyorlar!"
+            "text": "Kevin! Çay evimi kırıyorlar!"
           }
         },
         {
@@ -1613,7 +1613,7 @@
           "on": "kaan",
           "dur": 3,
           "sub": {
-            "who": "Kaan",
+            "who": "Kevin",
             "text": "Usta'nın semaverine dokunan… metalle tanışır."
           }
         }
@@ -1644,7 +1644,7 @@
           "on": "kaan",
           "dur": 3,
           "sub": {
-            "who": "Kaan",
+            "who": "Kevin",
             "text": "Asansör çatıya çıkıyor. Kanca'nın dediği yer burası."
           }
         }
@@ -1682,7 +1682,7 @@
           "on": "ela",
           "dur": 3,
           "sub": {
-            "who": "Ela",
+            "who": "Gwen",
             "text": "Gerçek Ninja, ha? Buna alışma."
           }
         }
@@ -1788,7 +1788,7 @@
           "on": "kor",
           "dur": 3,
           "sub": {
-            "who": "Kor",
+            "who": "Kai",
             "text": "Üzgünüm."
           }
         },
@@ -1828,7 +1828,7 @@
           "dur": 4,
           "sub": {
             "who": "",
-            "text": "Üs yıkıldı. Ray, Derya, Ayaz ve Filiz götürüldü."
+            "text": "Üs yıkıldı. Jay, Nya, Zane ve Lloyd götürüldü."
           }
         },
         {
@@ -1836,8 +1836,8 @@
           "on": "ela",
           "dur": 3,
           "sub": {
-            "who": "Ela",
-            "text": "Kalk Kaan. Yas sonra. Önce onları geri alacağız."
+            "who": "Gwen",
+            "text": "Kalk Kevin. Yas sonra. Önce onları geri alacağız."
           }
         }
       ]
@@ -1920,8 +1920,8 @@
           "on": "kaan",
           "dur": 4,
           "sub": {
-            "who": "Ela",
-            "text": "Gün doğumu. Söz vermiştin, Kaan Demir."
+            "who": "Gwen",
+            "text": "Gün doğumu. Söz vermiştin, Kevin."
           }
         },
         {
@@ -1929,8 +1929,8 @@
           "on": "kaan",
           "dur": 4,
           "sub": {
-            "who": "Kaan",
-            "text": "Ben sözümü tutarım, Ela Poyraz. Forklift garantisiyle."
+            "who": "Kevin",
+            "text": "Ben sözümü tutarım, Gwen. Forklift garantisiyle."
           }
         },
         {
@@ -1965,7 +1965,7 @@
           "dur": 4,
           "sub": {
             "who": "",
-            "text": "Kaan çekirdeği kendi göğsüne mühürledi. Metal, ateş, rüzgâr — hepsi onun."
+            "text": "Kevin çekirdeği kendi göğsüne mühürledi. Metal, ateş, rüzgâr — hepsi onun."
           }
         },
         {
@@ -1973,7 +1973,7 @@
           "on": "kaan",
           "dur": 4,
           "sub": {
-            "who": "Kaan",
+            "who": "Kevin",
             "text": "Kartel, polis, Mimar… Artık hepsi bana rapor verecek."
           }
         },
@@ -1982,7 +1982,7 @@
           "dur": 5,
           "sub": {
             "who": "Selin Sinyal (Radyo)",
-            "text": "Şehrin yeni efendisi: kimse adını yüksek sesle söylemiyor. Ela Poyraz'dan haber alınamıyor."
+            "text": "Şehrin yeni efendisi: kimse adını yüksek sesle söylemiyor. Gwen'dan haber alınamıyor."
           }
         }
       ]
@@ -2012,7 +2012,7 @@
           "dur": 4,
           "sub": {
             "who": "",
-            "text": "Kaan, çekirdeği kendi gücüyle söndürdü. Metal, kasırga, ejderha — hepsi gitti."
+            "text": "Kevin, çekirdeği kendi gücüyle söndürdü. Metal, kasırga, ejderha — hepsi gitti."
           }
         },
         {
@@ -2020,7 +2020,7 @@
           "on": "kaan",
           "dur": 4,
           "sub": {
-            "who": "Kaan",
+            "who": "Kevin",
             "text": "Ellerim artık sadece eller. Tamir için yeter."
           }
         },
@@ -2098,7 +2098,7 @@
           "on": "kaan",
           "dur": 4,
           "sub": {
-            "who": "Kaan",
+            "who": "Kevin",
             "text": "Buradan bakınca her şey… tamir edilebilir görünüyor."
           }
         }
@@ -2545,7 +2545,7 @@
         },
         {
           "t": "fight",
-          "text": "Pusu! Ela ile sırt sırta savaş.",
+          "text": "Pusu! Gwen ile sırt sırta savaş.",
           "waves": [
             {
               "type": "elite",
@@ -2669,7 +2669,7 @@
         },
         {
           "t": "hold",
-          "text": "Ray aktarıcıyı aşırı yüklerken onu koru! (Aktarıcı 1)",
+          "text": "Jay aktarıcıyı aşırı yüklerken onu koru! (Aktarıcı 1)",
           "at": "relay1",
           "time": 35,
           "waves": [
@@ -2695,11 +2695,11 @@
           "t": "goto",
           "at": "relay2",
           "r": 12,
-          "text": "Aktarıcı 2'ye git — Derya bekliyor."
+          "text": "Aktarıcı 2'ye git — Nya bekliyor."
         },
         {
           "t": "hold",
-          "text": "Derya soğutma hatlarını keserken muhafızları uzak tut!",
+          "text": "Nya soğutma hatlarını keserken muhafızları uzak tut!",
           "at": "relay2",
           "time": 35,
           "waves": [
@@ -3145,7 +3145,7 @@
           "t": "boss",
           "type": "kor",
           "at": "teahouse",
-          "text": "Hain Kor ile yüzleş!",
+          "text": "Hain Kai ile yüzleş!",
           "escapeAt": 0.35
         },
         {
@@ -3408,7 +3408,7 @@
         },
         {
           "t": "fight",
-          "text": "Konvoy muhafızlarını dağıt, Ray'i kurtar.",
+          "text": "Konvoy muhafızlarını dağıt, Jay'i kurtar.",
           "waves": [
             {
               "type": "elite",
@@ -3433,7 +3433,7 @@
         },
         {
           "t": "fight",
-          "text": "Derya'yı tutan muhafızları yen.",
+          "text": "Nya'yı tutan muhafızları yen.",
           "waves": [
             {
               "type": "elite",
@@ -3636,7 +3636,7 @@
             },
             {
               "t": "fight",
-              "text": "Kor ile birlikte muhafızları yen!",
+              "text": "Kai ile birlikte muhafızları yen!",
               "waves": [
                 {
                   "type": "elite",
@@ -3663,7 +3663,7 @@
                 -244
               ],
               "y": 140,
-              "text": "Kor'u durdur!"
+              "text": "Kai'yi durdur!"
             }
           ]
         },
@@ -4321,7 +4321,7 @@
         },
         {
           "t": "race",
-          "text": "Ela ile manzaralı tur: işaretlerden geç.",
+          "text": "Gwen ile manzaralı tur: işaretlerden geç.",
           "vehicle": true,
           "rivals": 0,
           "cps": [
