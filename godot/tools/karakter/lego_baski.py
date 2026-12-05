@@ -756,3 +756,86 @@ def steve_ninja4_govde():
     ar.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.17), P(-0.80, -1.17)], GD)
     ar.stroke([P(-0.80, -1.17), P(0.80, -1.17)], 0.008, O, taper=False)
     return govde_carpit(on, ar, S3_G)
+
+
+# ---------- Steve ninja v5: onaylı LEGO baskı kuralları — her baskı şeklinin kalın siyah konturu, kıvrımlar siyah
+def konturlu(t, ciz, renk, kalin_px=10):
+    """ciz(tv, beyaz, siyah): geçici tuvale beyaz çizer; sonucu t'ye siyah konturla + renkle basar. İç oyuklar siyah kalır."""
+    from scipy import ndimage
+    tv = Tuval(t.W, t.H, C(0, 0, 0)); ciz(tv)
+    M = tv.img[..., 0]
+    D = ndimage.grey_dilation(M, size=(2 * kalin_px + 1, 2 * kalin_px + 1))
+    t.put(D, C(*S3_O)); t.put(M, C(*renk))
+
+
+def steve_ninja5_govde():
+    G = C(*S3_G); GD = C(*S3_GD); S = C(*S3_S); O = C(*S3_O); K = C(*SN_K)
+    on = govde_tuvali(S3_G, seed=131); ar = govde_tuvali(S3_G, seed=132)
+    on.poly([P(-0.28, 0.02), P(0.28, 0.02), P(0.0, -0.62)], GD)
+    on.stroke([P(-0.28, 0.02), P(0.0, -0.62), P(0.28, 0.02)], 0.010, K, taper=False)
+    b1 = [P(-0.48, 0.02), P(-0.26, 0.02), P(0.40, -1.17), P(0.14, -1.17)]
+    b2 = [P(0.26, 0.02), P(0.48, 0.02), P(-0.14, -1.17), P(-0.40, -1.17)]
+    for b in (b2, b1):
+        on.poly(b, GD); on.stroke(b + [b[0]], 0.010, K, taper=False)
+    for zc in (-0.30, -0.52):
+        xc = -0.37 + (0.02 - zc) * (0.64 / 1.19)
+        bx = [P(xc - 0.07, zc + 0.04), P(xc + 0.07, zc + 0.04), P(xc + 0.07, zc - 0.04), P(xc - 0.07, zc - 0.04)]
+        on.poly(bx, S); on.stroke(bx + [bx[0]], 0.008, K, taper=False)
+        on.stroke([P(xc - 0.03, zc), P(xc + 0.03, zc)], 0.006, K, taper=False)
+    for p in ([P(-0.68, -0.22), P(-0.62, -0.42), P(-0.60, -0.62)], [P(-0.66, -0.80), P(-0.54, -1.00)], [P(0.10, -0.86), P(0.04, -1.02)]):
+        on.stroke(p, 0.011, K)
+    konturlu(on, lambda tv: firca_ejderha(tv, [(-0.10, -1.12), (0.20, -1.08), (0.48, -0.98), (0.54, -0.80), (0.40, -0.66), (0.40, -0.48), (0.30, -0.36)],
+                                          kafa_yon_isareti=1, w0=0.085, renk=(255, 255, 255), zemin=(0, 0, 0), s=1.15), S3_S)
+    on.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.17), P(-0.80, -1.17)], GD)
+    on.stroke([P(-0.80, -1.17), P(0.80, -1.17)], 0.010, K, taper=False)
+    # ARKA
+    cx, cz = 0.0, -0.60
+    def amblem(tv):
+        W_ = C(255, 255, 255); Z = C(0, 0, 0)
+        ring = [P(cx + 0.22 * math.cos(a), cz + 0.22 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+        tv.stroke(ring + [ring[0]], 0.012, W_, taper=False)
+        hx = [P(cx + 0.12 * math.cos(math.radians(30 + 60 * k)), cz + 0.12 * math.sin(math.radians(30 + 60 * k))) for k in range(6)]
+        tv.poly(hx, W_)
+        tv.poly([P(cx - 0.05, cz + 0.05), P(cx + 0.05, cz + 0.05), P(cx + 0.05, cz - 0.05), P(cx - 0.05, cz - 0.05)], Z)
+        for a in (90, 210, 330):
+            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+            tv.stroke([P(cx + ca * 0.12, cz + sa * 0.12), P(cx + ca * 0.20, cz + sa * 0.20)], 0.010, W_, taper=False)
+        rg = [(cx + 0.34 * math.cos(math.radians(a)), cz + 0.34 * math.sin(math.radians(a))) for a in range(-150, 150, 30)]
+        firca_ejderha(tv, rg + [(-0.36, -0.36)], kafa_yon_isareti=-1, w0=0.07, renk=(255, 255, 255), zemin=(0, 0, 0), s=1.0)
+    disk = [P(cx + 0.22 * math.cos(a), cz + 0.22 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+    ar.poly(disk, GD)
+    konturlu(ar, amblem, S3_S)
+    ar.stroke([P(-0.22, -0.03), P(0, -0.05), P(0.22, -0.03)], 0.012, K)
+    for p in ([P(0.66, -0.30), P(0.60, -0.50)], [P(-0.68, -0.86), P(-0.60, -1.04)]):
+        ar.stroke(p, 0.011, K)
+    ar.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.17), P(-0.80, -1.17)], GD)
+    ar.stroke([P(-0.80, -1.17), P(0.80, -1.17)], 0.010, K, taper=False)
+    return govde_carpit(on, ar, S3_G)
+
+
+def steve_ninja5_kalca(W=1024, H=1024):
+    G = C(*S3_G); GD = C(*S3_GD); K = C(*SN_K)
+    t = Tuval(W, H, G, seed=133)
+    b0, b1 = 0.54, 0.86
+    t.poly([(-0.01, b0), (0.68, b0), (0.68, b1), (-0.01, b1)], GD)
+    t.stroke([(0, b0), (0.68, b0)], 0.010, K, taper=False); t.stroke([(0, b1), (0.68, b1)], 0.010, K, taper=False)
+    t.stroke([(0.04, 0.62), (0.30, 0.65)], 0.010, K); t.stroke([(0.38, 0.60), (0.64, 0.68)], 0.010, K)
+    t.stroke([(0.34, b0), (0.34, 0.30)], 0.009, K, taper=False)
+    t.poly([(0.68, 0.60), (1.01, 0.60), (1.01, 0.86), (0.68, 0.86)], GD)
+    for y in (0.66, 0.73, 0.80): t.stroke([(0.69, y), (1.0, y + 0.02)], 0.008, K, taper=False)
+    return t
+
+
+def steve_ninja5_bacak(W=512, H=1024, sag=True):
+    G = C(*S3_G); GD = C(*S3_GD); K = C(*SN_K); S = C(*S3_S)
+    t = Tuval(W, H, G, seed=135 if sag else 136)
+    w = W / H
+    m = (lambda x: x) if sag else (lambda x: w - x)
+    sh = [(m(0.05), 1.01), (m(0.30), 1.01), (m(0.26), 0.70), (m(0.14), 0.64), (m(0.06), 0.72)]
+    t.poly(sh, GD); t.stroke(sh + [sh[0]], 0.010, K, taper=False)
+    band = [(m(-0.01), 0.40), (m(0.51), 0.48), (m(0.51), 0.56), (m(-0.01), 0.48)]
+    t.poly(band, GD); t.stroke([band[0], band[1]], 0.010, K, taper=False); t.stroke([band[2], band[3]], 0.010, K, taper=False)
+    zz = [(m(0.10), 0.10), (m(0.17), 0.15), (m(0.25), 0.11), (m(0.33), 0.15), (m(0.40), 0.10)]
+    t.stroke(zz, 0.020, K, taper=False); t.stroke(zz, 0.012, S, taper=False)
+    t.stroke([(m(0.32), 0.86), (m(0.40), 0.80)], 0.011, K)
+    return t
