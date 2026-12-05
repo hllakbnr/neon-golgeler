@@ -18,8 +18,8 @@ for o in src:
 # dokular
 im_g = set_img("aga_govde_atlas", aga_ceket())
 im_k = set_img("aga_kol", kol(base=BORDO, cuff=KEHR, cuff_rib=True, seed=33))
-im_h = set_img("aga_kalca", aga_kargo_kalca())
-im_l = set_img("aga_bacak", aga_kargo_bacak())
+im_h = set_img("aga_kalca", aga_kot_kalca())
+im_l = set_img("aga_bacak", aga_kot_bacak())
 def remat(obj, mapping):
     for i, m in enumerate(obj.data.materials):
         if m and m.name in mapping:
@@ -36,8 +36,8 @@ for _nm in ("aga_ceket", "aga_govde_baski", "aga_ceket_kol", "aga_pantolon", "ag
     _m = bpy.data.materials.get(_nm)
     if _m: bpy.data.materials.remove(_m)
 mp = {"ceket": ("aga_ceket", None, BORDO), "govde_baski": ("aga_govde_baski", im_g, None),
-      "ceket_kol": ("aga_ceket_kol", im_k, BORDO), "pantolon": ("aga_pantolon", None, KARGO),
-      "kot_kalca": ("aga_kalca", im_h, KARGO), "kot_bacak": ("aga_bacak", im_l, KARGO)}
+      "ceket_kol": ("aga_ceket_kol", im_k, BORDO), "pantolon": ("aga_pantolon", None, KOT),
+      "kot_kalca": ("aga_kalca", im_h, KOT), "kot_bacak": ("aga_bacak", im_l, KOT)}
 for o in new.values(): remat(o, mp)
 # yüz: 3626cp8k (kendinden emin gülümseme)
 hd = new["head"]

@@ -1,12 +1,12 @@
 # "Aga" (adı sonra belli olacak): Kevin'in yolunu açan, ondan büyük lider karakter. Özgün tasarım.
 # Zümrüt yeşili bomber ceket (kehribar ribanalar), açık gri tişört + küçük kehribar elmas işareti, koyu zincir,
 # koyu antrasit düz pantolon, siyah bot. detay.py'den sonra exec edilir (Tuval, C, tone, kol).
-BORDO = (14, 74, 52); KEHR = (204, 128, 36); KOMUR = (92, 95, 102); GUMUS = (120, 124, 132); KARGO = (46, 48, 54)   # BORDO adı eski: artık zümrüt yeşili
+BORDO = (30, 116, 52); KEHR = (204, 128, 36); KOMUR = (24, 25, 28); GUMUS = (120, 124, 132); KARGO = (46, 48, 54)   # BORDO adı eski: artık zümrüt yeşili
 
 
 def aga_ceket(W=2048, H=1024):
     J = C(*BORDO); JD = tone(J, 0.60); JL = tone(J, 1.35); A_ = C(*KEHR); AD = tone(A_, 0.7)
-    TS = C(*KOMUR); TSL = tone(TS, 0.70)
+    TS = C(*KOMUR); TSL = C(64, 66, 72)
     t = Tuval(W, H, J, seed=41)
     # ---------- ÖN: açık ceket, içte tişört
     tee = [(0.31, 1.01), (0.69, 1.01), (0.66, 0.60), (0.64, 0.20), (0.635, -0.02), (0.365, -0.02), (0.36, 0.20), (0.34, 0.60)]
@@ -92,4 +92,36 @@ def aga_kargo_kalca(W=1024, H=1024):
     t.stroke([(0.5, b0 - 0.005), (0.5, 0.30)], 0.003, tone(D, 0.55), taper=False)
     t.stroke([(0.545, b0 - 0.01), (0.545, 0.40), (0.525, 0.36), (0.5, 0.35)], 0.003, ST, 0.85, taper=False, dash=(0.016, 0.01))
     t.fabric(0.03)
+    return t
+
+
+KOT = (44, 82, 146)
+
+
+def aga_kot_bacak(W=512, H=1024, sag=True):
+    D = C(*KOT); DL = tone(D, 1.35); DD = tone(D, 0.62); ST = C(186, 140, 80)
+    t = Tuval(W, H, D, seed=61 if sag else 62)
+    w = W / H
+    m = (lambda x: x) if sag else (lambda x: w - x)
+    t.poly([(m(0.0), -0.01), (m(0.5), -0.01), (m(0.5), 0.17), (m(0.0), 0.17)], C(26, 26, 28))      # siyah bot
+    t.stroke([(m(0.03), 0.20), (m(0.25), 0.185), (m(0.47), 0.205)], 0.006, DD, taper=False)
+    t.stroke([(m(0.465), 0.98), (m(0.47), 0.22)], 0.0035, ST, 0.85, taper=False, dash=(0.016, 0.01))
+    for p in ([(m(0.12), 0.56), (m(0.24), 0.53), (m(0.36), 0.545)], [(m(0.10), 0.40), (m(0.22), 0.385), (m(0.33), 0.40)], [(m(0.30), 0.78), (m(0.40), 0.74)]):
+        t.stroke(p, 0.006, DL, 0.45); t.stroke([(x, y - 0.010) for x, y in p], 0.0045, DD, 0.6)
+    t.stroke([(m(0.47), 0.80), (m(0.36), 0.86), (m(0.30), 0.95), (m(0.29), 1.01)], 0.0045, DD, taper=False)
+    kd = np.exp(-(((t.X - m(0.25)) / 0.16) ** 2 + ((t.Y - 0.52) / 0.2) ** 2)); t.mul(kd, 1.22)
+    t.fabric(0.03); t.knit(0.008, 0.04)
+    return t
+
+
+def aga_kot_kalca(W=1024, H=1024):
+    D = C(*KOT); BL = C(30, 24, 22); ST = C(186, 140, 80)
+    t = Tuval(W, H, D, seed=63)
+    b0, b1 = 0.575, 0.665
+    t.poly([(-0.01, b0), (1.01, b0), (1.01, 1.01), (-0.01, 1.01)], BL)
+    t.poly([(0.455, b0 - 0.005), (0.545, b0 - 0.005), (0.545, b1 + 0.01), (0.455, b1 + 0.01)], C(*KEHR))
+    t.poly([(0.47, b0 + 0.012), (0.53, b0 + 0.012), (0.53, b1 - 0.005), (0.47, b1 - 0.005)], BL)
+    t.stroke([(0.5, b0 - 0.005), (0.5, 0.30)], 0.003, tone(D, 0.55), taper=False)
+    t.stroke([(0.545, b0 - 0.01), (0.545, 0.40), (0.525, 0.36), (0.5, 0.35)], 0.003, ST, 0.85, taper=False, dash=(0.016, 0.01))
+    t.fabric(0.03); t.knit(0.008, 0.04)
     return t
