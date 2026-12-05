@@ -141,3 +141,65 @@ def lego_aga_ceket():
     finally:
         Tuval.stroke = orig
     return t
+
+
+# ---------------- AGA: açık fermuarlı yarış ceketi (fıstık yeşili, tek düz beyaz şerit; logo/numara yok)
+LIME = (118, 188, 44)
+
+
+def lego_aga_yaris_ceket(W=2048, H=1024):
+    J = C(*LIME); JD = tone(J, 0.78); KS = C(14, 16, 20); WH = C(240, 240, 236)
+    TS = C(*KOMUR); TSL = C(70, 72, 78); ZP = C(92, 94, 100)
+    t = Tuval(W, H, J, seed=81)
+    # ---- ÖN: içte siyah tişört
+    tee = [(0.31, 1.01), (0.69, 1.01), (0.66, 0.60), (0.64, 0.20), (0.635, -0.02), (0.365, -0.02), (0.36, 0.20), (0.34, 0.60)]
+    t.poly(tee, TS, smooth=True)
+    t.stroke([(0.39, 1.0), (0.44, 0.94), (0.5, 0.925), (0.56, 0.94), (0.61, 1.0)], 0.012, TSL, taper=False)
+    t.poly([(0.5, 0.72), (0.535, 0.665), (0.5, 0.61), (0.465, 0.665)], C(*KEHR))            # Aga'nın kendi elmas işareti
+    t.poly([(0.5, 0.695), (0.515, 0.665), (0.5, 0.635), (0.485, 0.665)], TS)
+    for p in ([(0.41, 0.48), (0.47, 0.44), (0.53, 0.435)], [(0.59, 0.32), (0.53, 0.29)]):
+        t.stroke(p, 0.010, TSL)
+    # beyaz şerit (giyenin sol göğsü): omuzdan eteğe düz
+    sx0, sx1 = 0.805, 0.875
+    t.poly([(sx0, -0.01), (sx1, -0.01), (sx1, 1.01), (sx0, 1.01)], WH)
+    t.stroke([(sx0, -0.01), (sx0, 1.01)], 0.007, KS, taper=False); t.stroke([(sx1, -0.01), (sx1, 1.01)], 0.007, KS, taper=False)
+    # açık fermuar: iki kenarda fermuar dişi bandı + koyu kontur
+    for s in (-1, 1):
+        e = [(0.5 + s*0.19, 1.01), (0.5 + s*0.16, 0.60), (0.5 + s*0.14, 0.20), (0.5 + s*0.135, -0.01)]
+        t.stroke(e, 0.016, ZP, taper=False)
+        t.stroke([(x - s*0.012, y) for x, y in e], 0.006, KS, taper=False)
+        t.stroke([(x + s*0.012, y) for x, y in e], 0.006, KS, taper=False)
+    # dik yaka (omuzlara doğru dar bant) + çıtçıt
+    for s in (-1, 1):
+        cb = [(0.5 + s*0.19, 0.99), (0.5 + s*0.27, 0.975), (0.5 + s*0.36, 0.985)]
+        t.stroke(cb, 0.010, KS)
+    t.poly([(0.30, 0.94), (0.33, 0.94), (0.33, 0.91), (0.30, 0.91)], ZP); t.stroke([(0.30, 0.91), (0.33, 0.91), (0.33, 0.94), (0.30, 0.94), (0.30, 0.91)], 0.004, KS, taper=False)
+    # eğik cep ağızları
+    for s in (-1, 1):
+        x = 0.5 + s*0.24
+        t.stroke([(x, 0.36), (x + s*0.03, 0.20)], 0.011, KS, taper=False)
+    # kıvrımlar
+    for p in ([(0.06, 0.64), (0.12, 0.55), (0.15, 0.46)], [(0.94, 0.64), (0.90, 0.55)], [(0.10, 0.34), (0.16, 0.28)], [(0.69, 0.50), (0.73, 0.42)]):
+        t.stroke(p, 0.011, KS)
+    # bel bandı
+    for x0, x1 in ((0.0, 0.365), (0.635, 1.0)):
+        t.poly([(x0, -0.01), (x1, -0.01), (x1, 0.07), (x0, 0.07)], JD)
+        t.stroke([(x0, 0.07), (x1, 0.07)], 0.008, KS, taper=False)
+    # ---- ARKA
+    bx0, bx1 = 1.125, 1.195                                                                  # şerit omuzdan sırta iner
+    t.poly([(bx0, 0.07), (bx1, 0.07), (bx1, 1.01), (bx0, 1.01)], WH)
+    t.stroke([(bx0, 0.07), (bx0, 1.01)], 0.007, KS, taper=False); t.stroke([(bx1, 0.07), (bx1, 1.01)], 0.007, KS, taper=False)
+    t.stroke([(1.30, 0.985), (1.5, 0.97), (1.70, 0.985)], 0.010, KS)                         # yaka
+    for p in ([(1.42, 0.40), (1.5, 0.36), (1.58, 0.40)], [(1.90, 0.60), (1.84, 0.48), (1.80, 0.40)], [(1.30, 0.62), (1.34, 0.52)]):
+        t.stroke(p, 0.011, KS)
+    t.poly([(1.0, -0.01), (2.0, -0.01), (2.0, 0.07), (1.0, 0.07)], JD); t.stroke([(1.0, 0.07), (2.0, 0.07)], 0.008, KS, taper=False)
+    return t
+
+
+def lego_aga_yaris_kol(W=1024, H=1024):
+    J = C(*LIME); KS = C(14, 16, 20); WH = C(240, 240, 236)
+    t = lego_kol(LIME, tuple(int(v * 255) for v in tone(J, 0.78)))
+    for y0, y1 in ((0.66, 0.70), (0.73, 0.77)):                                                # kolda iki beyaz şerit
+        t.poly([(-0.01, y0), (1.01, y0), (1.01, y1), (-0.01, y1)], WH)
+        t.stroke([(0, y0), (1, y0)], 0.006, KS, taper=False); t.stroke([(0, y1), (1, y1)], 0.006, KS, taper=False)
+    return t
