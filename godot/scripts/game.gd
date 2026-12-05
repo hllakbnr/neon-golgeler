@@ -55,6 +55,11 @@ var waypoint := Vector3.ZERO
 var route := PackedVector3Array()
 var keyart: Array = []     # yükleme ekranı görselleri
 var test_mode := false     # otomatik testler (giriş sineması vb. atlanır)
+
+
+## Yeni harita (LEGO Fortnite tarzı manastır bölgesi) varsayılan; NG_ESKI=1 ve sınama/çekim modları eski dünyayı kullanır.
+func yeni_harita() -> bool:
+	return OS.get_environment("NG_ESKI") == "" and shots_dir == "" and not test_mode
 var hud: Node = null       # oyun içi arayüz (bildirimler için)
 var base_ts := 1.0         # silah çarkı vb. yavaş çekim taban hızı
 var _hitstop := 0

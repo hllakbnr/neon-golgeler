@@ -256,7 +256,6 @@ func _wall_ribbon(outer: float, hh: float) -> ArrayMesh:
 	_quad(st, R[0] + lo, L[0] + lo, L[0] + hi, R[0] + hi)
 	_quad(st, L[n - 1] + lo, R[n - 1] + lo, R[n - 1] + hi, L[n - 1] + hi)
 	st.generate_normals()
-	st.generate_tangents()
 	return st.commit()
 
 

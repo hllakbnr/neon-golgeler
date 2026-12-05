@@ -21,6 +21,10 @@ func _ready() -> void:
 		Game.test_mode = true
 		_self_test()
 		return
+	if OS.get_cmdline_user_args().has("--bolge"):
+		await _bolge_test()
+		get_tree().quit()
+		return
 	if OS.get_cmdline_user_args().has("--dunya"):
 		await _world_shots()
 		get_tree().quit()
@@ -43,7 +47,7 @@ func _ready() -> void:
 	ld.step(0.02, "Ada hazırlanıyor")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	world = World.new()
+	world = BolgeWorld.new() if Game.yeni_harita() else World.new()
 	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
 	await world.build(ld.step)
@@ -74,7 +78,7 @@ func _ready() -> void:
 func _capture_keyart() -> void:
 	## anahtar görseller ayrı bir SubViewport'ta çekilir (yükleme ekranı açık kalır), diske de kaydedilir
 	var M := World.MON
-	var shots := [
+	var shots := BOLGE_KEYART if world is BolgeWorld else [
 		[Vector3(-163, 2.2, -8), Vector3(-158, 8.0, -80), 18.0],            # Eski Çarşı fenerleri
 		[Vector3(-418, 3.0, 30), Vector3(-482, 2.0, 220), 11.0],            # Sahil
 		[Vector3(-560, 90, 520), Vector3(100, 40, -150), 21.5],             # gece Neokent
@@ -111,6 +115,11 @@ func _capture_keyart() -> void:
 func _process(delta: float) -> void:
 	if not playing and menu_cam:
 		_orbit += delta * 0.035
+		if world is BolgeWorld:
+			var m: Vector3 = (world as BolgeWorld).mon_pos
+			var c2 := Vector3(m.x, m.y * 0.55, m.z - 120.0)
+			menu_cam.look_at_from_position(c2 + Vector3(cos(_orbit) * 420, 150 + sin(_orbit * 0.7) * 20, sin(_orbit) * 420), c2, Vector3.UP)
+			return
 		var c := Vector3(0, 25, 0)
 		menu_cam.look_at_from_position(c + Vector3(cos(_orbit) * 210, 72 + sin(_orbit * 0.7) * 14, sin(_orbit) * 210), c, Vector3.UP)
 
@@ -124,6 +133,9 @@ var radio: Radio
 
 
 func _start_game() -> void:
+	if world is BolgeWorld:
+		await _start_bolge()
+		return
 	menu.visible = false
 	var ld := LoadingScreen.new()
 	add_child(ld)
@@ -1006,3 +1018,126 @@ func _run_shots() -> void:
 	await _wait(5)
 	await Game.shot("15_duraklat")
 	get_tree().quit()
+
+
+# ---------------------------------------------------------------- yeni harita: manastır bölgesi
+## [kamera, bakış, saat] — Godot koordinatı: manastır kuzeyde (z−), köy güneyde (z+)
+const BOLGE_KEYART := [
+	[Vector3(60, 40, 420), Vector3(0, 150, -150), 9.5],        # köyden manastıra
+	[Vector3(-40, 200, 40), Vector3(0, 185, -150), 17.8],      # merdivenin üstü, gün batımı
+	[Vector3(260, 30, 250), Vector3(290, 8, 330), 10.5],       # pirinç tarlaları
+	[Vector3(120, 90, 700), Vector3(40, 4, 640), 20.5],        # göl, akşam
+]
+
+
+func _start_bolge() -> void:
+	menu.visible = false
+	var ld := LoadingScreen.new()
+	add_child(ld)
+	ld.step(0.2, "Kevin köye iniyor")
+	await get_tree().process_frame
+	var bw := world as BolgeWorld
+	player = Player.new()
+	player.world = world
+	world.add_child(player)
+	player.global_position = bw.spawn_pos
+	player.yaw = 0.0
+	hud = HUD.new()
+	hud.player = player
+	hud.world = world
+	add_child(hud)
+	dialog = DialogBox.new()
+	add_child(dialog)
+	Game.time_of_day = 9.0
+	for i in 10:
+		await get_tree().process_frame
+		ld.step(0.3 + i * 0.07, "Manastır görünüyor")
+	ld.queue_free()
+	playing = true
+	menu_cam.current = false
+	player.cam.make_current()
+	if Game.shots_dir == "" and not Game.test_mode:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## --bolge: yeni bölgeyi kur, oyuncuyu köyden merdivenle manastıra yürüt (sınama), görüntüleri kaydet.
+func _bolge_test() -> void:
+	Game.test_mode = true
+	await get_tree().process_frame
+	var t0 := Time.get_ticks_msec()
+	world = BolgeWorld.new()
+	add_child(world)
+	await world.build(Callable())
+	var bw := world as BolgeWorld
+	print("BOLGE kurulum %d ms, ağaç %d, poi %d" % [Time.get_ticks_msec() - t0, bw.bolge.agac.size(), bw.pois.size()])
+	menu_cam = Camera3D.new()
+	menu_cam.far = 4000.0
+	world.add_child(menu_cam)
+	menu_cam.make_current()
+	menu = MainMenu.new()
+	add_child(menu)
+	menu.visible = false
+	await _start_bolge()
+	# yürüyüş sınaması: merdiven noktalarını sırayla hedefle
+	var ok := true
+	var path: Array = bw.bolge.merdiven
+	var tgt := 0
+	var t := 0.0
+	var stuck := 0.0
+	var last := player.global_position
+	var maxy := -1e9
+	var first: Vector3 = Vector3(path[0][0], path[0][1], path[0][2])
+	player.global_position = Vector3(first.x, bw.terrain_h(first.x, first.z + 12.0) + 1.0, first.z + 12.0)
+	await _wait(10)
+	if Game.shots_dir != "":
+		tgt = path.size()          # çekim modunda yürüyüş atlanır (yazılımsal çizimde çok yavaş); başsız sınama yürür
+		player.global_position = Vector3(path[-1][0], path[-1][1] + 1.0, path[-1][2])
+	while t < 240.0 and tgt < path.size():
+		var q := Vector3(path[tgt][0], path[tgt][1], path[tgt][2])
+		var d := Vector3(q.x - player.global_position.x, 0, q.z - player.global_position.z)
+		if d.length() < 1.5:
+			tgt += 1
+			continue
+		player.yaw = atan2(-d.x, -d.z)
+		Input.action_press("move_forward")
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+		maxy = maxf(maxy, player.global_position.y)
+		if Engine.get_physics_frames() % 60 == 0:
+			if player.global_position.distance_to(last) < 0.5:
+				stuck += 1.0
+				if stuck > 4.0:
+					print("BOLGE takıldı: ", player.global_position, " hedef ", tgt)
+					ok = false
+					break
+			else:
+				stuck = 0.0
+			last = player.global_position
+	Input.action_release("move_forward")
+	var top: Array = path[path.size() - 1]
+	print("BOLGE merdiven: hedef %d/%d, süre %.0f s, en yüksek %.1f (zirve %.1f), son %s" % [tgt, path.size(), t, maxy, top[1], player.global_position])
+	if tgt < path.size():
+		ok = false
+	print("BOLGE yürüyüş ", "TAMAM" if ok else "HATA")
+	if Game.shots_dir != "":
+		var shots := BOLGE_KEYART + [
+			[player.global_position + Vector3(0, 2.5, 6), player.global_position + Vector3(0, 1.5, -20), 12.0],
+			[bw.spawn_pos + Vector3(0, 1.8, 8), bw.spawn_pos + Vector3(0, 1.5, -30), 11.0],
+			[Vector3(18, 200, -95), Vector3(0, 40, 160), 15.0],
+		]
+		playing = true
+		var k := 0
+		for s in shots:
+			_set_time(s[2])
+			_free_cam(s[0], s[1])
+			await _wait(12)
+			var n := 0
+			while n < 600 and world.terrain.pending() > 0:
+				await _wait(1)
+				n += 1
+			await _wait(6)
+			print("CIZIM nesne %d, çağrı %d, üçgen %dk" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000])
+			await Game.shot("b%d" % k)
+			k += 1

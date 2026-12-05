@@ -57,6 +57,7 @@ var heights := PackedFloat32Array()
 var terrain: Terrain
 var vegetation: Vegetation
 var stairway: Stairway
+var yeni_harita := false               # BolgeWorld (LEGO Fortnite tarzı yeni harita) için true
 var paddies: Paddies
 var colors := PackedByteArray()
 var regions := PackedByteArray()

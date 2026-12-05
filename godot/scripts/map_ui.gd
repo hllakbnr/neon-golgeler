@@ -145,7 +145,7 @@ func _draw_map(fd: Font) -> void:
 	taken.append(hint_r)
 	taken.append(Rect2(0, 0, vs.x, 90))
 	taken.append(Rect2(vs.x - 320, 90, 320, 100))
-	if _zoom < 0.55:
+	if _zoom < 0.55 or world.yeni_harita:
 		var fs := int(clampf(_zoom * 150.0, 15.0, 40.0))
 		for rl in world.region_labels:
 			labels.append([xf * (rl[1] as Vector2), String(rl[0]).to_upper(), fs])

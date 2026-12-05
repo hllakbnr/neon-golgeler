@@ -99,6 +99,10 @@ const BAKE := "res://data/terrain_lods.res"
 func build() -> void:
 	var t0 := Time.get_ticks_msec()
 	var src := FileAccess.get_md5("res://data/world_h.bin")
+	if w.yeni_harita:
+		_compute_all()
+		print("ARAZİ (yeni harita) hesap %d ms" % (Time.get_ticks_msec() - t0))
+		return
 	if ResourceLoader.exists(BAKE):
 		var r: Resource = load(BAKE)
 		if r and r.get_meta("src", "") == src:
@@ -352,7 +356,7 @@ func _arrays(c: Vector2i, s: int, skirt: bool) -> Array:
 				continue
 			var mx := (verts[v0].x + verts[v3].x) * 0.5
 			var mz := (verts[v0].z + verts[v3].z) * 0.5
-			if absf(mx) < World.EDGE_X - 10.0 and absf(mz) < World.EDGE_Z - 10.0:
+			if not w.yeni_harita and absf(mx) < World.EDGE_X - 10.0 and absf(mz) < World.EDGE_Z - 10.0:
 				continue
 			idx.append_array([v0, v1, v2, v1, v3, v2])
 			any = true

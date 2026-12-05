@@ -38,7 +38,7 @@ static func draw_world(ci: CanvasItem, w: World, xf: Transform2D, px_per_m: floa
 	var cr := Rect2(-w.EDGE_X, -w.EDGE_Z, w.EDGE_X * 2.0, w.EDGE_Z * 2.0)
 	var inv := xf.affine_inverse()
 	var vis := inv * view
-	if px_per_m > 0.25 and vis.intersects(cr):
+	if px_per_m > 0.25 and vis.intersects(cr) and not w.yeni_harita:
 		ci.draw_rect(cr.grow(4.0), Color(0.73, 0.75, 0.77))
 		var outer := w.BLOCK + w.WALK * 2.0
 		for b in w.data.city.blocks:
