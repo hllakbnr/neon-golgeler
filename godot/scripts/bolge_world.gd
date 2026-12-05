@@ -49,8 +49,10 @@ func build(progress: Callable = Callable()) -> void:
 	var path: Array = bolge.merdiven
 	sw.build(path, mon_pos)
 	stairway = sw
+	_bolge_bridge()
 	await _step(progress, 0.5, "Manastır ve köy")
 	_bolge_structures()
+	_bolge_clouds()
 	await _step(progress, 0.62, "Ağaçlar ve kayalar")
 	_bolge_trees()
 	await _step(progress, 0.78, "Çimenler ve çiçekler")
@@ -249,8 +251,8 @@ func _bolge_water() -> void:
 	var pad := MeshInstance3D.new()
 	pad.mesh = st2.commit()
 	var pm := _water_mat()
-	pm.set_shader_parameter("deep_col", Color(0.36, 0.6, 0.56))
-	pm.set_shader_parameter("shallow_col", Color(0.55, 0.78, 0.68))
+	pm.set_shader_parameter("deep_col", Color(0.24, 0.46, 0.4))
+	pm.set_shader_parameter("shallow_col", Color(0.36, 0.58, 0.46))
 	pad.material_override = pm
 	pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(pad)
@@ -553,3 +555,99 @@ func _bolge_grass() -> void:
 		var c: Vector2i = k[0]
 		var ctr := Vector3((c.x + 0.5) * GRASS_CELL, 0, (c.y + 0.5) * GRASS_CELL)
 		_mm_inst(flowers[k[1]], f_cells[k], ctr, 0.0, GRASS_FAR + 30.0, false)
+
+
+# ---------------------------------------------------------------- Ninjago: iki kule arasındaki kaya köprü + bulutlar
+func _bolge_bridge() -> void:
+	## Merdiven döşemesi köprünün üstünü taşır (çarpışma dahil); burada altındaki kaya kemer kurulur:
+	## ortada ince (3 m), uçlara doğru kalınlaşıp iki kulenin duvarına gömülen, katmanlı kaya.
+	var ends: Array = bolge.kopru_kaya
+	var a := Vector3(ends[0][0], ends[0][1], ends[0][2])
+	var b := Vector3(ends[1][0], ends[1][1], ends[1][2])
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var dir := Vector3(b.x - a.x, 0, b.z - a.z)
+	var L := dir.length()
+	dir /= L
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 77
+	var n := 18
+	var ext := 8.0                                   # kulelerin içine gömülen pay
+	for k in n:
+		var t0 := float(k) / n
+		var t1 := float(k + 1) / n
+		var tm := (t0 + t1) * 0.5
+		var u := tm * 2.0 - 1.0
+		var top := lerpf(a.y, b.y, tm) - 0.55
+		var thick := 3.0 + 22.0 * pow(absf(u), 2.2)
+		var w := 6.2 + 1.6 * absf(u) + rr.randf_range(-0.4, 0.4)
+		var c := a.lerp(b, tm)
+		var len_k := L / n + (ext * 2.0 / n)
+		var col := Color8(150, 136, 118) if k % 2 == 0 else Color8(138, 124, 108)
+		var xf := Transform3D(Basis.looking_at(dir, Vector3.UP), Vector3(c.x, top - thick * 0.5, c.z) - dir * ext * (1.0 - tm * 2.0))
+		_box_into(st, xf, Vector3(w, thick, len_k * 1.08), col)
+		# kenar taşları: kemerin iki yanında düzensiz çıkıntılar (el yapımı taş görünümü)
+		for sd in [-1.0, 1.0]:
+			var side: Vector3 = Vector3(-dir.z, 0, dir.x) * float(sd)
+			var lump := Transform3D(Basis.looking_at(dir, Vector3.UP), xf.origin + side * (w * 0.5) + Vector3(0, rr.randf_range(-thick * 0.3, thick * 0.3), 0))
+			_box_into(st, lump, Vector3(1.2, minf(thick * 0.6, 4.0), len_k * 0.8), col.darkened(0.1))
+	var mi := MeshInstance3D.new()
+	mi.name = "KayaKopru"
+	mi.mesh = st.commit()
+	mi.material_override = _vmat
+	add_child(mi)
+
+
+static func _box_into(st: SurfaceTool, xf: Transform3D, size: Vector3, col: Color) -> void:
+	var h := size * 0.5
+	var faces := [[Vector3.RIGHT, Vector3.UP, Vector3.BACK], [Vector3.LEFT, Vector3.UP, Vector3.FORWARD], [Vector3.UP, Vector3.BACK, Vector3.RIGHT],
+		[Vector3.DOWN, Vector3.FORWARD, Vector3.RIGHT], [Vector3.BACK, Vector3.UP, Vector3.LEFT], [Vector3.FORWARD, Vector3.UP, Vector3.RIGHT]]
+	for f in faces:
+		var nrm: Vector3 = f[0]
+		var u: Vector3 = f[1]
+		var v: Vector3 = f[2]
+		var c := nrm * h
+		var uu := u * h
+		var vv := v * h
+		var q := [c - uu - vv, c - uu + vv, c + uu + vv, c + uu - vv]
+		var shade := 0.82 + 0.18 * maxf(nrm.y, 0.0) if nrm.y >= 0.0 else 0.7
+		for idx in [0, 2, 1, 0, 3, 2]:
+			st.set_color(col * shade)
+			st.set_normal(xf.basis * nrm)
+			st.add_vertex(xf * (q[idx] as Vector3))
+
+
+func _bolge_clouds() -> void:
+	## kulelerin belinde asılı tombul bulutlar (çarpışmasız, gölge düşürmez)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 9
+	for k in 7:
+		var p := Vector3(rr.randf_range(-9, 9), rr.randf_range(-1.5, 2.0), rr.randf_range(-5, 5))
+		var r := rr.randf_range(4.5, 8.0)
+		_sphere(st, p, Vector3(r * 1.3, r * 0.75, r), Color(1, 1, 1), 10, 6)
+	var cloud := st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.albedo_color = Color(1, 1, 1)
+	mat.emission_enabled = true
+	mat.emission = Color(0.55, 0.58, 0.65)
+	mat.emission_energy_multiplier = 0.35
+	mat.roughness = 1.0
+	var xfs := []
+	for c in bolge.bulut:
+		var s: float = float(c[3]) * 1.6
+		xfs.append(Transform3D(Basis(Vector3.UP, deg_to_rad(float(c[4]))).scaled(Vector3(s, s, s)), Vector3(c[0], c[1], c[2])))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = cloud
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Bulutlar"
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)

@@ -1023,10 +1023,10 @@ func _run_shots() -> void:
 # ---------------------------------------------------------------- yeni harita: manastır bölgesi
 ## [kamera, bakış, saat] — Godot koordinatı: manastır kuzeyde (z−), köy güneyde (z+)
 const BOLGE_KEYART := [
-	[Vector3(60, 40, 420), Vector3(0, 150, -150), 9.5],        # köyden manastıra
-	[Vector3(-40, 200, 40), Vector3(0, 185, -150), 17.8],      # merdivenin üstü, gün batımı
-	[Vector3(260, 30, 250), Vector3(290, 8, 330), 10.5],       # pirinç tarlaları
-	[Vector3(120, 90, 700), Vector3(40, 4, 640), 20.5],        # göl, akşam
+	[Vector3(40, 40, 300), Vector3(0, 175, -90), 9.5],          # köyden İmkânsız Yükseklikteki Dağlar ve manastır
+	[Vector3(75, 168, 25), Vector3(-15, 150, -62), 17.8],       # kaya köprü, gün batımı
+	[Vector3(-150, 45, 250), Vector3(-40, 20, 120), 10.5],      # pirinç terasları, merdiven girişi
+	[Vector3(120, 90, 700), Vector3(40, 4, 640), 20.5],         # göl, akşam
 ]
 
 
@@ -1087,7 +1087,9 @@ func _bolge_test() -> void:
 	var last := player.global_position
 	var maxy := -1e9
 	var first: Vector3 = Vector3(path[0][0], path[0][1], path[0][2])
-	player.global_position = Vector3(first.x, bw.terrain_h(first.x, first.z + 12.0) + 1.0, first.z + 12.0)
+	var second: Vector3 = Vector3(path[1][0], path[1][1], path[1][2])
+	var back := Vector3(first.x - second.x, 0, first.z - second.z).normalized() * 10.0
+	player.global_position = Vector3(first.x + back.x, bw.terrain_h(first.x + back.x, first.z + back.z) + 1.0, first.z + back.z)
 	await _wait(10)
 	if Game.shots_dir != "":
 		tgt = path.size()          # çekim modunda yürüyüş atlanır (yazılımsal çizimde çok yavaş); başsız sınama yürür
@@ -1123,7 +1125,8 @@ func _bolge_test() -> void:
 		var shots := BOLGE_KEYART + [
 			[player.global_position + Vector3(0, 2.5, 6), player.global_position + Vector3(0, 1.5, -20), 12.0],
 			[bw.spawn_pos + Vector3(0, 1.8, 8), bw.spawn_pos + Vector3(0, 1.5, -30), 11.0],
-			[Vector3(18, 200, -95), Vector3(0, 40, 160), 15.0],
+			[Vector3(10, 292, -95), Vector3(-30, 140, 40), 15.0],
+			[Vector3(-80, 120, 10), Vector3(-40, 110, -20), 13.0],
 		]
 		playing = true
 		var k := 0

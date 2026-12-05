@@ -7,7 +7,7 @@ H = np.load(os.path.join(SRC, "h.npy")); G = np.load(os.path.join(SRC, "g.npy"))
 R, STEP, N = M["R"], M["step"], M["N"]
 Hg = H[::-1].astype(np.float32); Gg = G[::-1]
 Hg.tofile(os.path.join(DST, "h.bin"))
-PAL = np.array([(104, 176, 62), (78, 148, 54), (184, 146, 96), (134, 120, 104), (226, 204, 146), (120, 106, 80), (120, 150, 64), (170, 160, 144)], np.float32)
+PAL = np.array([(104, 176, 62), (78, 148, 54), (184, 146, 96), (134, 120, 104), (226, 204, 146), (120, 106, 80), (120, 150, 64), (170, 160, 144), (238, 242, 248)], np.float32)
 ax = np.linspace(-R, R, N); X, Z = np.meshgrid(ax, ax)
 var = (np.sin(X / 37.0) * np.sin(Z / 41.0) + np.sin((X - Z) / 23.0) * 0.5) * 0.06
 band = (np.floor(Hg / 4.3) % 2) * 0.07 - 0.035
@@ -23,7 +23,10 @@ out = {"R": R, "step": STEP, "N": N,
        "koy": [M["koy"][0], -M["koy"][1]],
        "yapilar": [[n, x, z, -y, yaw] for n, x, y, z, yaw in M["yapilar"]],
        "agac": [[x, z, -y, t, s, r] for x, y, z, t, s, r in M["agac"]],
-       "kaya": [[x, z, -y, s, r] for x, y, z, s, r in M["kaya"]]}
+       "kaya": [[x, z, -y, s, r] for x, y, z, s, r in M["kaya"]],
+       "bulut": [[x, z, -y, s, r] for x, y, z, s, r in M["bulut"]],
+       "kopru_kaya": [g3(p) for p in M["kopru_kaya"]],
+       "kule1": g3(M["kule1"][:3]) + [M["kule1"][3]]}
 # pirinç tarlası su hücreleri: (i, j, h) Godot ızgarasında; komşularıyla aynı düzlemde olanlar
 m = (Gg == 6)
 e = m.copy(); e[1:] &= m[:-1]; e[:-1] &= m[1:]; e[:, 1:] &= m[:, :-1]; e[:, :-1] &= m[:, 1:]
@@ -34,9 +37,11 @@ for j, i in zip(jj, ii):
     if q.max() - q.min() < 0.15: cells.append([int(i), int(j), round(float(q.mean()), 2)])
 out["tarla"] = cells
 # bölge adları (harita/HUD): [ad, x, z, yarıçap]
-out["yerler"] = [["Spinjitzu Manastırı", 0, -M["dag"][1], 70], ["Manastır Merdiveni", 0, 60, 120], ["Dağ Köyü", M["koy"][0], -M["koy"][1], 140],
-                 ["Pirinç Tarlaları", 290, 330, 170], ["Bambu Korusu", -215, 150, 110], ["Ayna Gölü", M["gol"][0], -M["gol"][1], 130],
-                 ["Şelale Deresi", -200, -200, 120]]
+k1 = M["kule1"]; tm = M["tarla_merkez"]
+out["yerler"] = [["Spinjitzu Manastırı", M["dag"][0], -M["dag"][1], 80], ["Taş Köprü", (k1[0] + M["dag"][0]) / 2, -(k1[1] + M["dag"][1]) / 2, 50],
+                 ["Manastır Merdiveni", k1[0], -k1[1], 90], ["İmkânsız Yükseklikteki Dağlar", 0, -450, 330],
+                 ["Dağ Köyü", M["koy"][0], -M["koy"][1], 140], ["Pirinç Tarlaları", tm[0], -tm[1], 150], ["Bambu Korusu", -215, 150, 110],
+                 ["Ayna Gölü", M["gol"][0], -M["gol"][1], 130], ["Şelale Deresi", -250, -160, 90]]
 json.dump(out, open(os.path.join(DST, "bolge.json"), "w"))
 # harita görseli (512 px)
 from PIL import Image

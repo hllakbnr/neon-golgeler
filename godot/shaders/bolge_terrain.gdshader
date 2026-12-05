@@ -32,6 +32,10 @@ void fragment() {
 		c *= mix(0.95, 1.04, s);
 		c = mix(c, c * vec3(1.08, 1.06, 0.82), smoothstep(0.55, 0.8, l) * 0.5);
 	}
+	if (kind > 7.5) {                       // karlı zirve: hafif mavi gölgeli, yumuşak lekeli
+		c = mix(vec3(0.78, 0.84, 0.92), vec3(0.95, 0.96, 0.98), smoothstep(0.3, 0.7, fbm(wpos.xz * 0.08)));
+		rough = 0.7;
+	}
 	// dik yamaç: her türde kaya görünümü + yatay katman bantları (stilize tabakalar)
 	float steep = 1.0 - smoothstep(0.55, 0.78, up);
 	vec3 rock = pow(vec3(0.58, 0.5, 0.43), vec3(2.2));
