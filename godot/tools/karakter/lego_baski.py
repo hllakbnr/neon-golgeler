@@ -529,3 +529,133 @@ def steve_ninja2_bacak(W=512, H=1024, sag=True):
     t.stroke([(m(0.10), 0.12), (m(0.18), 0.16), (m(0.25), 0.12), (m(0.32), 0.16), (m(0.40), 0.12)], 0.012, PR, taper=False)
     t.stroke([(m(0.14), 0.88), (m(0.26), 0.84)], 0.010, K)
     return t
+
+
+# ---------- Steve ninja v3: Kevin/Gwen ninja baskılarının yoğunluğunda, özgün "mekanik ejderha" baskısı
+S3_G = (30, 84, 50); S3_GD = (18, 52, 32); S3_GL = (52, 118, 74); S3_S = (222, 226, 222); S3_O = (10, 30, 18); S3_T = (64, 214, 200)
+
+
+def _mx(pts, x0, z0, s, yon=-1):
+    return [P(x0 + yon * a * s, z0 + b * s) for a, b in pts]
+
+
+def mekanik_kafa(t, x0, z0, s, yon=-1):
+    """köşeli plakalardan mekanik ejderha kafası; (x0,z0) burun ucu, yon=-1 sola bakar"""
+    S = C(*S3_S); O = C(*S3_O); T = C(*S3_T)
+    ust = [(0, 0.02), (0.06, 0.10), (0.26, 0.15), (0.40, 0.24), (0.50, 0.30), (0.84, 0.48), (0.70, 0.24), (0.98, 0.22), (1.02, -0.02), (0.56, -0.02), (0.30, 0.02)]
+    alt = [(0.06, -0.08), (0.30, -0.06), (0.56, -0.06), (1.02, -0.06), (0.98, -0.22), (0.58, -0.18), (0.32, -0.14), (0.08, -0.12)]
+    t.poly(_mx(ust, x0, z0, s, yon), S); t.poly(_mx(alt, x0, z0, s, yon), S)
+    t.stroke(_mx(ust + [ust[0]], x0, z0, s, yon), 0.008, O, taper=False)
+    t.stroke(_mx(alt + [alt[0]], x0, z0, s, yon), 0.008, O, taper=False)
+    for a in (0.10, 0.20, 0.38, 0.48):                                                        # dişler
+        t.poly(_mx([(a, -0.02), (a + 0.05, -0.02), (a + 0.025, -0.07)], x0, z0, s, yon), S)
+        t.stroke(_mx([(a, -0.02), (a + 0.025, -0.07), (a + 0.05, -0.02)], x0, z0, s, yon), 0.005, O, taper=False)
+    for seg in ([(0.30, 0.02), (0.36, 0.16)], [(0.56, -0.02), (0.62, 0.20)], [(0.78, 0.0), (0.82, 0.22)],      # plaka çizgileri
+                [(0.56, -0.06), (0.62, -0.17)], [(0.80, -0.06), (0.84, -0.20)], [(0.12, 0.09), (0.30, 0.10)]):
+        t.stroke(_mx(seg, x0, z0, s, yon), 0.007, O, taper=False)
+    goz = [(0.40, 0.14), (0.54, 0.20), (0.56, 0.14), (0.44, 0.10)]                             # parlayan göz
+    t.poly(_mx(goz, x0, z0, s, yon), T); t.stroke(_mx(goz + [goz[0]], x0, z0, s, yon), 0.006, O, taper=False)
+    t.poly(_mx([(0.16, 0.06), (0.22, 0.08), (0.21, 0.04)], x0, z0, s, yon), O)                # burun deliği
+
+
+def mekanik_govde_seridi(t, pts, w=0.085, uc_incel=True):
+    """plakalı mekanik ejderha gövdesi: kalın çizgi parçaları (hızlı), sırt dikenleri, plaka ekleri"""
+    S = C(*S3_S); O = C(*S3_O)
+    sp = np.array(Tuval.smooth(pts, 6), float)
+    L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(sp, axis=0), axis=1))]); s = L / L[-1]
+    wf = (lambda q: w * (1 - 0.8 * max(0, q - 0.55) / 0.45)) if uc_incel else (lambda q: w)
+    tg = np.gradient(sp, axis=0); tg /= np.linalg.norm(tg, axis=1)[:, None] + 1e-12
+    nr = np.stack([-tg[:, 1], tg[:, 0]], 1)
+    ww = np.array([wf(q) for q in s])
+    W2 = 1.0 / GH                                              # dünya -> tuval birimi
+    chunks = [(i, min(i + 4, len(sp) - 1)) for i in range(0, len(sp) - 1, 4)]
+    for k_, (i, j) in enumerate(chunks):                       # sırt dikenleri (altta kalsın), seyrek
+        if s[i] > 0.85 or k_ % 3: continue
+        h = ww[i] * W2 * 1.2; base = sp[i] + nr[i] * ww[i] * W2 * 0.8
+        tip = base + nr[i] * h + tg[i] * h * 0.7; b1 = sp[j] + nr[j] * ww[j] * W2 * 0.8
+        t.poly([tuple(base), tuple(tip), tuple(b1)], S); t.stroke([tuple(base), tuple(tip), tuple(b1)], 0.006, O, taper=False)
+    for i, j in chunks:
+        t.stroke([tuple(p) for p in sp[i:j + 1]], ww[i] * W2 + 0.008, O, taper=False)
+    for i, j in chunks:
+        t.stroke([tuple(p) for p in sp[i:j + 1]], ww[i] * W2, S, taper=False)
+    for i in range(3, len(sp) - 2, 7):                         # plaka ekleri
+        a_ = sp[i] + nr[i] * ww[i] * W2 * 0.95; b_ = sp[i] - nr[i] * ww[i] * W2 * 0.95
+        t.stroke([tuple(a_), tuple(b_)], 0.006, O, taper=False)
+    t.stroke([tuple(p) for p in (sp - nr * ww[:, None] * W2 * 0.45)[1:-2]], 0.005, O, taper=False)
+    return sp, nr, tg
+
+
+def steve_ninja3_govde():
+    G = C(*S3_G); GD = C(*S3_GD); GL = C(*S3_GL); S = C(*S3_S); O = C(*S3_O); T = C(*S3_T)
+    on = govde_tuvali(S3_G, seed=111); ar = govde_tuvali(S3_G, seed=112)
+    # --- ÖN: V içinde "teknoloji örgüsü" (petek), iki geniş yaka bandı çaprazlanır
+    vpoly = [P(-0.30, 0.02), P(0.30, 0.02), P(0.05, -0.80), P(-0.05, -0.80)]
+    on.poly(vpoly, GD)
+    m = on.poly_mask(vpoly)
+    # petek deseni numpy ile: dünya koordinatında altıgen ızgara
+    wx = on.X * GH + GX0; wz = on.Y * GH + GZ0; R = 0.040
+    hgt = R * 1.5; row = np.floor(-wz / hgt); off = np.where(row % 2 == 1, R * 0.875, 0.0)
+    cxg = np.round((wx - off) / (R * 1.75)) * R * 1.75 + off; czg = -row * hgt - hgt / 2
+    dx = np.abs(wx - cxg); dz = np.abs(wz - czg)
+    inside = (dx < R * 0.70) & (dz < R * 0.60) & (dx * 0.5 + dz * 0.866 < R * 0.70)
+    on.put((inside & (m > 0.5)).astype(np.float32), GL)
+    # sağ yaka bandı (kameradan): sol üstten sağ alta değil, iki bant çapraz
+    b1 = [P(-0.48, 0.02), P(-0.26, 0.02), P(0.40, -1.17), P(0.14, -1.17)]
+    b2 = [P(0.26, 0.02), P(0.48, 0.02), P(-0.14, -1.17), P(-0.40, -1.17)]
+    for b in (b2, b1):
+        on.poly(b, GD); on.stroke(b + [b[0]], 0.009, O, taper=False)
+        on.stroke([((b[0][0] + b[1][0]) / 2, b[0][1]), ((b[2][0] + b[3][0]) / 2, b[2][1])], 0.010, GL)   # kumaş kıvrımı
+    # kıvrımlar: uzun açık yeşil sivri çizgiler (Kevin'deki gri kıvrımlar gibi)
+    for p in ([P(-0.70, -0.20), P(-0.62, -0.45), P(-0.58, -0.70)], [P(0.70, -0.18), P(0.64, -0.40)], [P(-0.66, -0.80), P(-0.52, -1.02)],
+              [P(0.20, -0.30), P(0.10, -0.50)], [P(-0.20, -0.28), P(-0.10, -0.46)]):
+        on.stroke(p, 0.012, GL)
+    # mekanik ejderha: sağ altta kafa, solda kuyruk ucu
+    mekanik_govde_seridi(on, [P(0.62, -0.88), P(0.72, -1.02), P(0.80, -1.30)], w=0.10, uc_incel=False)
+    mekanik_kafa(on, 0.06, -0.84, 0.58, yon=1)
+    mekanik_govde_seridi(on, [P(-0.80, -0.96), P(-0.62, -1.02), P(-0.46, -1.12), P(-0.36, -1.30)], w=0.07)
+    # --- ARKA: halka çizen mekanik ejderha + ortada element diski
+    cx, cz, Rr = 0.0, -0.62, 0.30
+    ring = [P(cx + Rr * math.cos(math.radians(a)), cz + Rr * math.sin(math.radians(a))) for a in range(150, -190, -30)]
+    mekanik_govde_seridi(ar, ring + [P(0.44, -1.10), P(0.62, -1.22)], w=0.08)
+    disk = [P(cx + 0.21 * math.cos(a), cz + 0.21 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+    ar.poly(disk, O)
+    d2 = [P(cx + 0.18 * math.cos(a), cz + 0.18 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+    ar.poly(d2, GD)
+    hx = [P(cx + 0.11 * math.cos(math.radians(30 + 60 * k)), cz + 0.11 * math.sin(math.radians(30 + 60 * k))) for k in range(6)]
+    ar.poly(hx, S); ar.stroke(hx + [hx[0]], 0.006, O, taper=False)
+    ar.poly([P(cx - 0.045, cz + 0.045), P(cx + 0.045, cz + 0.045), P(cx + 0.045, cz - 0.045), P(cx - 0.045, cz - 0.045)], GD)
+    ar.poly([P(cx - 0.02, cz + 0.02), P(cx + 0.02, cz + 0.02), P(cx + 0.02, cz - 0.02), P(cx - 0.02, cz - 0.02)], T)
+    mekanik_kafa(ar, -0.64, -0.46, 0.38, yon=1)
+    ar.stroke([P(-0.24, -0.03), P(0, -0.055), P(0.24, -0.03)], 0.016, GL)
+    for p in ([P(0.68, -0.30), P(0.62, -0.50)], [P(-0.70, -0.70), P(-0.62, -0.92)], [P(-0.40, -1.10), P(-0.22, -1.20)]):
+        ar.stroke(p, 0.012, GL)
+    return govde_carpit(on, ar, S3_G)
+
+
+def steve_ninja3_kalca(W=1024, H=1024):
+    G = C(*S3_G); GD = C(*S3_GD); GL = C(*S3_GL); O = C(*S3_O)
+    t = Tuval(W, H, G, seed=113)
+    b0, b1 = 0.54, 0.86
+    t.poly([(-0.01, b0), (0.68, b0), (0.68, b1), (-0.01, b1)], GD)                           # Kevin'deki gibi kuşak bandı
+    t.stroke([(0, b0), (0.68, b0)], 0.008, O, taper=False); t.stroke([(0, b1), (0.68, b1)], 0.008, O, taper=False)
+    t.stroke([(0.04, 0.62), (0.30, 0.64)], 0.008, GL); t.stroke([(0.36, 0.60), (0.64, 0.68)], 0.008, GL)
+    t.stroke([(0.34, b0), (0.34, 0.30)], 0.007, O, taper=False)
+    t.poly([(0.68, 0.60), (1.01, 0.60), (1.01, 0.86), (0.68, 0.86)], GD)
+    for y in (0.66, 0.72, 0.78): t.stroke([(0.69, y), (1.0, y + 0.02)], 0.006, O, taper=False)
+    return t
+
+
+def steve_ninja3_bacak(W=512, H=1024, sag=True):
+    G = C(*S3_G); GD = C(*S3_GD); GL = C(*S3_GL); O = C(*S3_O); S = C(*S3_S)
+    t = Tuval(W, H, G, seed=115 if sag else 116)
+    w = W / H
+    m = (lambda x: x) if sag else (lambda x: w - x)
+    # üstte kuşağın sarkan ucu + çapraz sargı
+    sh = [(m(0.05), 1.01), (m(0.30), 1.01), (m(0.26), 0.70), (m(0.14), 0.64), (m(0.06), 0.72)]
+    t.poly(sh, GD); t.stroke(sh + [sh[0]], 0.008, O, taper=False); t.stroke([(m(0.17), 0.98), (m(0.16), 0.72)], 0.007, GL)
+    band = [(m(-0.01), 0.40), (m(0.51), 0.48), (m(0.51), 0.56), (m(-0.01), 0.48)]
+    t.poly(band, GD); t.stroke([band[0], band[1]], 0.008, O, taper=False); t.stroke([band[2], band[3]], 0.008, O, taper=False)
+    # ayak üstünde mekanik pençe işareti
+    t.stroke([(m(0.10), 0.10), (m(0.17), 0.15), (m(0.25), 0.11), (m(0.33), 0.15), (m(0.40), 0.10)], 0.014, S, taper=False)
+    t.stroke([(m(0.32), 0.86), (m(0.40), 0.80)], 0.010, GL)
+    return t
