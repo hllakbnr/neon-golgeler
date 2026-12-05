@@ -1,7 +1,7 @@
 # "Aga" (adı sonra belli olacak): Kevin'in yolunu açan, ondan büyük lider karakter. Özgün tasarım.
 # Zümrüt yeşili bomber ceket (kehribar ribanalar), açık gri tişört + küçük kehribar elmas işareti, koyu zincir,
 # koyu antrasit düz pantolon, siyah bot. detay.py'den sonra exec edilir (Tuval, C, tone, kol).
-BORDO = (12, 62, 44); KEHR = (204, 128, 36); KOMUR = (92, 95, 102); GUMUS = (120, 124, 132); KARGO = (46, 48, 54)   # BORDO adı eski: artık zümrüt yeşili
+BORDO = (14, 74, 52); KEHR = (204, 128, 36); KOMUR = (92, 95, 102); GUMUS = (120, 124, 132); KARGO = (46, 48, 54)   # BORDO adı eski: artık zümrüt yeşili
 
 
 def aga_ceket(W=2048, H=1024):

@@ -41,7 +41,7 @@ mp = {"ceket": ("aga_ceket", None, BORDO), "govde_baski": ("aga_govde_baski", im
 for o in new.values(): remat(o, mp)
 # yüz: 3626cp8k (kendinden emin gülümseme)
 hd = new["head"]
-hd.data = bpy.data.objects["yz2_3626bp86"].data.copy()   # sert: çatık kaş, sakal, sıkılmış dişler
+hd.data = bpy.data.objects["cand_K3"].data.copy()   # genç, kendinden emin: tek kaş kalkık yarım gülüş
 # parmaksız siyah eldivenler
 eld = bpy.data.materials.get("aga_eldiven")
 if eld: bpy.data.materials.remove(eld)
