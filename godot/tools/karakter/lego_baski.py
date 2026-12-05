@@ -659,3 +659,100 @@ def steve_ninja3_bacak(W=512, H=1024, sag=True):
     t.stroke([(m(0.10), 0.10), (m(0.17), 0.15), (m(0.25), 0.11), (m(0.33), 0.15), (m(0.40), 0.10)], 0.014, S, taper=False)
     t.stroke([(m(0.32), 0.86), (m(0.40), 0.80)], 0.010, GL)
     return t
+
+
+# ---------- Steve ninja v4: fırça hissiyle organik ejderha (tek renk gümüş baskı, negatif boşluk detay)
+def _yol(pts, n=8):
+    sp = np.array(Tuval.smooth(pts, n), float)
+    tg = np.gradient(sp, axis=0); tg /= np.linalg.norm(tg, axis=1)[:, None] + 1e-12
+    return sp, tg, np.stack([-tg[:, 1], tg[:, 0]], 1)
+
+
+def firca_ejderha(t, govde, kafa_yon_isareti=1, w0=0.075, renk=S3_S, zemin=S3_G, s=1.0):
+    """govde: kuyruktan kafaya dünya noktaları. Tek renk, iç detaylar zemin rengiyle oyulur."""
+    PR = C(*renk); N = C(*zemin); W2 = 1.0 / GH
+    sp, tg, nr = _yol([P(x, z) for x, z in govde])
+    n = len(sp); q = np.linspace(0, 1, n)
+    ww = (0.15 + 0.85 * np.clip(q / 0.75, 0, 1) ** 0.8) * w0 * W2 * s       # kuyrukta ince, kafaya doğru kalın
+    sg = kafa_yon_isareti
+    # sırt yelesi: geriye yatık sivri fırça darbeleri
+    for i in range(int(n * 0.25), n - 3, 6):
+        b = sp[i] + nr[i] * ww[i] * sg * 0.7
+        tip = b + nr[i] * ww[i] * sg * 1.1 - tg[i] * ww[i] * 1.4
+        t.stroke([tuple(b), tuple((b + tip) / 2 + nr[i] * sg * ww[i] * 0.2), tuple(tip)], ww[i] * 0.45, PR)
+    # gövde: üst üste binen parçalar
+    for i in range(0, n - 1, 2):
+        j = min(i + 3, n - 1)
+        t.stroke([tuple(p) for p in sp[i:j + 1]], float(ww[i:j + 1].mean()), PR, taper=False)
+    # pençeler (iki bacak)
+    for f, yon in ((0.45, -1), (0.72, -1)):
+        i = int(n * f); b = sp[i] - nr[i] * ww[i] * sg * 0.6
+        knee = b - nr[i] * sg * ww[i] * 1.6 + tg[i] * ww[i] * 0.6
+        foot = knee - tg[i] * ww[i] * 0.4 - nr[i] * sg * ww[i] * 0.6
+        t.stroke([tuple(b), tuple(knee), tuple(foot)], ww[i] * 0.42, PR)
+        for k in (-1, 0, 1):
+            toe = foot + (-nr[i] * sg * 0.9 + tg[i] * k * 0.7) * ww[i] * 0.9
+            t.stroke([tuple(foot), tuple(toe)], ww[i] * 0.18, PR)
+    # negatif boşluk: karın çizgisi + pul yayları
+    t.stroke([tuple(p) for p in (sp - nr * sg * ww[:, None] * 0.35)[int(n * 0.15):n - 4]], 0.0045 * s, N, taper=True)
+    for i in range(int(n * 0.12), n - 5, 3):
+        c = sp[i] + nr[i] * sg * ww[i] * 0.15
+        a = c + nr[i] * ww[i] * 0.55 - tg[i] * ww[i] * 0.35; bb = c - nr[i] * ww[i] * 0.10 - tg[i] * ww[i] * 0.35
+        t.stroke([tuple(a), tuple(c), tuple(bb)], 0.0035 * s, N)
+    # kafa
+    h0 = sp[-1]; d = tg[-1]; nn = nr[-1] * sg; hs = ww[-1] * 3.2
+    def Q(a, b): return tuple(h0 + d * a * hs + nn * b * hs)
+    head = [Q(-0.20, 0.32), Q(0.10, 0.40), Q(0.45, 0.34), Q(0.85, 0.22), Q(1.05, 0.14), Q(0.80, 0.06),
+            Q(0.98, -0.12), Q(0.70, -0.16), Q(0.35, -0.26), Q(0.00, -0.32), Q(-0.25, -0.20)]
+    t.poly(head, PR, smooth=True)
+    t.stroke([Q(0.86, 0.10), Q(0.55, 0.02), Q(0.30, -0.02)], ww[-1] * 0.16, N)                       # ağız
+    t.poly([Q(0.36, 0.16), Q(0.54, 0.22), Q(0.48, 0.10)], N)                                          # göz
+    t.stroke([Q(0.70, 0.27), Q(0.88, 0.20)], ww[-1] * 0.10, N)                                        # burun çizgisi
+    for hb, ht in (((0.05, 0.36), (-0.80, 0.95)), ((-0.10, 0.28), (-0.95, 0.60))):                    # boynuzlar
+        t.stroke([Q(*hb), Q((hb[0] + ht[0]) / 2, (hb[1] + ht[1]) / 2 + 0.12), Q(*ht)], ww[-1] * 0.30, PR)
+    for k in range(3):                                                                                # bıyık/yele
+        t.stroke([Q(0.10 - k * 0.18, -0.24), Q(-0.30 - k * 0.20, -0.55 - k * 0.08), Q(-0.70 - k * 0.15, -0.60 - k * 0.1)], ww[-1] * 0.22, PR)
+    t.stroke([Q(0.90, -0.10), Q(1.25, -0.30), Q(1.40, -0.62)], ww[-1] * 0.14, PR)                     # sakal teli
+
+
+def steve_ninja4_govde():
+    G = C(*S3_G); GD = C(*S3_GD); GL = C(*S3_GL); S = C(*S3_S); O = C(*S3_O); T = C(*S3_T)
+    on = govde_tuvali(S3_G, seed=121); ar = govde_tuvali(S3_G, seed=122)
+    # ÖN: koyu alt giysi V
+    on.poly([P(-0.28, 0.02), P(0.28, 0.02), P(0.0, -0.62)], GD)
+    on.stroke([P(-0.28, 0.02), P(0.0, -0.62), P(0.28, 0.02)], 0.008, O, taper=False)
+    # iki çapraz yaka bandı (yapı aynı)
+    b1 = [P(-0.48, 0.02), P(-0.26, 0.02), P(0.40, -1.17), P(0.14, -1.17)]
+    b2 = [P(0.26, 0.02), P(0.48, 0.02), P(-0.14, -1.17), P(-0.40, -1.17)]
+    for b in (b2, b1):
+        on.poly(b, GD); on.stroke(b + [b[0]], 0.009, O, taper=False)
+    # gümüş tokalar (bant üstünde)
+    for zc in (-0.30, -0.52):
+        xc = -0.37 + (0.02 - zc) * (0.64 / 1.19)
+        bx = [P(xc - 0.07, zc + 0.04), P(xc + 0.07, zc + 0.04), P(xc + 0.07, zc - 0.04), P(xc - 0.07, zc - 0.04)]
+        on.poly(bx, S); on.stroke(bx + [bx[0]], 0.006, O, taper=False)
+        on.stroke([P(xc - 0.03, zc), P(xc + 0.03, zc)], 0.005, O, taper=False)
+    # fırça kıvrımları (koyu)
+    for p in ([P(-0.68, -0.22), P(-0.62, -0.42), P(-0.60, -0.62)], [P(-0.66, -0.80), P(-0.54, -1.00)], [P(0.10, -0.86), P(0.04, -1.02)]):
+        on.stroke(p, 0.010, GD)
+    # büyük ejderha: sağ yanda kuyruk alttan, kafa omuza doğru (sola bakar)
+    firca_ejderha(on, [(-0.10, -1.12), (0.20, -1.08), (0.48, -0.98), (0.54, -0.80), (0.40, -0.66), (0.40, -0.48), (0.30, -0.36)], kafa_yon_isareti=1, w0=0.08)
+    # bel bandı
+    on.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.17), P(-0.80, -1.17)], GD)
+    on.stroke([P(-0.80, -1.17), P(0.80, -1.17)], 0.008, O, taper=False)
+    # ARKA: element diski + etrafında kıvrılan ejderha
+    cx, cz = 0.0, -0.60
+    disk = [P(cx + 0.22 * math.cos(a), cz + 0.22 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+    ar.poly(disk, GD); ar.stroke(disk + [disk[0]], 0.010, S, taper=False)
+    hx = [P(cx + 0.12 * math.cos(math.radians(30 + 60 * k)), cz + 0.12 * math.sin(math.radians(30 + 60 * k))) for k in range(6)]
+    ar.poly(hx, S)
+    ar.poly([P(cx - 0.05, cz + 0.05), P(cx + 0.05, cz + 0.05), P(cx + 0.05, cz - 0.05), P(cx - 0.05, cz - 0.05)], GD)
+    for a in (90, 210, 330):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        ar.stroke([P(cx + ca * 0.12, cz + sa * 0.12), P(cx + ca * 0.19, cz + sa * 0.19)], 0.008, S, taper=False)
+    ring = [(cx + 0.33 * math.cos(math.radians(a)), cz + 0.33 * math.sin(math.radians(a))) for a in range(-150, 150, 30)]
+    firca_ejderha(ar, ring + [(-0.36, -0.36)], kafa_yon_isareti=-1, w0=0.062)
+    ar.stroke([P(-0.22, -0.03), P(0, -0.05), P(0.22, -0.03)], 0.012, GD)
+    ar.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.17), P(-0.80, -1.17)], GD)
+    ar.stroke([P(-0.80, -1.17), P(0.80, -1.17)], 0.008, O, taper=False)
+    return govde_carpit(on, ar, S3_G)
