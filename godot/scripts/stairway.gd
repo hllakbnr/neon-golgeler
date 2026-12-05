@@ -11,6 +11,7 @@ const WALL_OUT := 0.95      # uçurum tarafı korkuluk
 const WALL_IN := 0.6        # kaya tarafı bordür
 const MAX_SHAPES := 150     # Jolt bileşik şekil sınırının altında
 const VIS := 2600.0
+const SLAB_LIFT := 0.05     # sahanlık taşı oyulmuş zeminin bu kadar üstünde
 
 var pts: Array[Vector3] = []
 var center := Vector3.ZERO
@@ -27,7 +28,6 @@ func build(path: Array, mon: Vector3) -> void:
 		return
 	var steps: Array = []
 	var slabs: Array = []
-	var walls: Array = []
 	var run_start := -1
 	for i in pts.size() - 1:
 		var a := pts[i]
@@ -46,7 +46,8 @@ func build(path: Array, mon: Vector3) -> void:
 		var dy := b.y - a.y
 		if dy < 0.01:
 			# sahanlık: tek düz taş
-			slabs.append(Transform3D(yb.scaled_local(Vector3(WIDTH + 0.2, 0.5, L + 0.3)), mid - Vector3(0, 0.25, 0)))
+			# (5 cm zeminin üstünde ve uç uca: oyulmuş zeminle ya da komşu taşla aynı düzlemde durup titremesin)
+			slabs.append(Transform3D(yb.scaled_local(Vector3(WIDTH + 0.2, 0.5, L)), mid + Vector3(0, SLAB_LIFT - 0.25, 0)))
 			if run_start < 0:
 				run_start = i
 		else:
@@ -59,10 +60,10 @@ func build(path: Array, mon: Vector3) -> void:
 				var top := a.y + dy * (k + 1) / n
 				var hgt := dy / n + 0.45
 				var c := a + d * tread * (k + 0.5)
-				steps.append(Transform3D(yb.scaled_local(Vector3(WIDTH, hgt, tread + 0.02)), Vector3(c.x, top - hgt * 0.5, c.z)))
+				steps.append(Transform3D(yb.scaled_local(Vector3(WIDTH, hgt, tread)), Vector3(c.x, top - hgt * 0.5, c.z)))
 		# eğik rampa çarpışması: üst yüzü basamak burunları ile basamak dipleri arasından geçer
-		var ra := a + Vector3(0, 0.09 if dy >= 0.01 else 0.0, 0)
-		var rb := b + Vector3(0, 0.09 if dy >= 0.01 else 0.0, 0)
+		var ra := a + Vector3(0, 0.09 if dy >= 0.01 else SLAB_LIFT, 0)
+		var rb := b + Vector3(0, 0.09 if dy >= 0.01 else SLAB_LIFT, 0)
 		var rd := rb - ra
 		var rbas := Basis.looking_at(rd.normalized(), Vector3.UP)
 		_box_shape(Vector3(WIDTH + 0.4, 0.4, rd.length() + 0.3), Transform3D(rbas, (ra + rb) * 0.5 - rbas.y * 0.2))
@@ -72,15 +73,22 @@ func build(path: Array, mon: Vector3) -> void:
 			var hh: float = wside[1]
 			var wl := rd.length() + 0.35
 			var wx := Transform3D(rbas, (a + b) * 0.5 + off + rbas.y * (hh * 0.5 - 0.15))
-			walls.append(Transform3D(wx.basis.scaled_local(Vector3(WALL_T, hh + 0.3, wl)), wx.origin))
 			_box_shape(Vector3(WALL_T, hh + 0.3, wl), wx)
+	# görünen duvarlar: tek parça kesintisiz şerit (üst üste binen kutular titriyordu)
+	var wmat := Mats.get_mat("tas_duvar", Color(0.72, 0.69, 0.64))
+	for wside in [[1.0, WALL_OUT], [-1.0, WALL_IN]]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _wall_ribbon(float(wside[0]), float(wside[1]))
+		mi.material_override = wmat
+		mi.layers = World.LAYER_WIDE
+		mi.visibility_range_end = VIS
+		add_child(mi)
 	if run_start >= 0:
 		_landing(run_start, pts.size() - 1)
 	var unit := BoxMesh.new()
 	unit.size = Vector3.ONE
 	_mm(unit, steps, Mats.get_mat("granit", Color(0.74, 0.71, 0.66)))
 	_mm(unit, slabs, Mats.get_mat("kaldirim", Color(0.78, 0.75, 0.7)))
-	_mm(unit, walls, Mats.get_mat("tas_duvar", Color(0.72, 0.69, 0.64)))
 	_lanterns()
 	_torii()
 
@@ -121,6 +129,7 @@ func _mm(mesh: Mesh, xforms: Array, mat: Material, vis := VIS) -> MultiMeshInsta
 	for i in xforms.size():
 		mm.set_instance_transform(i, xforms[i])
 	var mmi := MultiMeshInstance3D.new()
+	mmi.layers = World.LAYER_WIDE
 	mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.visibility_range_end = vis
@@ -213,3 +222,45 @@ func _torii() -> void:
 	xs.append(Transform3D(Basis(Vector3.UP, atan2(de.x, de.z)), pts[n - 2]))
 	_mm(red_mesh, xs, red)
 	_mm(black_mesh, xs, black)
+
+
+func _wall_ribbon(outer: float, hh: float) -> ArrayMesh:
+	## yol boyunca kesintisiz duvar: her noktada iki komşu parçanın ortalama yönüyle köşe (miter); iç yüz, dış yüz, üst ve uç kapaklar.
+	## outer: +1 kule merkezinden uzak taraf (uçurum korkuluğu), -1 kaya tarafı (bordür)
+	var n := pts.size()
+	var L: Array[Vector3] = []
+	var R: Array[Vector3] = []
+	for i in n:
+		var t := Vector3.ZERO
+		if i > 0:
+			t += Vector3(pts[i].x - pts[i - 1].x, 0, pts[i].z - pts[i - 1].z).normalized()
+		if i < n - 1:
+			t += Vector3(pts[i + 1].x - pts[i].x, 0, pts[i + 1].z - pts[i].z).normalized()
+		t = t.normalized()
+		var side := Vector3(-t.z, 0, t.x)
+		if side.dot(Vector3(pts[i].x - center.x, 0, pts[i].z - center.z)) * outer < 0.0:
+			side = -side
+		var y := pts[i].y + (SLAB_LIFT if (i > 0 and absf(pts[i].y - pts[i - 1].y) < 0.01) else 0.09)
+		var c := pts[i] + side * (WIDTH * 0.5 + WALL_T * 0.5)
+		c.y = y
+		L.append(c - side * WALL_T * 0.5)      # yola bakan yüz
+		R.append(c + side * WALL_T * 0.5)      # dışa bakan yüz
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var lo := Vector3(0, -0.35, 0)
+	var hi := Vector3(0, hh, 0)
+	for i in n - 1:
+		_quad(st, L[i] + lo, L[i + 1] + lo, L[i + 1] + hi, L[i] + hi)
+		_quad(st, R[i + 1] + lo, R[i] + lo, R[i] + hi, R[i + 1] + hi)
+		_quad(st, L[i] + hi, L[i + 1] + hi, R[i + 1] + hi, R[i] + hi)
+	_quad(st, R[0] + lo, L[0] + lo, L[0] + hi, R[0] + hi)
+	_quad(st, L[n - 1] + lo, R[n - 1] + lo, R[n - 1] + hi, L[n - 1] + hi)
+	st.generate_normals()
+	st.generate_tangents()
+	return st.commit()
+
+
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	## dört köşe; yüz yönü üçgen sırasından (generate_normals düz yüz normali verir: köşeler paylaşılmaz)
+	for v in [a, c, b, a, d, c]:
+		st.add_vertex(v)

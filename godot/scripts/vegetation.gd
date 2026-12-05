@@ -86,6 +86,7 @@ func _cards(far: Dictionary) -> void:
 			mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(wdt, s, wdt)), Vector3(arr[b], arr[b + 1], arr[b + 2])))
 			mm.set_instance_custom_data(i, Color(kd, fmod(arr[b] * 0.37 + arr[b + 2] * 0.11, 1.0), 0, 0))
 		var mmi := MultiMeshInstance3D.new()
+		mmi.layers = World.LAYER_WIDE
 		mmi.multimesh = mm
 		mmi.material_override = _card_mat
 		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -239,6 +240,7 @@ func _group(c: Vector2i, lod: int) -> Array:
 		mm.instance_count = xfs.size()
 		mm.buffer = _buffer(xfs)
 		var mmi := MultiMeshInstance3D.new()
+		mmi.layers = World.LAYER_WIDE
 		mmi.multimesh = mm
 		if lod == 0:
 			mmi.visibility_range_end = L0_END

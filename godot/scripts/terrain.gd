@@ -272,6 +272,7 @@ func _instance(arr: Array, aabb: AABB, k: int) -> MeshInstance3D:
 
 func _instance_mesh(am: Mesh, aabb: AABB, k: int) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
+	mi.layers = World.LAYER_WIDE
 	mi.mesh = am
 	mi.material_override = mat
 	mi.custom_aabb = aabb

@@ -195,6 +195,7 @@ func _chunk(ci: int, cj: int, rice: Mesh, bund: Mesh) -> void:
 	var am := ArrayMesh.new()
 	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	var wm := MeshInstance3D.new()
+	wm.layers = World.LAYER_WIDE
 	wm.mesh = am
 	wm.material_override = _water_mat
 	wm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -257,6 +258,7 @@ func _mm(mesh: Mesh, xs: Array, mat: Material, vis: float, shadow: bool) -> void
 	for k in xs.size():
 		mm.set_instance_transform(k, xs[k])
 	var mi := MultiMeshInstance3D.new()
+	mi.layers = World.LAYER_WIDE
 	mi.multimesh = mm
 	mi.material_override = mat
 	mi.visibility_range_end = vis

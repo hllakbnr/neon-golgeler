@@ -127,9 +127,9 @@ func _start_game() -> void:
 	menu.visible = false
 	var ld := LoadingScreen.new()
 	add_child(ld)
-	ld.step(0.05, "Kaan hazırlanıyor")
+	ld.step(0.05, "Kevin hazırlanıyor")
 	await get_tree().process_frame
-	# oyuncu: Kaan, merkezin batısındaki caddede kaldırımda
+	# oyuncu: Kevin, merkezin batısındaki caddede kaldırımda
 	player = Player.new()
 	player.world = world
 	world.add_child(player)
@@ -430,6 +430,7 @@ const WORLD_SHOTS := [["d01_ada", Vector3(-1500, 1300, 4500), Vector3(1800, 0, 6
 	["q7_eskisehir_gunduz", Vector3(-92.4, 8.0, -1539.9), Vector3(-158.5, 4.5, -1494.7), 11.0, "yer"],
 	["q8_eskisehir_gunbatimi", Vector3(-92.4, 8.0, -1539.9), Vector3(-158.5, 4.5, -1494.7), 17.4, "yer"],
 	["q9_eskisehir_gece", Vector3(-92.4, 8.0, -1539.9), Vector3(-158.5, 4.5, -1494.7), 21.5, "yer"],
+	["q10_koy_gece", Vector3(2826, 13.8, 2301), Vector3(2890, 14.5, 2297), 21.0, "yer"],
 	["d05f_kanal", Vector3(-92.4, 8.0, -1539.9), Vector3(-158.5, 4.5, -1494.7), 10.0, "yer"], ["d05g_sokak", Vector3(-120, 4.7, -1536.7), Vector3(-163.8, 6.0, -1512.5), 10.0, "yer"],
 	["d07_kizilfener", Vector3(3330, 160, 3410), Vector3(3420, 104, 3530), 16.5], ["d08_cay_ciftligi", Vector3(2110, 60, 4480), Vector3(2230, 28, 4480), 10.0],
 	["d09_selale", Vector3(2330, 110, 4400), Vector3(2470, 130, 4475), 11.0], ["d10_isik", Vector3(-70, 220, 3470), Vector3(-150, 152, 3380), 21.0],
@@ -546,6 +547,10 @@ func _world_shots() -> void:
 			print("BELLEK görüntü %d MB, doku %d MB, tampon %d MB, sabit %d MB" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576,
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576,
 				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_BUFFER_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576])
+			print("ÇİZİM nesne %d, çağrı %d, üçgen %dk, gölge ışığı %d" % [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+				RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
+				world.street_lights.filter(func(l): return is_instance_valid(l) and l.shadow_enabled).size()])
 		await Game.shot(spec[0])
 
 

@@ -19,6 +19,9 @@ const EDGE := EDGE_X
 const SEA := -1.2
 const RAIL_H := 15.0
 const RAIL_R := 80.0
+## dev geniş kapsamlı (arazi, bitki örtüsü, tarlalar, merdiven): sokak lambalarının gölgesine girmez.
+## Nokta ışık gölgesi 6 yüzlü; kapsamı dev olan bu nesneler her yüzde baştan çiziliyordu (gece köyde 34 milyon üçgen).
+const LAYER_WIDE := 2
 const MON := Vector3(3550, 460, 2550)   # Kasırga Manastırı: kaya kulesinin düz zirvesi (make_world.py MON ile aynı)
 const ISLE := Vector2(-1350, -1300)     # Güvenlikli Ada
 const BRIDGE_X0 := -480.0               # eski kodla uyum
@@ -382,7 +385,9 @@ func _process(delta: float) -> void:
 					l.shadow_enabled = false
 			best.sort_custom(func(a, b): return a[0] < b[0])
 			for i in best.size():
-				(best[i][1] as OmniLight3D).shadow_enabled = i < 3
+				var sl := best[i][1] as OmniLight3D
+				sl.shadow_caster_mask = 1          # yalnız 1. katmandaki yapılar gölge düşürür
+				sl.shadow_enabled = i < 3 and OS.get_environment("NG_NOOMNISH") == ""
 
 
 # ---------------------------------------------------------------- arazi
