@@ -41,7 +41,11 @@ mp = {"ceket": ("aga_ceket", None, BORDO), "govde_baski": ("aga_govde_baski", im
 for o in new.values(): remat(o, mp)
 # yüz: 3626cp8k (kendinden emin gülümseme)
 hd = new["head"]
-hd.data = bpy.data.objects["cand_K3"].data.copy()   # genç, kendinden emin: tek kaş kalkık yarım gülüş
+def _mm(c, skin=bpy.data.materials["ten"]):
+    if c == 16: return skin
+    n = "ld_c%d" % c
+    return bpy.data.materials.get(n) or plastic(n, LDCOL.get(c, (128, 128, 128)), 0.3, 0.0, 0.4)
+hd.data = ld_mesh("aga_kafa_cp8i", ld_tris("3626cp8i.dat", 16), _mm)   # LEGO baskısı: kalkık kaş, yarım sırıtış, çene gamzesi
 # parmaksız siyah eldivenler
 eld = bpy.data.materials.get("aga_eldiven")
 if eld: bpy.data.materials.remove(eld)
@@ -50,12 +54,12 @@ for hn in ("hand_R", "hand_L"):
     h = new[hn]
     for i, m in enumerate(h.data.materials):
         if m and m.name == "ten": h.data.materials[i] = eld
-# saç: LDraw 62810 (geriye taranmış), koyu kahve
+# saç: LDraw 98385 (diken diken), siyah
 old = bpy.data.materials.get("aga_sac")
 if old: bpy.data.materials.remove(old)
 sac = plastic("aga_sac", (28, 22, 20), 0.35, 0.0, 0.3)
 hr = new["hair"]
-me = ld_mesh("aga_sac_62810", ld_tris("62810.dat", 16), lambda c: sac)
+me = ld_mesh("aga_sac_98385", ld_tris("98385.dat", 16), lambda c: sac)   # diken diken saç
 hr.data = me
 hr.location.z += 0.41
 result_info = {k: [round(v, 3) for v in o.dimensions] for k, o in new.items()}
