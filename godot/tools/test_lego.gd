@@ -1,0 +1,54 @@
+extends SceneTree
+## godot --headless --path godot -s tools/test_lego.gd : LEGO model hattı sınaması (deneme_ev)
+
+func _init() -> void:
+	var fails := 0
+	var root := Node3D.new()
+	get_root().add_child(root)
+	var y := Lego.place(root, "deneme_ev", Transform3D(), 200.0)
+	var near := y.get_node_or_null("yakin")
+	var far := y.get_node_or_null("uzak")
+	fails += _ok("yakın ve uzak model yüklendi", near != null and far != null)
+	if near == null or far == null:
+		quit(1)
+		return
+	var g := _first_geo(near)
+	fails += _ok("yakın görünürlük sonu 200 m", g != null and is_equal_approx(g.visibility_range_end, 200.0), str(g.visibility_range_end if g else -1))
+	var gf := _first_geo(far)
+	fails += _ok("uzak görünürlük başı 200 m", gf != null and is_equal_approx(gf.visibility_range_begin, 200.0))
+	var a := Lego.aabb(near)
+	var b := Lego.aabb(far)
+	var d := (a.size - b.size).abs()
+	var ok_box := d.x <= a.size.x * 0.03 + 0.02 and d.y <= a.size.y * 0.03 + 0.02 and d.z <= a.size.z * 0.03 + 0.02
+	fails += _ok("yakın/uzak sınır kutuları %3 içinde", ok_box, "%s / %s" % [a.size, b.size])
+	# ölçü: çatı x boyu 10 stud = 200 LDU × 0,016 × 1,1 = 3,52 m
+	fails += _ok("ölçek: 10 stud = 3,52 m (±3%)", absf(a.size.x - 3.52) < 0.11, "%.2f" % a.size.x)
+	var tn := Lego.triangles(near)
+	var tf := Lego.triangles(far)
+	fails += _ok("üçgen bütçesi (yakın ≤ 150k, uzak ≤ 8k)", tn <= 150000 and tf <= 8000, "%d / %d" % [tn, tf])
+	var shapes := _count(near, "CollisionShape3D")
+	fails += _ok("çarpışma kutuları var", shapes >= 6, str(shapes))
+	print("SONUÇ: %d hata" % fails)
+	quit(1 if fails > 0 else 0)
+
+
+func _ok(name: String, p: bool, detail := "") -> int:
+	print(("TEST ✓ " if p else "TEST ✗ ") + name + ("" if detail == "" else "  (" + detail + ")"))
+	return 0 if p else 1
+
+
+func _first_geo(n: Node) -> GeometryInstance3D:
+	if n is GeometryInstance3D:
+		return n
+	for c in n.get_children():
+		var r := _first_geo(c)
+		if r:
+			return r
+	return null
+
+
+func _count(n: Node, cls: String) -> int:
+	var k := 1 if n.is_class(cls) else 0
+	for c in n.get_children():
+		k += _count(c, cls)
+	return k
