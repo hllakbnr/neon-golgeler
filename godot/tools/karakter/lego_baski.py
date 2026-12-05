@@ -203,3 +203,101 @@ def lego_aga_yaris_kol(W=1024, H=1024):
         t.poly([(-0.01, y0), (1.01, y0), (1.01, y1), (-0.01, y1)], WH)
         t.stroke([(0, y0), (1, y0)], 0.006, KS, taper=False); t.stroke([(0, y1), (1, y1)], 0.006, KS, taper=False)
     return t
+
+
+# ================= DÜNYA KOORDİNATINDA GÖVDE ÇİZİMİ =================
+# Gövdenin UV'si yamuk ve üçgen üçgen eğik açılmış: UV'de düz çizilen dikey şerit modelde kırılır.
+# Çözüm: ön/arka yüzü gerçek (x, z) koordinatlarında dikdörtgen tuvale çiz, sonra UV'ye çarpıt.
+# Ön tuval: soldan sağa x = -0.76..0.76 (kameradan bakınca), z = -1.28..0. Arka tuval: arkadan bakınca soldan sağa.
+import json as _json, os as _os
+GX0, GW, GZ0, GH = -0.76, 1.52, -1.28, 1.28
+
+
+def P(x, z):
+    """dünya (x, z) -> gövde tuvali koordinatı"""
+    return ((x - GX0) / GH, (z - GZ0) / GH)
+
+
+def govde_tuvali(base, res=1600, seed=1):
+    return Tuval(int(res * GW / GH), res, C(*base), seed=seed)
+
+
+def govde_carpit(on, arka, base, W=2048, H=1024, uvjson=None):
+    from scipy import ndimage
+    uvjson = uvjson or _os.path.join(_os.path.dirname(_os.path.abspath(__file__)) if "__file__" in globals() else ".", "torso_uv.json")
+    tris = _json.load(open(uvjson))
+    v, u = np.mgrid[0:H, 0:W].astype(np.float64)
+    u = (u + 0.5) / W; v = (v + 0.5) / H
+    out = np.zeros((H, W, 3), np.float32); out[:] = C(*base)
+    best = np.full((H, W), -9.0); X = np.zeros((H, W)); Z = np.zeros((H, W)); side = np.zeros((H, W))
+    for tr in tris:
+        a, b, c, sd = tr[0], tr[1], tr[2], tr[3][0]
+        half = (u >= 0.5) if sd > 0 else (u < 0.5)
+        (x1, z1, u1, v1), (x2, z2, u2, v2), (x3, z3, u3, v3) = a, b, c
+        den = (v2 - v3) * (u1 - u3) + (u3 - u2) * (v1 - v3)
+        if abs(den) < 1e-12: continue
+        l1 = ((v2 - v3) * (u - u3) + (u3 - u2) * (v - v3)) / den
+        l2 = ((v3 - v1) * (u - u3) + (u1 - u3) * (v - v3)) / den
+        l3 = 1 - l1 - l2
+        mn = np.minimum(np.minimum(l1, l2), l3)
+        sel = half & (mn > best)
+        L1, L2, L3 = [np.clip(l, 0, 1) for l in (l1, l2, l3)]
+        s = L1 + L2 + L3; L1, L2, L3 = L1 / s, L2 / s, L3 / s
+        best[sel] = mn[sel]
+        X[sel] = (L1 * x1 + L2 * x2 + L3 * x3)[sel]; Z[sel] = (L1 * z1 + L2 * z2 + L3 * z3)[sel]; side[sel] = sd
+    for sd, tv in ((-1, on), (1, arka)):
+        m = side == sd
+        img = tv.img; th, tw = img.shape[:2]
+        xs = X if sd < 0 else -X                      # arka tuval arkadan bakış: x ters
+        px = (xs - GX0) / GW * tw - 0.5; py = (Z - GZ0) / GH * th - 0.5
+        for ch in range(3):
+            out[..., ch][m] = ndimage.map_coordinates(img[..., ch], [py[m], px[m]], order=1, mode="nearest")
+    return out          # satır 0 = v 0 (alt)
+
+
+def lego_aga_yaris_ceket2():
+    J = C(*LIME); JD = tone(J, 0.78); KS = C(14, 16, 20); WH = C(240, 240, 236)
+    TS = C(*KOMUR); TSL = C(70, 72, 78); ZP = C(92, 94, 100)
+    on = govde_tuvali(LIME, seed=81); ar = govde_tuvali(LIME, seed=82)
+    ex_t, ex_b = 0.20, 0.17                                  # ceket kenarı (merkezden yarı genişlik): üst / alt
+    # ---- ÖN
+    on.poly([P(-ex_t, 0.02), P(ex_t, 0.02), P(ex_b, -1.30), P(-ex_b, -1.30)], TS)       # tişört
+    on.stroke([P(-0.14, 0.0), P(-0.08, -0.06), P(0, -0.075), P(0.08, -0.06), P(0.14, 0.0)], 0.012, TSL, taper=False)
+    d = [P(0, -0.30), P(0.035, -0.36), P(0, -0.42), P(-0.035, -0.36)]
+    on.poly(d, C(*KEHR)); on.poly([P(0, -0.33), P(0.016, -0.36), P(0, -0.39), P(-0.016, -0.36)], TS)
+    for p in ([P(-0.10, -0.62), P(-0.02, -0.66), P(0.06, -0.655)], [P(0.10, -0.90), P(0.03, -0.93)]):
+        on.stroke(p, 0.010, TSL)
+    # bel bandı (ceket kısmı)
+    for s in (-1, 1):
+        xa, xb = s * ex_b, s * 0.80
+        on.poly([P(xa, -1.30), P(xb, -1.30), P(xb, -1.17), P(xa, -1.17)], JD)
+        on.stroke([P(xa, -1.17), P(xb, -1.17)], 0.008, KS, taper=False)
+    # beyaz şerit (giyenin sol göğsü = kameradan sağ), tamamen dikey
+    sx0, sx1 = 0.33, 0.42
+    on.poly([P(sx0, -1.17), P(sx1, -1.17), P(sx1, 0.02), P(sx0, 0.02)], WH)
+    for x in (sx0, sx1): on.stroke([P(x, -1.17), P(x, 0.02)], 0.007, KS, taper=False)
+    # açık fermuar
+    for s in (-1, 1):
+        e = [P(s * ex_t, 0.02), P(s * ex_b, -1.30)]
+        on.stroke(e, 0.018, ZP, taper=False)
+        on.stroke([P(s * (ex_t - 0.018), 0.02), P(s * (ex_b - 0.018), -1.30)], 0.006, KS, taper=False)
+        on.stroke([P(s * (ex_t + 0.018), 0.02), P(s * (ex_b + 0.018), -1.30)], 0.006, KS, taper=False)
+    # dik yaka: omuz şeridinde
+    for s in (-1, 1):
+        on.stroke([P(s * (ex_t + 0.02), -0.035), P(s * 0.30, -0.045), P(s * 0.44, -0.04)], 0.010, KS)
+    # eğik cep ağızları
+    on.stroke([P(-0.52, -0.74), P(-0.58, -0.98)], 0.011, KS, taper=False)
+    on.stroke([P(0.52, -0.74), P(0.58, -0.98)], 0.011, KS, taper=False)
+    # kıvrımlar (az ve kenarlarda)
+    for p in ([P(-0.60, -0.30), P(-0.50, -0.42), P(-0.45, -0.55)], [P(0.62, -0.32), P(0.56, -0.46)], [P(-0.34, -0.95), P(-0.28, -1.05)]):
+        on.stroke(p, 0.011, KS)
+    # ---- ARKA (arkadan bakış: x_arka = -x)
+    bx0, bx1 = -sx1, -sx0
+    ar.poly([P(bx0, -1.17), P(bx1, -1.17), P(bx1, 0.02), P(bx0, 0.02)], WH)
+    for x in (bx0, bx1): ar.stroke([P(x, -1.17), P(x, 0.02)], 0.007, KS, taper=False)
+    ar.stroke([P(-0.22, -0.03), P(0, -0.05), P(0.22, -0.03)], 0.010, KS)                    # yaka
+    ar.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.17), P(-0.80, -1.17)], JD)
+    ar.stroke([P(-0.80, -1.17), P(0.80, -1.17)], 0.008, KS, taper=False)
+    for p in ([P(0.62, -0.30), P(0.54, -0.46), P(0.50, -0.58)], [P(-0.62, -0.62), P(-0.55, -0.80)]):
+        ar.stroke(p, 0.011, KS)
+    return govde_carpit(on, ar, LIME)
