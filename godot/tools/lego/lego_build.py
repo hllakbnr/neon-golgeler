@@ -14,11 +14,12 @@ _pmemo = {}
 GAP = 0.3   # LDU: parça derzi (yarım genişlik)
 # İç oyuk temizliği: bu parçaların alt boşluğu (tavan + iç dikey duvarlar) hiç görünmez -> atılır.
 # Kemer, pencere, kapı, ters eğim gibi altı görünen parçalar BU LİSTEDE OLMAMALI.
-HOLLOW = {"3001", "3002", "3003", "3004", "3005", "3008", "3009", "3010", "3622", "3037", "3038", "3039", "3040b", "3041",
+HOLLOW = {"85984", "54200", "3001", "3002", "3003", "3004", "3005", "3008", "3009", "3010", "3622", "3037", "3038", "3039", "3040b", "3041",
           "3042", "3043", "3044b", "3045", "3048b", "4445", "4286", "3298", "3297", "3299", "61678",
           "3020", "3021", "3022", "3023b", "3024", "3031", "3030", "3032", "3034", "3035", "3036", "3033", "3027", "3028", "3029",
           "3710", "3666", "3460", "3832", "4282", "41539", "92438", "3958", "2357", "6111", "6112", "3007", "3006"}
 ROUND = {"3941", "3062b", "6143", "3943b", "4589", "3942c"}   # yuvarlak: iç oyuk eksene uzaklıkla ayıklanır
+TEXTURED = {"30136", "30137", "98283", "2877"}   # dış yüzü oluklu: yalnız derindeki iç yüzler atılır
 _cmemo = {}
 
 
@@ -58,7 +59,7 @@ def _collect(name, color, M, tris, studs, under=False):
         for sm, sc in ls: studs.append((M @ sm, sc))
 
 
-def cull(pt, round_=False):
+def cull(pt, round_=False, margin=1.5):
     """görünmeyen iç oyuk üçgenlerini at (LDraw y aşağı; normal yönleri tutarsız olabildiği için mutlak değer)"""
     if not pt: return pt
     lo, hi = _bbox(pt); out = []
@@ -71,7 +72,7 @@ def cull(pt, round_=False):
         if round_:
             inner_v = abs(n.y) < 0.3 and math.hypot(cen.x - cx, cen.z - cz) < r - 1.5
         else:
-            inner_v = abs(n.y) < 0.3 and lo.x + 1.5 < cen.x < hi.x - 1.5 and lo.z + 1.5 < cen.z < hi.z - 1.5
+            inner_v = abs(n.y) < 0.3 and lo.x + margin < cen.x < hi.x - margin and lo.z + margin < cen.z < hi.z - margin
         if flat_mid or inner_v: continue
         out.append((tri, c))
     return out
@@ -86,6 +87,7 @@ def part_tris(part, color):
         nm = part.lower().replace(".dat", "")
         if nm in HOLLOW: pt = cull(pt)
         elif nm in ROUND: pt = cull(pt, True)
+        elif nm in TEXTURED: pt = cull(pt, False, 3.5)
         _cmemo[key] = (pt, ps)
     return _cmemo[key]
 
@@ -121,6 +123,27 @@ class Yapi:
         a, b, c, d = [Vector(p) for p in pts]
         for t in ((a, b, c), (a, c, d), (a, c, b), (a, d, c)): self.extra.append((t, color))
 
+    def merge(self, sub, M):
+        """alt yapıyı M dönüşümüyle (LDU) bu yapıya kat: parçalar, serbest üçgenler, döndürülmüş çarpışma kutuları, ışıklar"""
+        for (part, color, T) in sub.parts: self.parts.append((part, color, M @ T))
+        for (tri, c) in sub.extra: self.extra.append((tuple(M @ v for v in tri), c))
+        for cbox in sub.cols:
+            lo, hi = cbox[0], cbox[1]; Mc = cbox[2] if len(cbox) > 2 else Matrix.Identity(4)
+            self.cols.append((lo, hi, M @ Mc))
+        for (p, c, e) in sub.lights: self.lights.append((M @ p, c, e))
+        for b in sub.nostud:
+            cs = [M @ Vector((x, yy, z)) for x in (b[0], b[2]) for yy in (b[4], b[5]) for z in (b[1], b[3])]
+            self.nostud.append((min(v.x for v in cs), min(v.z for v in cs), max(v.x for v in cs), max(v.z for v in cs), min(v.y for v in cs), max(v.y for v in cs)))
+
+    def blob(self, cx, cz, yc, r, color, sub=1):
+        """alçak çokgen küre (ağaç tacı vb.); cx,cz stud, yc LDU yukarı"""
+        import bmesh as _bm
+        bm = _bm.new(); _bm.ops.create_icosphere(bm, subdivisions=sub, radius=r)
+        for f in bm.faces:
+            vs = [Vector((cx * 20 + v.co.x, -(yc + v.co.z), cz * 20 + v.co.y)) for v in f.verts]
+            for i in range(1, len(vs) - 1): self.extra.append(((vs[0], vs[i + 1], vs[i]), color))
+        bm.free()
+
     def hide_studs(self, gx0, gz0, gx1, gz1, l0=-999, l1=999):
         """bu kutudaki studlar (iç mekân, görünmeyen) çizilmez"""
         self.nostud.append((gx0 * 20, gz0 * 20, gx1 * 20, gz1 * 20, -l1 * 8, -l0 * 8))
@@ -153,9 +176,15 @@ class Yapi:
                 k += n; first = False
 
 
-def wallc(y, axis, fixed, a, b, l0, l1, colfn, gaps=(), brick_len=(4, 3, 2, 1)):
+BRICKS = {1: "3005.dat", 2: "3004.dat", 3: "3622.dat", 4: "3010.dat", 6: "3009.dat", 8: "3008.dat"}
+LOGS = {2: "30136.dat", 4: "30137.dat", 1: "3062b.dat"}
+MASON = {2: "98283.dat", 1: "3005.dat"}
+
+
+def wallc(y, axis, fixed, a, b, l0, l1, colfn, gaps=(), brick_len=(4, 3, 2, 1), files=None):
     """renk desenli duvar: colfn(hücre, kat) -> renk (None = boş). Aynı renkteki koşular şaşırtmalı tuğlalarla dolar."""
-    files = {1: "3005.dat", 2: "3004.dat", 3: "3622.dat", 4: "3010.dat", 6: "3009.dat", 8: "3008.dat"}
+    files = files or BRICKS
+    brick_len = tuple(n for n in brick_len if n in files)
     for row, layer in enumerate(range(l0, l1, 3)):
         cols = []
         for k in range(a, b):
@@ -168,7 +197,7 @@ def wallc(y, axis, fixed, a, b, l0, l1, colfn, gaps=(), brick_len=(4, 3, 2, 1)):
             if cols[k] is None:
                 k += 1; first = True; continue
             n = 1
-            order = ((2,) + tuple(brick_len)) if (first and row % 2 == 1) else brick_len
+            order = ((2,) + tuple(brick_len)) if (first and row % 2 == 1 and 2 in files) else brick_len
             for cand in order:
                 if k + cand <= L and all(cc == cols[k] for cc in cols[k:k + cand]): n = cand; break
             c = a + k + n / 2.0
@@ -272,10 +301,19 @@ def make(y, col):
     far = bpy.data.objects.new(y.name + "_uzak", _mesh_from(y.name + "_uzak", far_tris)); col.objects.link(far)
     dm = far.modifiers.new("sade", "DECIMATE"); dm.ratio = min(0.25, 7000.0 / max(1, len(far_tris)))   # uzak bütçe ≤ 8k
     for o in (near, far): o.scale = (0.4, 0.4, 0.4)
-    for i, (lo, hi) in enumerate(y.cols):
-        a = Vector((lo.x * 0.04, lo.z * 0.04, -hi.y * 0.04)); b = Vector((hi.x * 0.04, hi.z * 0.04, -lo.y * 0.04))
+    for i, cbox in enumerate(y.cols):
+        lo, hi = cbox[0], cbox[1]; Mc = cbox[2] if len(cbox) > 2 else Matrix.Identity(4)
         me = bpy.data.meshes.new("k"); bm = bmesh.new()
-        bmesh.ops.create_cube(bm, size=1.0); bmesh.ops.scale(bm, verts=bm.verts, vec=b - a); bmesh.ops.translate(bm, verts=bm.verts, vec=(a + b) / 2)
+        vs = {}
+        for ix, xv in enumerate((lo.x, hi.x)):
+            for iy, yv in enumerate((lo.y, hi.y)):
+                for iz, zv in enumerate((lo.z, hi.z)):
+                    w = Mc @ Vector((xv, yv, zv))
+                    vs[(ix, iy, iz)] = bm.verts.new((w.x * 0.04, w.z * 0.04, -w.y * 0.04))
+        for f in (((0,0,0),(1,0,0),(1,1,0),(0,1,0)), ((0,0,1),(0,1,1),(1,1,1),(1,0,1)), ((0,0,0),(0,1,0),(0,1,1),(0,0,1)),
+                  ((1,0,0),(1,0,1),(1,1,1),(1,1,0)), ((0,0,0),(0,0,1),(1,0,1),(1,0,0)), ((0,1,0),(1,1,0),(1,1,1),(0,1,1))):
+            bm.faces.new([vs[k] for k in f])
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(me); bm.free()
         k = bpy.data.objects.new("%s_k%d-colonly" % (y.name, i), me); col.objects.link(k); k.parent = near
         k.hide_render = True; k.display_type = "WIRE"
@@ -298,3 +336,59 @@ def export(near, far, outdir):
                                   export_yup=True, export_extras=True, export_lights=False)
         res[fn] = os.path.getsize(p)
     return res
+
+
+def log(y, axis, fixed, a, b, yc, color, cap=None, r=10.4, seg=10):
+    """yatay kütük (LEGO Fortnite kulübe tarzı): eksen 'x' ya da 'z', fixed = diğer eksende merkez (stud),
+    a..b uzunluk (stud), yc = merkez yüksekliği (LDU, yukarı pozitif). Uçlar açık renkli halka."""
+    cap = cap if cap is not None else color
+    ring = []
+    for i in range(seg):
+        t = 2 * math.pi * i / seg
+        ring.append((math.cos(t) * r, math.sin(t) * r * 0.96))
+    def P(u, c):
+        cu, cv = c
+        if axis == "x": return Vector((u * 20, -(yc + cv), fixed * 20 + cu))
+        return Vector((fixed * 20 + cu, -(yc + cv), u * 20))
+    for i in range(seg):
+        c0, c1 = ring[i], ring[(i + 1) % seg]
+        q = (P(a, c0), P(b, c0), P(b, c1), P(a, c1))
+        y.extra.append(((q[0], q[1], q[2]), color)); y.extra.append(((q[0], q[2], q[3]), color))
+    for u, rev in ((a, False), (b, True)):
+        cen = P(u, (0, 0))
+        for i in range(seg):
+            c0, c1 = ring[i], ring[(i + 1) % seg]
+            t = (cen, P(u, c1), P(u, c0)) if not rev else (cen, P(u, c0), P(u, c1))
+            y.extra.append((t, cap))
+
+
+def log_wall(y, axis, fixed, a, b, l0, l1, color, cap, holes=(), ext=1.0, phase=0.0, d=20.0):
+    """kütük duvar: l0..l1 plaka aralığında d LDU arayla yatay kütükler; holes: [(ha, hb, la, lb)] stud/plaka.
+    ext: köşelerde dışarı taşma (stud); phase: ilk kütüğün kaydırması (LDU)"""
+    yc = l0 * 8 + d / 2 + phase
+    while yc + d / 2 <= l1 * 8 + 0.1:
+        segs = [(a - ext, b + ext)]
+        for (ha, hb, la, lb) in holes:
+            if la * 8 < yc + d / 2 - 2 and lb * 8 > yc - d / 2 + 2:
+                ns = []
+                for (s0, s1) in segs:
+                    if hb <= s0 or ha >= s1: ns.append((s0, s1)); continue
+                    if ha > s0: ns.append((s0, ha))
+                    if hb < s1: ns.append((hb, s1))
+                segs = ns
+        for (s0, s1) in segs:
+            if s1 - s0 > 0.4: log(y, axis, fixed, s0, s1, yc, color, cap)
+        yc += d
+
+
+def shingle(y, cx, cz, bottom, ry, color, w=2):
+    """hafif 'peynir eğim' pulu (85984/54200 görünümünde, ~10 üçgen): alt yüzü bottom katında, alçak kenarı yerel -z'de"""
+    hx = w * 10 - 0.35
+    T = Matrix.Translation(Vector((cx * 20, -bottom * 8.0, cz * 20))) @ rot_y(ry)
+    P = lambda x, yy, z: T @ Vector((x, yy, z))
+    a0, a1 = P(-hx, 0, -9.65), P(hx, 0, -9.65)          # ön alt
+    b0, b1 = P(-hx, -3.2, -9.65), P(hx, -3.2, -9.65)    # ön dudak üstü
+    c0, c1 = P(-hx, -15.6, 9.65), P(hx, -15.6, 9.65)    # arka üst
+    d0, d1 = P(-hx, 0, 9.65), P(hx, 0, 9.65)            # arka alt
+    for q in ((b0, b1, c1, c0), (a0, a1, b1, b0), (d1, d0, c0, c1), (a0, b0, c0, d0), (a1, d1, c1, b1)):
+        y.extra.append(((q[0], q[2], q[1]), color)); y.extra.append(((q[0], q[3], q[2]), color))
