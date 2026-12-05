@@ -16,6 +16,10 @@ uniform float tile[12];
 uniform vec2 origin = vec2(-2800.0, -5200.0);
 uniform vec2 gsize = vec2(10008.0, 11208.0);
 uniform float tint_amt : hint_range(0.0, 1.0) = 0.6;
+// LEGO Fortnite tarzı: foto doku yerine biyom rengi + yumuşak iki tonlu lekeler; dik yamaçlar tuğla katmanlı
+uniform bool lego = true;
+uniform float brick_h = 1.26;      // yamaç tuğla katmanı (m) = 3 tuğla
+uniform vec3 rock_tone = vec3(0.42, 0.38, 0.34);
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -81,7 +85,30 @@ void fragment() {
 	vec3 col;
 	vec3 wn = wnrm;
 	float rough = 0.9;
-	if (has_tex) {
+	if (lego) {
+		vec3 base = pow(vcol.rgb, vec3(2.2));
+		float p1 = noise(wpos.xz * 0.018 + vec2(3.1, 7.7));
+		float p2 = noise(wpos.xz * 0.09);
+		// iki tonlu yumuşak lekeler (çizgi film çimeni), çok ince ayrıntı yok
+		col = base * (0.9 + 0.13 * smoothstep(0.46, 0.54, p1) + 0.05 * smoothstep(0.42, 0.58, p2));
+		// dik yamaç: tuğla katmanları (yatay derzler + şaşırtmalı dikey derzler + katman başına ton)
+		float rk = smoothstep(0.36, 0.52, slope + (n2 - 0.5) * 0.08);
+		if (rk > 0.001) {
+			float yb = wpos.y / brick_h;
+			float fi = floor(yb), fr = fract(yb);
+			vec3 hz = normalize(vec3(-wnrm.z, 0.0, wnrm.x) + vec3(1e-4));
+			float u = dot(wpos, hz) / (brick_h * 3.3) + 0.5 * mod(fi, 2.0);
+			float ui = floor(u), uf = fract(u);
+			float tone = hash(vec2(fi, ui));
+			vec3 rc = mix(rock_tone, base * 0.9 + vec3(0.06), 0.25) * (0.82 + 0.3 * tone);
+			float seam_h = smoothstep(0.0, 0.035, fr) * smoothstep(1.0, 0.965, fr);
+			float seam_v = smoothstep(0.0, 0.012, uf) * smoothstep(1.0, 0.988, uf);
+			rc *= mix(0.35, 1.0, seam_h * seam_v);
+			rc *= 0.92 + 0.14 * smoothstep(0.55, 0.95, fr);   // katman üst kenarı hafif açık (pah)
+			col = mix(col, rc, rk);
+		}
+		rough = 0.82;
+	} else if (has_tex) {
 		vec2 guv = (wpos.xz - origin) / gsize;
 		vec4 a = texture(w0, guv), b = texture(w1, guv), d = texture(w2, guv);
 		float w[12] = float[12](a.r, a.g, a.b, a.a, b.r, b.g, b.b, b.a, d.r, d.g, d.b, d.a);

@@ -245,8 +245,12 @@ func _environment() -> void:
 	env.set_glow_level(3, 0.8)
 	env.set_glow_level(5, 0.5)
 	env.fog_enabled = true
-	env.fog_density = 0.00012
-	env.fog_aerial_perspective = 0.4
+	env.fog_density = 0.00006
+	env.fog_aerial_perspective = 0.22
+	# LEGO Fortnite tarzı: canlı, doygun renkler (ACES parlakları soldurmasın)
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.18
+	env.adjustment_contrast = 1.06
 	env.fog_sky_affect = 0.06
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.18

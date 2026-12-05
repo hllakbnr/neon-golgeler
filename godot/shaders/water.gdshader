@@ -28,16 +28,17 @@ void fragment() {
 	float n1 = noise(p * 0.35 + vec2(t * 0.25, t * 0.1));
 	float n2 = noise(p * 0.9 - vec2(t * 0.2, t * 0.35));
 	float depth = sea_y - ground(p);
-	vec3 deep = mix(vec3(0.02, 0.14, 0.24), vec3(0.01, 0.02, 0.06), night);
-	vec3 mid = mix(vec3(0.04, 0.32, 0.42), vec3(0.02, 0.05, 0.1), night);
-	vec3 shallow = mix(vec3(0.22, 0.62, 0.6), vec3(0.05, 0.1, 0.14), night);
+	vec3 deep = mix(vec3(0.03, 0.2, 0.38), vec3(0.01, 0.02, 0.06), night);
+	vec3 mid = mix(vec3(0.05, 0.42, 0.56), vec3(0.02, 0.05, 0.1), night);
+	vec3 shallow = mix(vec3(0.24, 0.74, 0.72), vec3(0.05, 0.1, 0.14), night);
 	vec3 col = mix(shallow, mid, smoothstep(0.3, 4.0, depth));
 	col = mix(col, deep, smoothstep(4.0, 22.0, depth));
-	float foam = smoothstep(0.9, 0.1, depth) * smoothstep(0.45, 0.8, n1 + 0.25 * sin(t * 1.5 + p.x * 0.2));
+	// çizgi film köpüğü: keskin kenarlı kıyı şeridi
+	float foam = step(depth, 0.55 + 0.25 * sin(t * 1.2 + p.x * 0.15 + p.y * 0.1)) * step(0.35, n1);
 	ALBEDO = col + foam * mix(0.7, 0.15, night);
-	ROUGHNESS = 0.04 + n2 * 0.05 + foam * 0.5;
+	ROUGHNESS = 0.1 + n2 * 0.05 + foam * 0.6;
 	METALLIC = 0.0;
 	SPECULAR = 0.7;
 	NORMAL_MAP = normalize(vec3(n1 - 0.5, n2 - 0.5, 1.6)) * 0.5 + 0.5;
-	NORMAL_MAP_DEPTH = 0.6;
+	NORMAL_MAP_DEPTH = 0.35;
 }
