@@ -2,8 +2,10 @@
 # önde kapı yapısı, arkada iki katlı ana salon ve üstünde üç katlı pagoda kule. lego_build.py + koy_evi.py'den sonra exec edilir.
 # Izgara: stud; -z = kapı (Godot +z). Godot yerleşim sınırları: kapı z=+12 m (LDraw -34), salon kapısı z=-10.2 m (LDraw +29).
 import math
-A = 34               # sekizgen iç yarıçap (apothem, stud)
-HS = 14.5            # galeri yarı uzunluğu
+A = 56               # sekizgen iç yarıçap (apothem, stud) ≈ 19,7 m
+T22 = math.tan(math.radians(22.5))
+HS = A * T22         # galeri yarı uzunluğu (dış duvarda)
+Lm = lambda z: abs(z) * T22   # z derinliğinde (yerel, merkeze uzaklık) gönye sınırı
 PT = 5               # platform üstü (plaka)
 GW = PT + 18         # galeri duvar üstü
 RED_, DKRED_, BLACK_, WHITE_, LBG_, DBG_, TAN_, DTAN_, GOLD_ = 4, 320, 0, 15, 71, 72, 19, 28, 297
@@ -47,7 +49,8 @@ def hip_backing(y, cx, cz, h0, base, rings, color):
 
 
 def gallery(gate=False):
-    """bir sekizgen kenarı (yerel: dış yüz -z'de, z=-A). Dış duvar, iç revak direkleri, beşik pullu çatı."""
+    """bir sekizgen kenarı (yerel: dış yüz -z'de, z=-A). Dış duvar, iç revak direkleri, beşik pullu çatı.
+    Her şey köşelerde 22,5° gönye çizgisinde kesilir; komşu kenarla üst üste binmez."""
     s = Yapi("g")
     def wall_col(k, l):
         if l < PT + 6: return DBG_
@@ -55,31 +58,72 @@ def gallery(gate=False):
         if k % 6 in (2, 3) and PT + 9 <= l < GW - 6: return WHITE_
         return RED_
     gaps = [(-6, 6, 0, 999)] if gate else []
-    wallc(s, "x", -A, int(-HS), int(HS) + 1, PT, GW, wall_col, gaps=gaps)
+    W0 = math.ceil(Lm(A))
+    wallc(s, "x", -A, -W0, W0, PT, GW, wall_col, gaps=gaps)
     if gate:
         s.col_box(-HS, -A, PT, -6, -A + 1, GW); s.col_box(6, -A, PT, HS, -A + 1, GW)
     else:
-        s.col_box(-HS, -A, PT, HS + 1, -A + 1, GW)
-    for u in (-11, -4, 3, 10):
-        if gate and -8 < u < 7: continue
-        for i in range(6): s.add("3003.dat", DKRED_, u + 1, -A + 7, PT + 3 * (i + 1))
-        s.add("3003.dat", DBG_, u + 1, -A + 7, PT + 3)
-        s.col_box(u, -A + 6, PT, u + 2, -A + 8, GW)
-    wallc(s, "x", -A + 6, int(-HS), int(HS) + 1, GW - 3, GW, lambda k, l: DKRED_, gaps=gaps if gate else [])
+        s.col_box(-HS, -A, PT, HS, -A + 1, GW)
+    Lin = Lm(A - 7)
+    npil = max(2, int(round((2 * Lin - 4) / 7.0)) + 1)
+    us = [-Lin + 2 + i * (2 * Lin - 4) / (npil - 1) for i in range(npil)]
+    for u in us:
+        if gate and -9 < u < 9: continue
+        for i in range(6): s.add("3003.dat", DKRED_, u, -A + 7, PT + 3 * (i + 1))
+        s.add("3003.dat", DBG_, u, -A + 7, PT + 3)
+        s.col_box(u - 1, -A + 6, PT, u + 1, -A + 8, GW)
+    Lb = int(Lm(A - 6))
+    wallc(s, "x", -A + 6, -Lb, Lb, GW - 3, GW, lambda k, l: DKRED_, gaps=gaps if gate else [])
     if not gate:
-        for u in (-7.5, 6.5):
-            s.add("3062b.dat", 36, u, -A + 6.5, GW - 4); s.add("6141.dat", GOLD_, u, -A + 6.5, GW - 3.6)
-            s.light(u, -A + 6.5, GW - 5, (1.0, 0.5, 0.3), 0.7)
-    # tavan + çatı
-    for u in range(int(-HS) - 1, int(HS) + 1, 2):
+        for i in range(npil - 1):
+            u = (us[i] + us[i + 1]) / 2.0
+            if i % 2 == 0:
+                s.add("3062b.dat", 36, u, -A + 6.5, GW - 4); s.add("6141.dat", GOLD_, u, -A + 6.5, GW - 3.6)
+                s.light(u, -A + 6.5, GW - 5, (1.0, 0.5, 0.3), 0.7)
+    # tavan plakaları (gönye içinde)
+    for u in range(-Lb, Lb, 2):
         s.add("3795.dat", DBG_, u + 1, -A + 3, GW + 1, 90)
     s.hide_studs(-HS - 2, -A - 2, HS + 2, -A + 9, GW, GW + 2)
     if gate:
         return s
-    n, ridge = shingle_roof(s, int(-HS) - 1, int(HS) + 2, -A - 2, -A + 10, GW + 1, 9010, alt=9011)
-    for u in range(int(-HS) - 1, int(HS) + 2):
-        s.add("3044b.dat", 9012, u + 0.5, -A + 4, ridge + 3)
-    s.col_box(-HS - 1, -A - 2, GW, HS + 2, -A + 10, ridge + 3)
+    # gönyeli pullu çatı
+    zf, zb, base = -A - 2, -A + 10, GW + 1
+    n = (zb - zf) // 2
+    for k in range(n):
+        bl = base + 2 * k
+        for side in (0, 1):
+            zc = (zf + k + 0.5) if side == 0 else (zb - k - 0.5)
+            ry = 0 if side == 0 else 180
+            Lr = Lm(zc)
+            x = -Lr
+            if k % 2:
+                shingle(s, x + 0.5, zc, bl, ry, 9010, 1); x += 1
+            while x + 2 <= Lr:
+                c = 9011 if int((x + 50) * 3 + k * 7 + side) % 5 == 0 else 9010
+                shingle(s, x + 1, zc, bl, ry, c); x += 2
+            if Lr - x >= 0.6: shingle(s, x + 0.5, zc, bl, ry, 9010, 1)
+    for side in (0, 1):     # arkalık
+        za = (zf + 0.2) if side == 0 else (zb - 0.2); zm_ = zf + n if side == 0 else zb - n
+        la, lb = -(base - 1.2) * 8.0, -(base - 1.2 + 2 * abs(zm_ - za)) * 8.0
+        s.quad([(-Lm(za) * 20, la, za * 20), (Lm(za) * 20, la, za * 20), (Lm(zm_) * 20, lb, zm_ * 20), (-Lm(zm_) * 20, lb, zm_ * 20)], 9012)
+    zm = (zf + zb) / 2.0; ridge = base + 2 * n
+    for u in range(-int(Lm(zm)), int(Lm(zm))):
+        s.add("3044b.dat", 9012, u + 0.5, zm, ridge + 3)
+    # gönye (köşe) mahya şeritleri: iki yanda, çatı yüzeyinin biraz üstünde
+    hsurf = lambda z: (base + 2 * (z - zf) + 2.4) if z <= zm else (base + 2 * (zb - z) + 2.4)
+    for sg in (-1, 1):
+        zs = [zf + t * (zb - zf) / 12.0 for t in range(13)]
+        for z0, z1 in zip(zs[:-1], zs[1:]):
+            p = []
+            for z, du in ((z0, -0.55), (z1, -0.55), (z1, 0.55), (z0, 0.55)):
+                p.append(((sg * Lm(z) + du) * 20, -hsurf(z) * 8.0, z * 20))
+            s.quad(p, 9012)
+            for z, zz in ((z0, z1),):
+                for du in (-0.55, 0.55):
+                    s.quad([((sg * Lm(z) + du) * 20, -hsurf(z) * 8.0, z * 20), ((sg * Lm(zz) + du) * 20, -hsurf(zz) * 8.0, zz * 20),
+                            ((sg * Lm(zz) + du) * 20, -(hsurf(zz) - 1.2) * 8.0, zz * 20), ((sg * Lm(z) + du) * 20, -(hsurf(z) - 1.2) * 8.0, z * 20)], 9012)
+        s.add("32807.dat", DKRED_, sg * (Lm(zf) - 0.3), zf + 0.5, base + 2.5, 0)
+    s.col_box(-HS - 1, -A - 2, GW, HS + 1, -A + 10, ridge + 3)
     return s
 
 
@@ -102,17 +146,17 @@ def gate_house(s):
 
 def main_hall(y):
     """arka: iki katlı salon (z 31..47) + pagoda kule"""
-    X0, X1, Z0, Z1 = -16, 16, 31, 47
+    X0, X1, Z0, Z1 = -22, 22, A - 3, A + 15
     hall = lambda k, l: DBG_ if l < PT + 6 else (DKRED_ if (k % 4 == 0 or l >= PT + 21) else (WHITE_ if PT + 9 <= l < PT + 18 else RED_))
     wallc(y, "x", Z0 + 3, X0, X1, PT, PT + 24, hall, gaps=[(-3, 3, PT, PT + 18)])
     y.add("60596.dat", DKRED_, 0, Z0 + 3.5, PT + 18); y.add("60623.dat", RED_, -1.6, Z0 + 3.5, PT + 17.5)
     wallc(y, "x", Z1 - 1, X0, X1, PT, PT + 24, hall)
     for fx in (X0, X1 - 1): wallc(y, "z", fx, Z0 + 4, Z1 - 1, PT, PT + 24, hall)
     y.col_box(X0, Z0 + 3, PT, X1, Z1, PT + 24)
-    for u in (-13.5, -6.5, 6.5, 13.5):
+    for u in (-19.5, -11.5, 11.5, 19.5):
         for i in range(8): y.add("3062b.dat", DKRED_, u, Z0 + 0.5, PT + 3 * (i + 1))
         y.col_box(u - 0.5, Z0, PT, u + 0.5, Z0 + 1, PT + 24)
-    for lx in (-6.5, 6.5):
+    for lx in (-6.5, 6.5, -15.5, 15.5):
         y.add("3062b.dat", 36, lx, Z0 + 1, PT + 23); y.add("6141.dat", GOLD_, lx, Z0 + 1, PT + 23.4)
         y.light(lx, Z0 + 1, PT + 22, (1.0, 0.5, 0.3), 0.8)
     y.add("87079.dat", GOLD_, 0, Z0 + 2.9, PT + 21.5, 0, Matrix.Rotation(math.radians(-90), 4, "X"))
@@ -148,15 +192,15 @@ def main_hall(y):
     # ikinci kat
     U0 = PT + 33
     up = lambda k, l: DKRED_ if (k % 3 == 0 or l >= U0 + 12) else (WHITE_ if U0 + 3 <= l < U0 + 9 else RED_)
-    wallc(y, "x", Z0 + 4, -12, 12, U0 - 9, U0 + 15, up); wallc(y, "x", Z1 - 2, -12, 12, U0 - 9, U0 + 15, up)
-    for fx in (-12, 11): wallc(y, "z", fx, Z0 + 5, Z1 - 2, U0 - 9, U0 + 15, up)
-    y.hide_studs(-13, Z0 + 3, 13, Z1, U0 + 14, U0 + 16)
-    top2 = hip_roof(y, 0, cz - 0.5 + 0.5, 15, U0 + 16, 6, 9010, 9011)
-    hip_backing(y, 0, cz, 15, U0 + 16, 6, 9012)
-    y.col_box(-15, cz - 15, U0 - 9, 15, cz + 15, top2)
+    wallc(y, "x", Z0 + 4, -16, 16, U0 - 9, U0 + 15, up); wallc(y, "x", Z1 - 2, -16, 16, U0 - 9, U0 + 15, up)
+    for fx in (-16, 15): wallc(y, "z", fx, Z0 + 5, Z1 - 2, U0 - 9, U0 + 15, up)
+    y.hide_studs(-17, Z0 + 3, 17, Z1, U0 + 14, U0 + 16)
+    top2 = hip_roof(y, 0, cz, 19, U0 + 16, 7, 9010, 9011)
+    hip_backing(y, 0, cz, 19, U0 + 16, 7, 9012)
+    y.col_box(-19, cz - 19, U0 - 9, 19, cz + 19, top2)
     # pagoda kule: iki kat daha
     T0 = top2
-    for tier, (hw, hh, rings2) in enumerate(((6, 12, 5), (4, 9, 4))):
+    for tier, (hw, hh, rings2) in enumerate(((8, 15, 6), (5, 12, 5))):
         tw = lambda k, l, hh=hh, T0=T0: DKRED_ if (k % 2 == 0 or l >= T0 + hh - 3) else RED_
         wallc(y, "x", cz - hw, -hw, hw, T0, T0 + hh, tw); wallc(y, "x", cz + hw - 1, -hw, hw, T0, T0 + hh, tw)
         for fx in (-hw, hw - 1): wallc(y, "z", fx, cz - hw + 1, cz + hw - 1, T0, T0 + hh, tw)
@@ -173,13 +217,13 @@ def platform(y):
     """sekizgen taş platform + öne basamaklar + arkada salon tabanı"""
     for i in range(8):
         s = Yapi("p")
-        wallc(s, "x", -A - 1, int(-HS) - 1, int(HS) + 1, 0, PT - 2, lambda k, l: DBG_ if (k + l) % 4 else LBG_, brick_len=(4, 3, 2, 1))
-        for u in range(int(-HS) - 1, int(HS) + 1, 2):
+        wallc(s, "x", -A - 1, -math.ceil(Lm(A + 1)), math.ceil(Lm(A + 1)), 0, PT - 2, lambda k, l: DBG_ if (k + l) % 4 else LBG_, brick_len=(4, 3, 2, 1))
+        for u in range(-math.ceil(Lm(A + 1)), math.ceil(Lm(A + 1)), 2):
             s.add("3069b.dat", LBG_, u + 1, -A - 0.5, PT - 1)
         y.merge(s, rot_y(i * 45))
     # platform dolgu plakaları (studları gizli): sekizgen içine sığan 8x8 / 4x4 / 2x2 plakalar
     def ins(x, z, m=A + 0.6):
-        return all(abs(x * math.cos(math.radians(a)) + z * math.sin(math.radians(a))) <= m for a in range(0, 180, 45)) or (-17 <= x <= 17 and 30 <= z <= 49)
+        return all(abs(x * math.cos(math.radians(a)) + z * math.sin(math.radians(a))) <= m for a in range(0, 180, 45)) or (-23 <= x <= 23 and A - 6 <= z <= A + 17)
     def fill(x0, z0, sz):
         cs = [(x0, z0), (x0 + sz, z0), (x0, z0 + sz), (x0 + sz, z0 + sz)]
         if all(ins(cx_, cz_) for cx_, cz_ in cs):
@@ -188,12 +232,12 @@ def platform(y):
             h = sz // 2
             for dx in (0, h):
                 for dz in (0, h): fill(x0 + dx, z0 + dz, h)
-    for gx in range(-40, 40, 8):
-        for gz in range(-40, 56, 8): fill(gx, gz, 8)
-    y.hide_studs(-45, -45, 45, 52, PT - 2, PT)
+    for gx in range(-64, 64, 8):
+        for gz in range(-64, 80, 8): fill(gx, gz, 8)
+    y.hide_studs(-70, -70, 70, 80, PT - 2, PT)
     # avlu karoları (6x6) iç sekizgende
-    for gx in range(-27, 27, 6):
-        for gz in range(-27, 27, 6):
+    for gx in range(-48, 48, 6):
+        for gz in range(-48, 48, 6):
             cxx, czz = gx + 3, gz + 3
             if all(abs(cxx * math.cos(math.radians(a)) + czz * math.sin(math.radians(a))) < A - 9 for a in range(0, 180, 45)):
                 y.add("10202.dat", LBG_ if (gx * 7 + gz * 3) % 5 else DTAN_, cxx, czz, PT)
@@ -203,10 +247,10 @@ def platform(y):
             y.add("3022.dat", LBG_, u + 1, -A - 2 - k * 2 + 0.0, top)
         wallc(y, "x", -A - 2 - k * 2, -6, 6, 0, top - 1 if top - 1 > 0 else 0, lambda kk, l: DBG_, brick_len=(4, 2))
     y.col_box(-6, -A - 4, 0, 6, -A - 2, PT - 3); y.col_box(-6, -A - 2, 0, 6, -A, PT - 1)
-    y.col_box(-A, -A, 0, A, A, PT); y.col_box(-17, 30, 0, 17, 50, PT)
+    y.col_box(-A, -A, 0, A, A, PT); y.col_box(-23, A - 6, 0, 23, A + 17, PT)
     # salon tabanı (arka çıkıntı) kenar taşları
-    wallc(y, "x", 49, -17, 17, 0, PT - 2, lambda k, l: DBG_)
-    for fx in (-17, 16): wallc(y, "z", fx, 34, 49, 0, PT - 2, lambda k, l: DBG_)
+    wallc(y, "x", A + 17, -23, 23, 0, PT - 2, lambda k, l: DBG_)
+    for fx in (-23, 22): wallc(y, "z", fx, A, A + 17, 0, PT - 2, lambda k, l: DBG_)
 
 
 def courtyard(y):
@@ -215,19 +259,19 @@ def courtyard(y):
     for (dx, dz, ry) in ((0, -2.5, 0), (0, 2.5, 0), (-2.5, 0, 90), (2.5, 0, 90)):
         y.add("87079.dat", DKRED_, dx, -4 + dz, PT + 1, ry)
     # taş fenerler
-    for (gx, gz) in ((-10, -18), (10, -18), (-10, 12), (10, 12)):
+    for (gx, gz) in ((-16, -28), (16, -28), (-16, 22), (16, 22)):
         y.add("3941.dat", LBG_, gx, gz, PT + 3); y.add("3941.dat", LBG_, gx, gz, PT + 6)
         y.add("3022.dat", DBG_, gx, gz, PT + 7); y.add("3941.dat", 46, gx, gz, PT + 10); y.add("3022.dat", BLACK_, gx, gz, PT + 11)
         y.add("3688.dat", 9012, gx, gz, PT + 17)
         y.light(gx, gz, PT + 9, (1.0, 0.78, 0.45), 0.8)
         y.col_box(gx - 1, gz - 1, PT, gx + 1, gz + 1, PT + 17)
     # antrenman kuklaları
-    for (gx, gz) in ((-16, 0), (16, 0)):
+    for (gx, gz) in ((-26, 0), (26, 0), (-26, 6), (26, 6)):
         y.add("2453b.dat", DBROWN, gx, gz, PT + 15); y.add("3062b.dat", TAN_, gx, gz, PT + 18)
         y.add("3623.dat", DBROWN, gx, gz, PT + 11); y.add("3623.dat", DBROWN, gx, gz, PT + 8, 90)
         y.col_box(gx - 1, gz - 1, PT, gx + 1, gz + 1, PT + 18)
     # sakura ağaçları (doğal öğe: kütük gövde + pembe taç)
-    for (gx, gz) in ((-20, 18), (21, -16)):
+    for (gx, gz) in ((-32, 28), (33, -26)):
         for i in range(5): y.add("3062b.dat", RBROWN, gx, gz, PT + 3 * (i + 1))
         for (ox, oz, oy, r) in ((0, 0, 0, 62), (2.5, 1, -10, 46), (-2.5, -1, -8, 48), (0.5, -2.5, 14, 40), (-1, 2.5, 12, 40)):
             y.blob(gx + ox, gz + oz, PT * 8 + 15 * 8 + 40 + oy, r, 9020 if (ox + oz) % 2 else 9021)

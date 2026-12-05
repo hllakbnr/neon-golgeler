@@ -28,7 +28,7 @@ func _init() -> void:
 	fails += _ok("üçgen bütçesi (yakın ≤ 150k, uzak ≤ 8k)", tn <= 150000 and tf <= 8000, "%d / %d" % [tn, tf])
 	var shapes := _count(near, "CollisionShape3D")
 	fails += _ok("çarpışma kutuları var", shapes >= 6, str(shapes))
-	fails += _landmark(root, "manastir", 24.0, 30.0, 60, 20)
+	fails += _landmark(root, "manastir", 40.0, 44.0, 60, 20)
 	fails += _landmark(root, "koy_evi", 7.0, 9.0, 8, 2, 25000)
 	fails += _landmark(root, "kopru", 12.0, 15.0, 8, 4, 25000)
 	print("SONUÇ: %d hata" % fails)
