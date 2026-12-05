@@ -416,3 +416,116 @@ def steve_ninja_bacak(W=512, H=1024, sag=True):
     _devre(t, [(m(0.46), 0.98), (m(0.46), 0.80), (m(0.40), 0.74), (m(0.40), 0.68)], w=0.008, dugum=0.016)
     t.stroke([(m(0.12), 0.80), (m(0.22), 0.76)], 0.010, K)
     return t
+
+
+# ---------- Steve ninja v2: Legacy dili (düz yeşil + koyu sargı + tek renk büyük baskı)
+SN2_P = (64, 200, 188)      # baskı rengi (turkuaz)
+
+
+def tek_ejderha(t, ctrl, sc=1.0, spike_side=1, baski=SN2_P, neg=SN_G):
+    """tek renk LEGO baskısı ejderha: dolgu baskı rengi, iç çizgiler zemin renginde (negatif boşluk). Gölge yok."""
+    G = C(*baski); N = C(*neg)
+    sp = np.array(Tuval.smooth(ctrl, 14), float)
+    def wf(s):
+        if s < 0.10: return sc * (0.040 + 0.020 * (s / 0.10))
+        if s < 0.40: return sc * 0.060
+        return sc * max(0.004, 0.060 * (1 - (s - 0.40) / 0.60) ** 1.1)
+    A, Bv, nr, tg, s, w = _offset(sp, wf)
+    side_pts = A if spike_side > 0 else Bv
+    t.poly([tuple(p) for p in A] + [tuple(p) for p in Bv[::-1]], G)
+    k = 0
+    for i in range(4, len(sp) - 6, 8):
+        if s[i] > 0.85: break
+        h = sc * 0.040 * (1 - s[i] * 0.55) * (1.0 if k % 2 == 0 else 0.7); k += 1
+        b0 = side_pts[i]; b1 = side_pts[min(i + 8, len(sp) - 1)]
+        tip = side_pts[i] + nr[i] * spike_side * h + tg[i] * h * 1.1
+        t.poly([tuple(b0), tuple(tip), tuple(b1)], G)
+    for i in range(8, len(sp) - 6, 6):                     # pul yayları (negatif)
+        if s[i] > 0.85: break
+        c = sp[i]; a = c + nr[i] * w[i] * 0.7; b = c - nr[i] * w[i] * 0.7; m = c - tg[i] * w[i] * 0.5
+        t.stroke([tuple(a), tuple(m), tuple(b)], 0.007 * sc, N)
+    t.stroke([tuple(p) for p in (sp - nr * (w[:, None] * 0.5) * spike_side)[3:-8:3]], 0.006 * sc, N)
+    h0 = sp[0]; f = h0 - sp[3]; f /= np.linalg.norm(f); n = np.array([-f[1], f[0]]) * spike_side
+    hs = sc * 1.45
+    def Q(a, b): return tuple(h0 + f * a * hs + n * b * hs)
+    head = [Q(0.0, 0.034), Q(0.030, 0.042), Q(0.060, 0.032), Q(0.092, 0.016), Q(0.100, 0.002), Q(0.072, -0.002),
+            Q(0.094, -0.018), Q(0.080, -0.028), Q(0.045, -0.024), Q(0.020, -0.036), Q(-0.010, -0.032)]
+    horn = [Q(0.020, 0.038), Q(-0.050, 0.085), Q(-0.020, 0.040), Q(-0.055, 0.058), Q(-0.006, 0.026)]
+    t.poly(horn, G); t.poly(head, G)
+    t.stroke([Q(0.074, -0.002), Q(0.046, -0.008), Q(0.030, -0.012)], 0.007 * sc, N, taper=False)   # ağız
+    t.poly([Q(0.030, 0.012), Q(0.046, 0.022), Q(0.042, 0.006)], N)                                 # göz
+    for j in range(3):                                                                               # yele
+        a0 = 0.004 - j * 0.022
+        t.poly([Q(a0, -0.030), Q(a0 - 0.050, -0.060 - j * 0.01), Q(a0 - 0.018, -0.014)], G)
+    # kuyruk ucu: devre düğümü (teknoloji imzası)
+    e = sp[-1]; r = 0.022 * sc
+    t.poly([(e[0] + r * math.cos(a), e[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 20)], G)
+    t.poly([(e[0] + r * 0.45 * math.cos(a), e[1] + r * 0.45 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)], N)
+
+
+def steve_ninja2_govde():
+    G = C(*SN_G); GD = C(*SN_GD); K = C(*SN_K); PR = C(*SN2_P); BL = C(22, 24, 28); SV = C(168, 172, 178)
+    on = govde_tuvali(SN_G, seed=97); ar = govde_tuvali(SN_G, seed=98)
+    # ön: yaka V (koyu), kuşak sargısı kameradan sağ omuzdan sol kalçaya
+    on.poly([P(-0.22, 0.02), P(0.22, 0.02), P(0.0, -0.34)], BL)
+    on.stroke([P(-0.22, 0.02), P(0.0, -0.34), P(0.22, 0.02)], 0.008, K, taper=False)
+    sash = [P(0.30, 0.02), P(0.50, 0.02), P(-0.30, -1.16), P(-0.56, -1.16)]
+    on.poly(sash, GD)
+    on.stroke([P(0.30, 0.02), P(-0.56, -1.16)], 0.009, K, taper=False); on.stroke([P(0.50, 0.02), P(-0.30, -1.16)], 0.009, K, taper=False)
+    on.stroke([P(0.40, 0.02), P(-0.43, -1.16)], 0.005, C(14, 40, 26), taper=False)
+    for zc in (-0.22, -0.42):                                                                    # teknoloji tokaları
+        xc = 0.40 + (zc - 0.02) * (0.86 / 1.18)
+        bx = [P(xc - 0.09, zc + 0.035), P(xc + 0.09, zc + 0.035), P(xc + 0.09, zc - 0.035), P(xc - 0.09, zc - 0.035)]
+        on.poly(bx, SV); on.stroke(bx + [bx[0]], 0.006, K, taper=False)
+        on.poly([P(xc - 0.03, zc + 0.015), P(xc + 0.03, zc + 0.015), P(xc + 0.03, zc - 0.015), P(xc - 0.03, zc - 0.015)], PR)
+    # büyük baskı: sol yanda yukarı tırmanan teknoloji ejderhası
+    tek_ejderha(on, [P(0.36, -0.34), P(0.58, -0.48), P(0.62, -0.70), P(0.40, -0.84), P(0.28, -0.98), P(0.46, -1.12)], sc=1.7, spike_side=-1)
+    for p in ([P(-0.62, -0.40), P(-0.54, -0.58)], [P(-0.66, -0.74), P(-0.60, -0.90)]):
+        on.stroke(p, 0.011, K)
+    # bel: sargının ucu
+    on.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.17), P(-0.80, -1.17)], GD)
+    on.stroke([P(-0.80, -1.17), P(0.80, -1.17)], 0.008, K, taper=False)
+    # ARKA: yuvarlak element amblemi + ejderha kuyruğu
+    cx, cz, R = 0.0, -0.40, 0.22
+    circ = [P(cx + R * math.cos(a), cz + R * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+    ar.poly(circ, GD); ar.stroke(circ + [circ[0]], 0.010, PR, taper=False)
+    r2 = 0.11
+    hexi = [P(cx + r2 * math.cos(math.radians(30 + 60 * i)), cz + r2 * math.sin(math.radians(30 + 60 * i))) for i in range(6)]
+    ar.poly(hexi, PR)
+    ar.poly([P(cx - 0.045, cz + 0.045), P(cx + 0.045, cz + 0.045), P(cx + 0.045, cz - 0.045), P(cx - 0.045, cz - 0.045)], GD)
+    for a in (90, 210, 330):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        ar.stroke([P(cx + ca * r2, cz + sa * r2), P(cx + ca * (R - 0.03), cz + sa * (R - 0.03))], 0.010, PR, taper=False)
+    tek_ejderha(ar, [P(0.36, -0.30), P(0.56, -0.44), P(0.58, -0.66), P(0.40, -0.80), P(0.46, -0.98), P(0.64, -1.10)], sc=1.4, spike_side=-1)
+    ar.stroke([P(-0.20, -0.03), P(0, -0.05), P(0.20, -0.03)], 0.010, K)
+    ar.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.17), P(-0.80, -1.17)], GD)
+    ar.stroke([P(-0.80, -1.17), P(0.80, -1.17)], 0.008, K, taper=False)
+    return govde_carpit(on, ar, SN_G)
+
+
+def steve_ninja2_kalca(W=1024, H=1024):
+    G = C(*SN_G); GD = C(*SN_GD); K = C(*SN_K)
+    t = Tuval(W, H, G, seed=99)
+    b0, b1 = 0.56, 0.68
+    t.poly([(-0.01, b0), (1.01, b0), (1.01, 1.01), (-0.01, 1.01)], GD)
+    t.stroke([(0, b0), (1, b0)], 0.008, K, taper=False)
+    # sargının sarkan iki ucu
+    for x0 in (0.30, 0.62):
+        pn = [(x0, b0 + 0.01), (x0 + 0.10, b0 + 0.01), (x0 + 0.08, 0.36), (x0 + 0.02, 0.33)]
+        t.poly(pn, GD); t.stroke(pn + [pn[0]], 0.008, K, taper=False)
+    return t
+
+
+def steve_ninja2_bacak(W=512, H=1024, sag=True):
+    G = C(*SN_G); GD = C(*SN_GD); K = C(*SN_K); PR = C(*SN2_P)
+    t = Tuval(W, H, G, seed=101 if sag else 102)
+    w = W / H
+    m = (lambda x: x) if sag else (lambda x: w - x)
+    # çapraz sargı şeritleri
+    for y0 in (0.70, 0.40):
+        band = [(m(-0.01), y0), (m(0.51), y0 + 0.08), (m(0.51), y0 + 0.15), (m(-0.01), y0 + 0.07)]
+        t.poly(band, GD); t.stroke([band[0], band[1]], 0.008, K, taper=False); t.stroke([band[2], band[3]], 0.008, K, taper=False)
+    # ayak üstünde küçük baskı işareti
+    t.stroke([(m(0.10), 0.12), (m(0.18), 0.16), (m(0.25), 0.12), (m(0.32), 0.16), (m(0.40), 0.12)], 0.012, PR, taper=False)
+    t.stroke([(m(0.14), 0.88), (m(0.26), 0.84)], 0.010, K)
+    return t
