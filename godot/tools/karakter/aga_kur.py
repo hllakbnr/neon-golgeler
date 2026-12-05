@@ -57,7 +57,7 @@ for hn in ("hand_R", "hand_L"):
 # saç: LDraw 20597 (kısa dağınık, kalkık tutam), siyah
 old = bpy.data.materials.get("aga_sac")
 if old: bpy.data.materials.remove(old)
-sac = plastic("aga_sac", (28, 22, 20), 0.35, 0.0, 0.3)
+sac = plastic("aga_sac", (84, 56, 36), 0.35, 0.0, 0.3)   # ölçülü kahve
 hr = new["hair"]
 me = ld_mesh("aga_sac_20597", ld_tris("20597.dat", 16), lambda c: sac)   # seçilen saç
 hr.data = me

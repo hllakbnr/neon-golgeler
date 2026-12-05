@@ -144,7 +144,7 @@ def lego_aga_ceket():
 
 
 # ---------------- AGA: açık fermuarlı yarış ceketi (fıstık yeşili, tek düz beyaz şerit; logo/numara yok)
-LIME = (118, 188, 44)
+LIME = (30, 84, 50)   # koyu orman yeşili (adı eski)
 
 
 def lego_aga_yaris_ceket(W=2048, H=1024):
@@ -263,8 +263,6 @@ def lego_aga_yaris_ceket2():
     # ---- ÖN
     on.poly([P(-ex_t, 0.02), P(ex_t, 0.02), P(ex_b, -1.30), P(-ex_b, -1.30)], TS)       # tişört
     on.stroke([P(-0.14, 0.0), P(-0.08, -0.06), P(0, -0.075), P(0.08, -0.06), P(0.14, 0.0)], 0.012, TSL, taper=False)
-    d = [P(0, -0.30), P(0.035, -0.36), P(0, -0.42), P(-0.035, -0.36)]
-    on.poly(d, C(*KEHR)); on.poly([P(0, -0.33), P(0.016, -0.36), P(0, -0.39), P(-0.016, -0.36)], TS)
     for p in ([P(-0.10, -0.62), P(-0.02, -0.66), P(0.06, -0.655)], [P(0.10, -0.90), P(0.03, -0.93)]):
         on.stroke(p, 0.010, TSL)
     # bel bandı (ceket kısmı)
