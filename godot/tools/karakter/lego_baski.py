@@ -299,3 +299,120 @@ def lego_aga_yaris_ceket2():
     for p in ([P(0.62, -0.30), P(0.54, -0.46), P(0.50, -0.58)], [P(-0.62, -0.62), P(-0.55, -0.80)]):
         ar.stroke(p, 0.011, KS)
     return govde_carpit(on, ar, LIME)
+
+
+# ================= STEVE NİNJA (Teknoloji) — özgün tasarım =================
+SN_G = (30, 84, 50); SN_GD = (20, 58, 36); SN_T = (44, 206, 196); SN_W = (240, 240, 236); SN_K = (14, 16, 20)
+
+
+def _devre(t, pts, w=0.010, dugum=0.018):
+    """turkuaz devre izi: köşeli yol + uçta içi boş düğüm"""
+    T = C(*SN_T); K = C(*SN_K)
+    segs = list(zip(pts[:-1], pts[1:]))                      # köşeli: her parça ayrı çizilir
+    for a, b in segs: t.stroke([a, b], w + 0.006, K, taper=False)
+    for a, b in segs: t.stroke([a, b], w, T, taper=False)
+    for p in (pts[-1],):
+        r = dugum
+        circ = [(p[0] + r * math.cos(a), p[1] + r * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 20)]
+        t.poly(circ, K); t.poly([(p[0] + r * 0.65 * math.cos(a), p[1] + r * 0.65 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 20)], T)
+        t.poly([(p[0] + r * 0.3 * math.cos(a), p[1] + r * 0.3 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16)], K)
+
+
+def steve_ninja_govde():
+    G = C(*SN_G); GD = C(*SN_GD); K = C(*SN_K); W = C(*SN_W); T = C(*SN_T); BL = C(22, 24, 28)
+    on = govde_tuvali(SN_G, seed=91); ar = govde_tuvali(SN_G, seed=92)
+    # --- ÖN: içte siyah alt giysi (V), çapraz kapanan üst
+    on.poly([P(-0.30, 0.02), P(0.30, 0.02), P(0.0, -0.50)], BL)
+    # alttaki yaka (kameradan sol omuzdan sağa iner) koyu yeşil, üstteki yaka beyaz biyeli
+    on.poly([P(-0.30, 0.02), P(-0.18, 0.02), P(0.30, -0.62), P(0.30, -0.80)], GD)
+    on.stroke([P(-0.30, 0.02), P(0.30, -0.80)], 0.008, K, taper=False)
+    on.stroke([P(-0.18, 0.02), P(0.30, -0.62)], 0.008, K, taper=False)
+    lap_o = [P(0.30, 0.02), P(0.42, 0.02), P(-0.42, -1.00), P(-0.56, -1.00)]                 # üst kat yaka (beyaz biye)
+    on.poly(lap_o, W)
+    on.stroke([P(0.30, 0.02), P(-0.56, -1.00)], 0.008, K, taper=False)
+    on.stroke([P(0.42, 0.02), P(-0.42, -1.00)], 0.008, K, taper=False)
+    on.stroke([P(0.36, 0.02), P(-0.49, -1.00)], 0.004, C(180, 182, 184), taper=False)
+    # omuz zırhı (kameradan sağ omuz): katmanlı plakalar
+    for i, (z0, z1) in enumerate(((-0.02, -0.16), (-0.14, -0.28))):
+        x0 = 0.48 + i * 0.03
+        on.poly([P(x0, z0), P(0.80, z0 - 0.02), P(0.80, z1 - 0.02), P(x0 + 0.02, z1)], GD)
+        on.stroke([P(x0, z0), P(0.80, z0 - 0.02)], 0.008, K, taper=False)
+        on.stroke([P(x0 + 0.02, z1), P(0.80, z1 - 0.02)], 0.008, K, taper=False)
+        on.stroke([P(x0, z0), P(x0 + 0.02, z1)], 0.008, K, taper=False)
+        on.stroke([P(x0 + 0.04, z1 + 0.03), P(0.78, z1 + 0.01)], 0.006, T, taper=False)
+    # devre izleri (göğüs ve karın)
+    _devre(on, [P(0.36, -0.40), P(0.46, -0.40), P(0.52, -0.46), P(0.52, -0.62)])
+    _devre(on, [P(0.40, -0.52), P(0.44, -0.56), P(0.44, -0.78), P(0.58, -0.86)])
+    _devre(on, [P(-0.20, -0.30), P(-0.36, -0.30), P(-0.44, -0.38), P(-0.44, -0.55)])
+    _devre(on, [P(-0.56, -0.62), P(-0.62, -0.70), P(-0.62, -0.88)])
+    # kıvrımlar
+    for p in ([P(0.10, -0.72), P(0.20, -0.80), P(0.24, -0.90)], [P(-0.62, -0.30), P(-0.56, -0.44)]):
+        on.stroke(p, 0.011, K)
+    # kuşak (siyah) + yan düğüm
+    on.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.02), P(-0.80, -1.02)], BL)
+    on.stroke([P(-0.80, -1.02), P(0.80, -1.02)], 0.008, K, taper=False)
+    on.stroke([P(-0.80, -1.10), P(0.80, -1.10)], 0.005, T, taper=False)
+    kn = [P(-0.34, -0.98), P(-0.22, -1.00), P(-0.20, -1.14), P(-0.32, -1.16)]
+    on.poly(kn, BL); on.stroke(kn + [kn[0]], 0.007, K, taper=False)
+    on.stroke([P(-0.30, -1.15), P(-0.40, -1.30)], 0.020, BL, taper=False); on.stroke([P(-0.24, -1.15), P(-0.18, -1.30)], 0.020, BL, taper=False)
+    # --- ARKA: element sembolü (özgün: altıgen çip + üç düğüm)
+    cx, cz, R = 0.0, -0.46, 0.27
+    hexo = [P(cx + R * math.cos(math.radians(30 + 60 * i)), cz + R * math.sin(math.radians(30 + 60 * i))) for i in range(6)]
+    ar.poly(hexo, BL); ar.stroke(hexo + [hexo[0]], 0.010, T, taper=False)
+    r2 = 0.13
+    hexi = [P(cx + r2 * math.cos(math.radians(30 + 60 * i)), cz + r2 * math.sin(math.radians(30 + 60 * i))) for i in range(6)]
+    ar.poly(hexi, T); ar.stroke(hexi + [hexi[0]], 0.006, K, taper=False)
+    ar.poly([P(cx - 0.05, cz + 0.05), P(cx + 0.05, cz + 0.05), P(cx + 0.05, cz - 0.05), P(cx - 0.05, cz - 0.05)], BL)
+    for a in (90, 210, 330):
+        ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+        _devre(ar, [P(cx + ca * R, cz + sa * R), P(cx + ca * (R + 0.10), cz + sa * (R + 0.10)), P(cx + ca * (R + 0.10) + (0.08 if ca >= 0 else -0.08), cz + sa * (R + 0.10))])
+    # arkada yaka çizgisi ve beyaz biye omuz üstünden iner
+    ar.poly([P(-0.42, 0.02), P(-0.30, 0.02), P(-0.30, -0.10), P(-0.42, -0.10)], W)
+    ar.stroke([P(-0.42, -0.10), P(-0.30, -0.10)], 0.008, K, taper=False)
+    ar.stroke([P(-0.30, 0.02), P(-0.30, -0.10)], 0.008, K, taper=False); ar.stroke([P(-0.42, 0.02), P(-0.42, -0.10)], 0.008, K, taper=False)
+    ar.stroke([P(-0.20, -0.03), P(0, -0.05), P(0.20, -0.03)], 0.010, K)
+    for p in ([P(0.60, -0.70), P(0.54, -0.86)], [P(-0.62, -0.66), P(-0.56, -0.84)]):
+        ar.stroke(p, 0.011, K)
+    ar.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.02), P(-0.80, -1.02)], BL)
+    ar.stroke([P(-0.80, -1.02), P(0.80, -1.02)], 0.008, K, taper=False); ar.stroke([P(-0.80, -1.10), P(0.80, -1.10)], 0.005, T, taper=False)
+    return govde_carpit(on, ar, SN_G)
+
+
+def steve_ninja_kalca(W=1024, H=1024):
+    G = C(*SN_G); K = C(*SN_K); T = C(*SN_T); BL = C(22, 24, 28); WH = C(*SN_W)
+    t = Tuval(W, H, G, seed=93)
+    b0, b1 = 0.56, 0.68
+    t.poly([(-0.01, b0), (1.01, b0), (1.01, 1.01), (-0.01, 1.01)], BL)
+    t.stroke([(0, b0), (1, b0)], 0.008, K, taper=False)
+    t.stroke([(0, (b0 + b1) / 2), (1, (b0 + b1) / 2)], 0.005, T, taper=False)
+    bx = [(0.44, b0 - 0.012), (0.56, b0 - 0.012), (0.56, b1 + 0.012), (0.44, b1 + 0.012)]          # çip tokası
+    t.poly(bx, C(60, 64, 70)); t.stroke(bx + [bx[0]], 0.006, K, taper=False)
+    t.poly([(0.47, b0 + 0.02), (0.53, b0 + 0.02), (0.53, b1 - 0.02), (0.47, b1 - 0.02)], T)
+    for y in (b0 + 0.025, (b0 + b1) / 2, b1 - 0.025):
+        for s in (-1, 1):
+            t.stroke([(0.5 + s * 0.06, y), (0.5 + s * 0.085, y)], 0.006, C(170, 172, 178), taper=False)
+    # önde iki uç sarkan beyaz kumaş paneli
+    pn = [(0.40, b0), (0.60, b0), (0.58, 0.30), (0.50, 0.26), (0.42, 0.30)]
+    t.poly(pn, C(*SN_GD)); t.stroke(pn + [pn[0]], 0.007, K, taper=False)
+    t.stroke([(0.5, b0), (0.5, 0.28)], 0.005, K, taper=False)
+    return t
+
+
+def steve_ninja_bacak(W=512, H=1024, sag=True):
+    G = C(*SN_G); GD = C(*SN_GD); K = C(*SN_K); BL = C(22, 24, 28); T = C(*SN_T)
+    t = Tuval(W, H, G, seed=95 if sag else 96)
+    w = W / H
+    m = (lambda x: x) if sag else (lambda x: w - x)
+    # ninja botu + bilek sargısı
+    t.poly([(-0.01, -0.01), (w + 0.01, -0.01), (w + 0.01, 0.30), (-0.01, 0.30)], BL)
+    for y in (0.18, 0.23, 0.28):
+        t.stroke([(m(0.0), y - 0.02), (m(0.5), y + 0.02)], 0.006, C(70, 74, 80), taper=False)
+    t.stroke([(0, 0.30), (w, 0.30)], 0.008, K, taper=False)
+    # diz koruması
+    kp = [(m(0.10), 0.62), (m(0.40), 0.62), (m(0.42), 0.48), (m(0.25), 0.42), (m(0.08), 0.48)]
+    t.poly(kp, GD); t.stroke(kp + [kp[0]], 0.008, K, taper=False)
+    t.stroke([(m(0.16), 0.52), (m(0.34), 0.52)], 0.006, T, taper=False)
+    # dış yanda devre izi
+    _devre(t, [(m(0.46), 0.98), (m(0.46), 0.80), (m(0.40), 0.74), (m(0.40), 0.68)], w=0.008, dugum=0.016)
+    t.stroke([(m(0.12), 0.80), (m(0.22), 0.76)], 0.010, K)
+    return t
