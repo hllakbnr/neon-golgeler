@@ -12,6 +12,14 @@ GLOW = {}   # renk kodu -> ışıma (fener içi vb.)
 
 _pmemo = {}
 GAP = 0.3   # LDU: parça derzi (yarım genişlik)
+# İç oyuk temizliği: bu parçaların alt boşluğu (tavan + iç dikey duvarlar) hiç görünmez -> atılır.
+# Kemer, pencere, kapı, ters eğim gibi altı görünen parçalar BU LİSTEDE OLMAMALI.
+HOLLOW = {"3001", "3002", "3003", "3004", "3005", "3008", "3009", "3010", "3622", "3037", "3038", "3039", "3040b", "3041",
+          "3042", "3043", "3044b", "3045", "3048b", "4445", "4286", "3298", "3297", "3299", "61678",
+          "3020", "3021", "3022", "3023b", "3024", "3031", "3030", "3032", "3034", "3035", "3036", "3033", "3027", "3028", "3029",
+          "3710", "3666", "3460", "3832", "4282", "41539", "92438", "3958", "2357", "6111", "6112", "3007", "3006"}
+ROUND = {"3941", "3062b", "6143", "3943b", "4589", "3942c"}   # yuvarlak: iç oyuk eksene uzaklıkla ayıklanır
+_cmemo = {}
 
 
 def _collect(name, color, M, tris, studs, under=False):
@@ -50,6 +58,38 @@ def _collect(name, color, M, tris, studs, under=False):
         for sm, sc in ls: studs.append((M @ sm, sc))
 
 
+def cull(pt, round_=False):
+    """görünmeyen iç oyuk üçgenlerini at (LDraw y aşağı; normal yönleri tutarsız olabildiği için mutlak değer)"""
+    if not pt: return pt
+    lo, hi = _bbox(pt); out = []
+    cx, cz, r = (lo.x + hi.x) / 2, (lo.z + hi.z) / 2, min(hi.x - lo.x, hi.z - lo.z) / 2
+    for tri, c in pt:
+        a, b, d = tri; n = (b - a).cross(d - a)
+        if n.length < 1e-9: continue
+        n.normalize(); cen = (a + b + d) / 3
+        flat_mid = abs(n.y) > 0.98 and lo.y + 1.0 < cen.y < hi.y - 1.0
+        if round_:
+            inner_v = abs(n.y) < 0.3 and math.hypot(cen.x - cx, cen.z - cz) < r - 1.5
+        else:
+            inner_v = abs(n.y) < 0.3 and lo.x + 1.5 < cen.x < hi.x - 1.5 and lo.z + 1.5 < cen.z < hi.z - 1.5
+        if flat_mid or inner_v: continue
+        out.append((tri, c))
+    return out
+
+
+def part_tris(part, color):
+    """parça üçgenleri (+ stud matrisleri); HOLLOW parçalar iç oyuktan arındırılır"""
+    key = (part.lower(), color)
+    if key not in _cmemo:
+        pt, ps = [], []
+        _collect(part, color, Matrix.Identity(4), pt, ps)
+        nm = part.lower().replace(".dat", "")
+        if nm in HOLLOW: pt = cull(pt)
+        elif nm in ROUND: pt = cull(pt, True)
+        _cmemo[key] = (pt, ps)
+    return _cmemo[key]
+
+
 def rot_y(deg):
     return Matrix.Rotation(math.radians(deg), 4, "Y")
 
@@ -57,7 +97,7 @@ def rot_y(deg):
 class Yapi:
     """parça listesi + çarpışma kutuları. Koordinat: ızgara (stud x, stud z, plaka katı y)."""
     def __init__(self, name):
-        self.name = name; self.parts = []; self.cols = []; self.lights = []
+        self.name = name; self.parts = []; self.cols = []; self.lights = []; self.nostud = []; self.extra = []
 
     def ldu(self, gx, gz, layer):
         # LDraw: y aşağı. layer = zeminden plaka katı sayısı (parçanın ÜST yüzü)
@@ -75,6 +115,15 @@ class Yapi:
     def col_box(self, gx0, gz0, l0, gx1, gz1, l1):
         """çarpışma kutusu (ızgara köşeleri, stud/plaka)"""
         self.cols.append((Vector((gx0 * 20, -l1 * 8, gz0 * 20)), Vector((gx1 * 20, -l0 * 8, gz1 * 20))))
+
+    def quad(self, pts, color):
+        """serbest dörtgen (LDU noktaları) — çatı arkalığı gibi görünmez dolgu yüzeyleri; iki yüzlü eklenir"""
+        a, b, c, d = [Vector(p) for p in pts]
+        for t in ((a, b, c), (a, c, d), (a, c, b), (a, d, c)): self.extra.append((t, color))
+
+    def hide_studs(self, gx0, gz0, gx1, gz1, l0=-999, l1=999):
+        """bu kutudaki studlar (iç mekân, görünmeyen) çizilmez"""
+        self.nostud.append((gx0 * 20, gz0 * 20, gx1 * 20, gz1 * 20, -l1 * 8, -l0 * 8))
 
     def light(self, gx, gz, layer, color=(1.0, 0.75, 0.4), energy=1.0):
         self.lights.append((self.ldu(gx, gz, layer), color, energy))
@@ -102,6 +151,32 @@ class Yapi:
                 if axis == "x": self.add(files[n], color, c, fixed + 0.5, layer + 3, 0)
                 else: self.add(files[n], color, fixed + 0.5, c, layer + 3, 90)
                 k += n; first = False
+
+
+def wallc(y, axis, fixed, a, b, l0, l1, colfn, gaps=(), brick_len=(4, 3, 2, 1)):
+    """renk desenli duvar: colfn(hücre, kat) -> renk (None = boş). Aynı renkteki koşular şaşırtmalı tuğlalarla dolar."""
+    files = {1: "3005.dat", 2: "3004.dat", 3: "3622.dat", 4: "3010.dat", 6: "3009.dat", 8: "3008.dat"}
+    for row, layer in enumerate(range(l0, l1, 3)):
+        cols = []
+        for k in range(a, b):
+            c = colfn(k, layer)
+            for (ga, gb, la, lb) in gaps:
+                if ga <= k < gb and la <= layer < lb: c = None
+            cols.append(c)
+        k = 0; L = b - a; first = True
+        while k < L:
+            if cols[k] is None:
+                k += 1; first = True; continue
+            n = 1
+            order = ((2,) + tuple(brick_len)) if (first and row % 2 == 1) else brick_len
+            for cand in order:
+                if k + cand <= L and all(cc == cols[k] for cc in cols[k:k + cand]): n = cand; break
+            c = a + k + n / 2.0
+            if axis == "x": y.add(files[n], cols[k], c, fixed + 0.5, layer + 3, 0)
+            else: y.add(files[n], cols[k], fixed + 0.5, c, layer + 3, 90)
+            nxt = k + n
+            first = nxt < L and cols[nxt] != cols[k]
+            k = nxt
 
 
 def mat_for(code):
@@ -145,8 +220,7 @@ def build(y, studs=True):
     """Yapi -> (tris, stud_count). Örtülen studlar atılır."""
     tris, stud_list, boxes = [], [], []
     for (part, color, M) in y.parts:
-        pt, ps = [], []
-        _collect(part, color, Matrix.Identity(4), pt, ps)
+        pt, ps = part_tris(part, color)
         if pt:
             lo, hi = _bbox(pt)
             corners = [M @ Vector((a, b, c)) for a in (lo.x, hi.x) for b in (lo.y, hi.y) for c in (lo.z, hi.z)]
@@ -163,6 +237,7 @@ def build(y, studs=True):
                     out.append(Vector((cen.x + d.x * k.x, cen.y + d.y * k.y, cen.z + d.z * k.z)))
                 tris.append((tuple(out), tc))
         for sm, sc in ps: stud_list.append((M @ sm, sc))
+    tris.extend(y.extra)
     kept = 0
     if studs:
         st, _ = [], []
@@ -175,8 +250,8 @@ def build(y, studs=True):
                     grid.setdefault((gx, gz), []).append(i)
         for sm, sc in stud_list:
             p = sm @ Vector((0, -2.0, 0)); up = sm.to_3x3() @ Vector((0, -1, 0))
-            covered = False
-            if up.y < -0.9:   # yukarı bakan stud: üstünde parça var mı
+            covered = any(b[0] < p.x < b[2] and b[1] < p.z < b[3] and b[4] <= p.y <= b[5] for b in y.nostud)
+            if not covered and up.y < -0.9:   # yukarı bakan stud: üstünde parça var mı
                 q = p + Vector((0, -3.0, 0))
                 for i in grid.get((int(math.floor(q.x / cell)), int(math.floor(q.z / cell))), []):
                     lo, hi = boxes[i]
@@ -195,7 +270,7 @@ def make(y, col):
     near = bpy.data.objects.new(y.name, _mesh_from(y.name, tris)); col.objects.link(near)
     far_tris, _ = build(y, False)
     far = bpy.data.objects.new(y.name + "_uzak", _mesh_from(y.name + "_uzak", far_tris)); col.objects.link(far)
-    dm = far.modifiers.new("sade", "DECIMATE"); dm.ratio = 0.25
+    dm = far.modifiers.new("sade", "DECIMATE"); dm.ratio = min(0.25, 7000.0 / max(1, len(far_tris)))   # uzak bütçe ≤ 8k
     for o in (near, far): o.scale = (0.4, 0.4, 0.4)
     for i, (lo, hi) in enumerate(y.cols):
         a = Vector((lo.x * 0.04, lo.z * 0.04, -hi.y * 0.04)); b = Vector((hi.x * 0.04, hi.z * 0.04, -lo.y * 0.04))

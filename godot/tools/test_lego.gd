@@ -28,6 +28,7 @@ func _init() -> void:
 	fails += _ok("üçgen bütçesi (yakın ≤ 150k, uzak ≤ 8k)", tn <= 150000 and tf <= 8000, "%d / %d" % [tn, tf])
 	var shapes := _count(near, "CollisionShape3D")
 	fails += _ok("çarpışma kutuları var", shapes >= 6, str(shapes))
+	fails += _landmark(root, "manastir", 44.0, 48.0, 40, 20)
 	print("SONUÇ: %d hata" % fails)
 	quit(1 if fails > 0 else 0)
 
@@ -52,3 +53,24 @@ func _count(n: Node, cls: String) -> int:
 	for c in n.get_children():
 		k += _count(c, cls)
 	return k
+
+
+func _landmark(root: Node3D, name: String, min_x: float, max_x: float, min_cols: int, min_lights: int) -> int:
+	## büyük yapı: bütçe, ölçü, çarpışma, ışık
+	var f := 0
+	var y := Lego.place(root, name, Transform3D(), 220.0)
+	var near := y.get_node_or_null("yakin")
+	var far := y.get_node_or_null("uzak")
+	f += _ok(name + ": yakın+uzak yüklendi", near != null and far != null)
+	if near == null or far == null:
+		return f + 1
+	var tn := Lego.triangles(near)
+	var tf := Lego.triangles(far)
+	f += _ok(name + ": üçgen bütçesi (yakın ≤ 150k, uzak ≤ 8k)", tn <= 150000 and tf <= 8000, "%d / %d" % [tn, tf])
+	var a := Lego.aabb(near)
+	f += _ok(name + ": genişlik %.0f–%.0f m" % [min_x, max_x], a.size.x >= min_x and a.size.x <= max_x, "%.1f" % a.size.x)
+	var shapes := _count(near, "CollisionShape3D")
+	f += _ok(name + ": çarpışma kutuları ≥ %d" % min_cols, shapes >= min_cols, str(shapes))
+	var lights := _count(near, "OmniLight3D")
+	f += _ok(name + ": ışıklar ≥ %d" % min_lights, lights >= min_lights, str(lights))
+	return f
