@@ -32,6 +32,9 @@ def remat(obj, mapping):
                 for n in mm.node_tree.nodes:
                     if n.type == "TEX_IMAGE" and img is not None: n.image = img
             obj.data.materials[i] = mm
+for _nm in ("aga_ceket", "aga_govde_baski", "aga_ceket_kol", "aga_pantolon", "aga_kalca", "aga_bacak"):
+    _m = bpy.data.materials.get(_nm)
+    if _m: bpy.data.materials.remove(_m)
 mp = {"ceket": ("aga_ceket", None, BORDO), "govde_baski": ("aga_govde_baski", im_g, None),
       "ceket_kol": ("aga_ceket_kol", im_k, BORDO), "pantolon": ("aga_pantolon", None, KARGO),
       "kot_kalca": ("aga_kalca", im_h, KARGO), "kot_bacak": ("aga_bacak", im_l, KARGO)}
@@ -40,8 +43,11 @@ for o in new.values(): remat(o, mp)
 hd = new["head"]
 hd.data = bpy.data.objects["yz2_3626cp8k"].data.copy()
 # saç: LDraw 62810 (geriye taranmış), koyu kahve
-sac = bpy.data.materials.get("aga_sac") or plastic("aga_sac", (52, 34, 24), 0.35, 0.0, 0.3)
+old = bpy.data.materials.get("aga_sac")
+if old: bpy.data.materials.remove(old)
+sac = plastic("aga_sac", (28, 22, 20), 0.35, 0.0, 0.3)
 hr = new["hair"]
 me = ld_mesh("aga_sac_62810", ld_tris("62810.dat", 16), lambda c: sac)
 hr.data = me
+hr.location.z += 0.41
 result_info = {k: [round(v, 3) for v in o.dimensions] for k, o in new.items()}

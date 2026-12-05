@@ -1,12 +1,12 @@
 # "Aga" (adı sonra belli olacak): Kevin'in yolunu açan, ondan büyük lider karakter. Özgün tasarım.
-# Bordo bomber ceket (kehribar ribanalar), kömür grisi tişört + küçük kehribar elmas işareti, gümüş zincir,
-# koyu gri kargo pantolon, siyah bot. detay.py'den sonra exec edilir (Tuval, C, tone, kol).
-BORDO = (112, 26, 36); KEHR = (214, 138, 40); KOMUR = (38, 40, 45); GUMUS = (196, 200, 206); KARGO = (58, 60, 64)
+# Zümrüt yeşili bomber ceket (kehribar ribanalar), açık gri tişört + küçük kehribar elmas işareti, koyu zincir,
+# koyu antrasit düz pantolon, siyah bot. detay.py'den sonra exec edilir (Tuval, C, tone, kol).
+BORDO = (14, 86, 62); KEHR = (214, 138, 40); KOMUR = (150, 153, 160); GUMUS = (120, 124, 132); KARGO = (46, 48, 54)   # BORDO adı eski: artık zümrüt yeşili
 
 
 def aga_ceket(W=2048, H=1024):
     J = C(*BORDO); JD = tone(J, 0.60); JL = tone(J, 1.35); A_ = C(*KEHR); AD = tone(A_, 0.7)
-    TS = C(*KOMUR); TSL = tone(TS, 1.6)
+    TS = C(*KOMUR); TSL = tone(TS, 0.72)
     t = Tuval(W, H, J, seed=41)
     # ---------- ÖN: açık ceket, içte tişört
     tee = [(0.31, 1.01), (0.69, 1.01), (0.66, 0.60), (0.64, 0.20), (0.635, -0.02), (0.365, -0.02), (0.36, 0.20), (0.34, 0.60)]
@@ -75,11 +75,6 @@ def aga_kargo_bacak(W=512, H=1024, sag=True):
     t.stroke([(m(0.02), 0.20), (m(0.48), 0.20)], 0.006, C(60, 60, 64), taper=False)
     # pantolon paçası kıvrımı
     t.stroke([(m(0.03), 0.225), (m(0.25), 0.215), (m(0.47), 0.23)], 0.006, DD, taper=False)
-    # yan kargo cebi
-    t.poly([(m(0.33), 0.66), (m(0.49), 0.66), (m(0.49), 0.46), (m(0.33), 0.46)], tone(D, 0.92))
-    t.stroke([(m(0.33), 0.66), (m(0.49), 0.66)], 0.010, tone(D, 0.8), taper=False)
-    t.stroke([(m(0.33), 0.46), (m(0.33), 0.66)], 0.003, ST, 0.8, taper=False, dash=(0.014, 0.008))
-    t.stroke([(m(0.33), 0.46), (m(0.49), 0.46)], 0.003, ST, 0.8, taper=False, dash=(0.014, 0.008))
     t.stroke([(m(0.465), 0.98), (m(0.47), 0.24)], 0.0035, ST, 0.8, taper=False, dash=(0.016, 0.01))
     for p in ([(m(0.12), 0.56), (m(0.24), 0.53), (m(0.32), 0.545)], [(m(0.10), 0.40), (m(0.22), 0.385), (m(0.30), 0.40)], [(m(0.08), 0.30), (m(0.18), 0.29)]):
         t.stroke(p, 0.006, DL, 0.45); t.stroke([(x, y - 0.010) for x, y in p], 0.0045, DD, 0.6)
