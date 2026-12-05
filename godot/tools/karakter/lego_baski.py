@@ -839,3 +839,93 @@ def steve_ninja5_bacak(W=512, H=1024, sag=True):
     t.stroke(zz, 0.020, K, taper=False); t.stroke(zz, 0.012, S, taper=False)
     t.stroke([(m(0.32), 0.86), (m(0.40), 0.80)], 0.011, K)
     return t
+
+
+# ---------- Steve ninja v6: Legacy ailesine uygun — parlak yeşil, koyu yeşil vurgu, altın ejderha, beyaz kuşak, kalın fırça siyah
+S6_G = (36, 128, 64); S6_GD = (16, 64, 34); S6_AU = (204, 164, 84); S6_W = (238, 238, 234); S6_K = (14, 16, 20)
+
+
+def firca(t, pts, w, c=S6_K):
+    """kalın, iki ucu sivri fırça darbesi"""
+    t.stroke(pts, w, C(*c))
+
+
+def steve_ninja6_govde():
+    G = C(*S6_G); GD = C(*S6_GD); K = C(*S6_K); W = C(*S6_W)
+    on = govde_tuvali(S6_G, seed=141); ar = govde_tuvali(S6_G, seed=142)
+    # --- ÖN: koyu iç giysi V
+    on.poly([P(-0.26, 0.02), P(0.26, 0.02), P(0.02, -0.56)], GD)
+    # cüppe kenarı: sağ omuzdan (kameradan sol) sol bele inen kalın koyu yeşil biye + siyah kenarlar
+    rob = [P(0.26, 0.02), P(0.40, 0.02), P(-0.46, -1.06), P(-0.62, -1.06)]
+    on.poly(rob, GD)
+    on.stroke([P(0.26, 0.02), P(-0.62, -1.06)], 0.014, K, taper=False)
+    on.stroke([P(0.40, 0.02), P(-0.46, -1.06)], 0.010, K, taper=False)
+    on.stroke([P(-0.26, 0.02), P(0.02, -0.56)], 0.012, K, taper=False)
+    # fırça kıvrımları (kalın siyah)
+    for p, w in (([P(-0.70, -0.10), P(-0.60, -0.30), P(-0.56, -0.52)], 0.016), ([P(-0.66, -0.66), P(-0.50, -0.86)], 0.014),
+                 ([P(0.70, -0.92), P(0.62, -1.02)], 0.012), ([P(-0.20, -0.70), P(-0.04, -0.80)], 0.012), ([P(0.12, -0.08), P(0.22, -0.18)], 0.010)):
+        firca(on, p, w)
+    # büyük altın ejderha (göğsün sağ yarısı)
+    konturlu(on, lambda tv: firca_ejderha(tv, [(-0.12, -1.00), (0.22, -0.96), (0.50, -0.84), (0.52, -0.64), (0.34, -0.54), (0.36, -0.38), (0.24, -0.28)],
+                                          kafa_yon_isareti=1, w0=0.11, renk=(255, 255, 255), zemin=(0, 0, 0), s=1.0), S6_AU, kalin_px=9)
+    # beyaz kuşak + sol yanda düğüm
+    on.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.06), P(-0.80, -1.06)], W)
+    on.stroke([P(-0.80, -1.06), P(0.80, -1.06)], 0.012, K, taper=False)
+    for p in ([P(-0.70, -1.14), P(-0.40, -1.12)], [P(0.10, -1.16), P(0.50, -1.13)]):
+        firca(on, p, 0.008)
+    kn = [P(-0.40, -1.00), P(-0.24, -1.02), P(-0.22, -1.20), P(-0.40, -1.22)]
+    on.poly(kn, W); on.stroke(kn + [kn[0]], 0.010, K, taper=False)
+    firca(on, [P(-0.36, -1.08), P(-0.28, -1.14)], 0.008)
+    # --- ARKA: altın element diski + etrafında ejderha
+    cx, cz = 0.0, -0.56
+    disk = [P(cx + 0.21 * math.cos(a), cz + 0.21 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+    ar.poly(disk, GD)
+    def amblem(tv):
+        W_ = C(255, 255, 255); Z = C(0, 0, 0)
+        ring = [P(cx + 0.21 * math.cos(a), cz + 0.21 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 48)]
+        tv.stroke(ring + [ring[0]], 0.012, W_, taper=False)
+        hx = [P(cx + 0.11 * math.cos(math.radians(30 + 60 * k)), cz + 0.11 * math.sin(math.radians(30 + 60 * k))) for k in range(6)]
+        tv.poly(hx, W_)
+        tv.poly([P(cx - 0.045, cz + 0.045), P(cx + 0.045, cz + 0.045), P(cx + 0.045, cz - 0.045), P(cx - 0.045, cz - 0.045)], Z)
+        for a in (90, 210, 330):
+            ca, sa = math.cos(math.radians(a)), math.sin(math.radians(a))
+            tv.stroke([P(cx + ca * 0.11, cz + sa * 0.11), P(cx + ca * 0.19, cz + sa * 0.19)], 0.010, W_, taper=False)
+        rg = [(cx + 0.34 * math.cos(math.radians(a)), cz + 0.34 * math.sin(math.radians(a))) for a in range(-150, 150, 30)]
+        firca_ejderha(tv, rg + [(-0.30, -0.36)], kafa_yon_isareti=-1, w0=0.08, renk=(255, 255, 255), zemin=(0, 0, 0), s=1.0)
+    konturlu(ar, amblem, S6_AU, kalin_px=9)
+    firca(ar, [P(-0.22, -0.03), P(0, -0.06), P(0.22, -0.03)], 0.014)
+    for p in ([P(0.68, -0.22), P(0.60, -0.46)], [P(-0.70, -0.80), P(-0.60, -1.00)]):
+        firca(ar, p, 0.014)
+    ar.poly([P(-0.80, -1.30), P(0.80, -1.30), P(0.80, -1.06), P(-0.80, -1.06)], W)
+    ar.stroke([P(-0.80, -1.06), P(0.80, -1.06)], 0.012, K, taper=False)
+    return govde_carpit(on, ar, S6_G)
+
+
+def steve_ninja6_kalca(W=1024, H=1024):
+    G = C(*S6_G); GD = C(*S6_GD); K = C(*S6_K); Wh = C(*S6_W)
+    t = Tuval(W, H, G, seed=143)
+    b0, b1 = 0.54, 0.86
+    t.poly([(-0.01, b0), (1.01, b0), (1.01, b1), (-0.01, b1)], Wh)                         # beyaz kuşak
+    t.stroke([(0, b0), (1, b0)], 0.012, K, taper=False); t.stroke([(0, b1), (1, b1)], 0.012, K, taper=False)
+    t.stroke([(0.06, 0.66), (0.30, 0.68)], 0.008, K); t.stroke([(0.70, 0.74), (0.96, 0.72)], 0.008, K)
+    for x0, x1 in ((0.20, 0.30), (0.30, 0.42)):                                               # sarkan uçlar
+        e = [(x0, b0 + 0.01), (x0 + 0.10, b0 + 0.01), (x1 + 0.06, 0.26), (x1 - 0.02, 0.24)]
+        t.poly(e, Wh); t.stroke(e + [e[0]], 0.010, K, taper=False)
+    firca(t, [(0.60, 0.50), (0.74, 0.36)], 0.014); firca(t, [(0.08, 0.44), (0.16, 0.30)], 0.012)
+    return t
+
+
+def steve_ninja6_bacak(W=512, H=1024, sag=True):
+    G = C(*S6_G); GD = C(*S6_GD); K = C(*S6_K)
+    t = Tuval(W, H, G, seed=145 if sag else 146)
+    w = W / H
+    m = (lambda x: x) if sag else (lambda x: w - x)
+    # fırça sargı şeritleri (koyu yeşil, siyah kenarlı)
+    for y0, h in ((0.74, 0.07), (0.62, 0.06), (0.34, 0.07), (0.24, 0.05)):
+        band = [(m(-0.01), y0), (m(0.51), y0 + 0.03), (m(0.51), y0 + 0.03 + h), (m(-0.01), y0 + h)]
+        t.poly(band, GD)
+        firca(t, [band[0], band[1]], 0.010); firca(t, [band[3], band[2]], 0.008)
+    firca(t, [(m(0.06), 0.52), (m(0.30), 0.50)], 0.012)
+    # ayak ucu kuş işareti
+    t.stroke([(m(0.08), 0.06), (m(0.18), 0.11), (m(0.25), 0.07), (m(0.32), 0.11), (m(0.42), 0.06)], 0.014, K)
+    return t
