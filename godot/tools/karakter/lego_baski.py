@@ -936,7 +936,7 @@ S7_G = (35, 120, 60); S7_GD = (16, 62, 32); S7_AU = (206, 166, 86); S7_W = (240,
 _KAYNAK = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)) if "__file__" in globals() else ".", "baski_kaynak")
 
 
-def resim_bas(t, dosya, x0, z0, x1, z1, renk, kontur_px=6, ayna=False):
+def resim_bas(t, dosya, x0, z0, x1, z1, renk, kontur_px=6, ayna=False, sade=0, ic_cizgi=True):
     """CC0 siluet PNG'yi dünya dikdörtgenine tek renk baskı olarak koyar: dış kontur siyah, iç boşluklar zemin rengi."""
     from PIL import Image as _I
     from scipy import ndimage
@@ -948,6 +948,26 @@ def resim_bas(t, dosya, x0, z0, x1, z1, renk, kontur_px=6, ayna=False):
     M = np.zeros((t.H, t.W), np.float32)
     rr0, rr1 = max(0, r0), min(t.H, r1); cc0, cc1 = max(0, c0), min(t.W, c1)
     M[rr0:rr1, cc0:cc1] = a[rr0 - r0:rr1 - r0, cc0 - c0:cc1 - c0]
+    if sade:                                   # LEGO baskısı sadeliği: küçük delikleri doldur, ince uçları yumuşat
+        B = M > 0.5
+        hol = ndimage.binary_fill_holes(B) & ~B
+        lab, n = ndimage.label(hol)
+        if n:
+            area = ndimage.sum(hol, lab, range(1, n + 1))
+            small = np.isin(lab, np.nonzero(area < sade)[0] + 1)
+            B = B | small
+        B = ndimage.binary_closing(B, structure=np.ones((5, 5)), iterations=2)
+        B = ndimage.gaussian_filter(B.astype(np.float32), 2.5) > 0.5
+        if sade >= 10**8: B = ndimage.binary_fill_holes(B)
+        # iç detay: gövdeyi takip eden tek ince negatif çizgi (LEGO baskısındaki iç kontur gibi)
+        E = ndimage.binary_erosion(B, iterations=9)
+        ic = E & ~ndimage.binary_erosion(E, iterations=3)
+        lab, n = ndimage.label(ic)
+        if n:
+            area = ndimage.sum(ic, lab, range(1, n + 1))
+            ic = np.isin(lab, np.nonzero(area > 400)[0] + 1)
+        B2 = B & ~ic if ic_cizgi else B
+        M = ndimage.gaussian_filter(B2.astype(np.float32), 0.8)
     dolu = ndimage.binary_fill_holes(M > 0.5).astype(np.float32)
     D = ndimage.grey_dilation(dolu, size=(2 * kontur_px + 1, 2 * kontur_px + 1))
     D = ndimage.gaussian_filter(D, 0.8)
@@ -963,7 +983,7 @@ def steve_ninja7_govde():
     # ÖN: beyaz iç giysi V
     on.poly([P(-0.24, 0.02), P(0.24, 0.02), P(0.0, -0.50)], W)
     # altın ejderha: sağ panel (önce, cüppe kenarı üstüne binsin diye)
-    resim_bas(on, "ejderha_tribal_cc0.png", -0.06, -1.06, 0.74, -0.28, S7_AU, kontur_px=5)
+    resim_bas(on, "ejderha_tribal_cc0.png", -0.10, -1.08, 0.76, -0.24, S7_AU, kontur_px=6, sade=10**9)
     # cüppe: üst kat kenarı sağ omuzdan sol bele; siyah biye
     on.stroke([P(0.24, 0.02), P(-0.54, -1.08)], 0.030, K, taper=False)
     on.stroke([P(-0.24, 0.02), P(0.0, -0.50)], 0.020, K, taper=False)
@@ -982,7 +1002,7 @@ def steve_ninja7_govde():
     on.stroke([P(-0.80, -1.07), P(0.80, -1.07)], 0.010, K, taper=False)
     firca(on, [P(-0.60, -1.16), P(-0.20, -1.13)], 0.008); firca(on, [P(0.10, -1.18), P(0.56, -1.14)], 0.008)
     # ARKA: hilal içinde ejderha kafası amblemi
-    resim_bas(ar, "ejderha_kafa_cc0.png", -0.36, -0.94, 0.36, -0.22, S7_AU, kontur_px=5)
+    resim_bas(ar, "ejderha_kafa_cc0.png", -0.36, -0.94, 0.36, -0.22, S7_AU, kontur_px=6, sade=300, ic_cizgi=False)
     firca(ar, [P(-0.22, -0.03), P(0, -0.06), P(0.22, -0.03)], 0.014)
     for p in ([P(0.66, -0.22), P(0.58, -0.44)], [P(-0.68, -0.80), P(-0.58, -1.00)]):
         firca(ar, p, 0.013)
@@ -998,11 +1018,6 @@ def steve_ninja7_kalca(W=1024, H=1024):
     t.poly([(-0.01, b0), (1.01, b0), (1.01, b1), (-0.01, b1)], GD)
     t.stroke([(0, b0), (1, b0)], 0.010, K, taper=False); t.stroke([(0, b1), (1, b1)], 0.010, K, taper=False)
     firca(t, [(0.06, 0.66), (0.30, 0.69)], 0.008); firca(t, [(0.66, 0.74), (0.94, 0.71)], 0.008)
-    kn = [(0.18, b1 - 0.02), (0.34, b1 - 0.02), (0.34, b0 + 0.02), (0.18, b0 + 0.02)]          # düğüm
-    t.poly(kn, GD); t.stroke(kn + [kn[0]], 0.009, K, taper=False)
-    for x0 in (0.18, 0.28):                                                                  # sarkan uçlar
-        e = [(x0, b0), (x0 + 0.08, b0), (x0 + 0.10, 0.30), (x0 + 0.02, 0.28)]
-        t.poly(e, GD); t.stroke(e + [e[0]], 0.009, K, taper=False)
     firca(t, [(0.60, 0.50), (0.74, 0.36)], 0.013)
     return t
 
@@ -1013,7 +1028,7 @@ def steve_ninja7_bacak(W=512, H=1024, sag=True):
     w = W / H
     m = (lambda x: x) if sag else (lambda x: w - x)
     # yan etek (coattail) paneli
-    ct = [(m(0.30), 1.01), (m(0.51), 1.01), (m(0.51), 0.66), (m(0.40), 0.62)]
+    ct = [(m(0.20), 1.01), (m(-0.01), 1.01), (m(-0.01), 0.66), (m(0.10), 0.62)]
     t.poly(ct, GD); t.stroke([ct[0], ct[3], ct[2]], 0.010, K, taper=False)
     # diz sargıları
     for y0, h in ((0.50, 0.06), (0.40, 0.05)):
