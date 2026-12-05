@@ -932,7 +932,7 @@ def steve_ninja6_bacak(W=512, H=1024, sag=True):
 
 
 # ---------- Steve ninja v7: Legacy formülü + CC0 ejderha baskıları (baski_kaynak/)
-S7_G = (35, 120, 60); S7_GD = (16, 62, 32); S7_AU = (206, 166, 86); S7_W = (240, 240, 236); S7_SV = (172, 176, 182); S7_K = (14, 16, 20)
+S7_G = (30, 84, 50); S7_GD = (16, 46, 28); S7_AU = (206, 166, 86); S7_W = (240, 240, 236); S7_SV = (172, 176, 182); S7_K = (14, 16, 20)
 _KAYNAK = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)) if "__file__" in globals() else ".", "baski_kaynak")
 
 
