@@ -2,6 +2,8 @@ shader_type spatial;
 // Yeni harita (LEGO Fortnite tarzı) arazisi: köşe rengi = zemin türü paleti (sRGB), alfa = tür kodu*16.
 // Çimende yumuşak iki tonlu boya lekeleri, dik yamaçta yatay kaya katmanları, toprakta ince benek. Foto doku yok.
 
+#include "res://shaders/cayir.gdshaderinc"
+
 varying vec3 wpos;
 varying vec3 wnrm;
 varying vec4 vcol;
@@ -26,11 +28,11 @@ void fragment() {
 	float rough = 0.92;
 	if (kind < 1.5) {
 		// çimen: büyük yumuşak lekeler + küçük fırça izi, güneşe bakan yüzler hafif sarı
-		float l = fbm(wpos.xz * 0.035);
-		float s = noise(wpos.xz * 0.6);
-		c *= mix(0.86, 1.12, smoothstep(0.35, 0.65, l));
-		c *= mix(0.95, 1.04, s);
-		c = mix(c, c * vec3(1.08, 1.06, 0.82), smoothstep(0.55, 0.8, l) * 0.5);
+		c = cayir_renk(c, wpos.xz);
+		// ince fırça izi: rüzgâr yönünde uzamış lekeler (boyalı çayır dokusu)
+		float s = c_noise(vec2(wpos.x * 1.6 + wpos.z * 0.4, wpos.z * 0.45 - wpos.x * 0.2));
+		c *= mix(0.93, 1.06, s);
+		c = mix(c, c * vec3(1.18, 0.98, 0.62), cayir_kuru(wpos.xz) * 0.35);
 	}
 	if (kind > 7.5) {                       // karlı zirve: hafif mavi gölgeli, yumuşak lekeli
 		c = mix(vec3(0.78, 0.84, 0.92), vec3(0.95, 0.96, 0.98), smoothstep(0.3, 0.7, fbm(wpos.xz * 0.08)));
@@ -38,10 +40,18 @@ void fragment() {
 	}
 	// dik yamaç: her türde kaya görünümü + yatay katman bantları (stilize tabakalar)
 	float steep = 1.0 - smoothstep(0.55, 0.78, up);
-	vec3 rock = pow(vec3(0.58, 0.5, 0.43), vec3(2.2));
-	float bands = sin(wpos.y * 1.45 + fbm(wpos.xz * 0.05) * 6.0);
-	rock *= mix(0.86, 1.1, smoothstep(-0.3, 0.3, bands));
-	rock *= mix(0.92, 1.06, noise(vec2(wpos.x + wpos.z, wpos.y) * 0.35));
+	// stilize kaya (Odyssey): sıcak gri-mor taban, dikey çatlak/yarık izleri, büyük açık-koyu yüzey lekeleri
+	vec3 rock = pow(vec3(0.56, 0.50, 0.49), vec3(2.2));
+	float big = fbm(vec2(wpos.x + wpos.z * 0.7, wpos.y * 1.6) * 0.03);
+	rock *= mix(0.7, 1.15, big);
+	float crack = noise(vec2((wpos.x - wpos.z) * 0.22, wpos.y * 0.035));
+	rock *= mix(1.0, 0.62, smoothstep(0.62, 0.8, crack));
+	float bands = sin(wpos.y * 0.6 + fbm(wpos.xz * 0.05) * 5.0);
+	rock *= mix(0.9, 1.06, smoothstep(-0.4, 0.4, bands));
+	rock *= mix(0.93, 1.05, noise(vec2(wpos.x + wpos.z, wpos.y) * 0.5));
+	// yosunlu raflar: hafif yukarı bakan çıkıntılarda yeşil
+	float moss = smoothstep(0.32, 0.5, up) * smoothstep(0.45, 0.7, fbm(wpos.xz * 0.09 + wpos.y * 0.05));
+	rock = mix(rock, pow(vec3(0.36, 0.52, 0.2), vec3(2.2)), moss * 0.85);
 	c = mix(c, rock, steep);
 	if (kind > 1.5 && kind < 2.5) {        // toprak yol: benekler
 		c *= mix(0.9, 1.06, noise(wpos.xz * 1.7));

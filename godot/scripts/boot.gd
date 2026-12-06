@@ -1128,6 +1128,13 @@ func _bolge_test() -> void:
 			[Vector3(10, 292, -95), Vector3(-30, 140, 40), 15.0],
 			[Vector3(-80, 120, 10), Vector3(-40, 110, -20), 13.0],
 		]
+		# NG_KARE="x,dy,z,lx,ldy,lz,saat;..." → yalnız bu kareler (dy: araziye göre yükseklik)
+		var ek := OS.get_environment("NG_KARE")
+		if ek != "":
+			shots = []
+			for parca in ek.split(";", false):
+				var f := parca.split_floats(",")
+				shots.append([Vector3(f[0], bw.terrain_h(f[0], f[2]) + f[1], f[2]), Vector3(f[3], bw.terrain_h(f[3], f[5]) + f[4], f[5]), f[6]])
 		playing = true
 		var k := 0
 		for s in shots:

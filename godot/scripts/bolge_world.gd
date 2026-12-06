@@ -12,12 +12,17 @@ const TREE_FAR := 1100.0
 const TREE_NEAR := 260.0
 const GRASS_CELL := 64.0
 const GRASS_FAR := 95.0
+const VARYANT := 3
+const OT_R := 52.0
+const OT_ARALIK := 0.42
 
 var bolge := {}
 var yerler: Array = []
 var spawn_pos := Vector3.ZERO
 var mon_pos := Vector3.ZERO
 var _vmat: StandardMaterial3D
+var _agac_yerleri: Array = []
+var _ot: MultiMeshInstance3D
 
 
 func build(progress: Callable = Callable()) -> void:
@@ -37,7 +42,17 @@ func build(progress: Callable = Callable()) -> void:
 	_vmat.roughness = 0.8
 	_load_bolge()
 	_environment()
-	env.fog_density = 0.00016
+	# LEGO Fortnite / Odyssey havası: filmsi ton eşleme, uzakta mavimsi pus (dağlar soluklaşır), yumuşak doygunluk
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_white = 8.0
+	env.adjustment_saturation = 1.22
+	env.adjustment_contrast = 1.04
+	env.fog_density = 0.00055
+	env.fog_aerial_perspective = 0.55
+	env.fog_sky_affect = 0.0
+	env.fog_sun_scatter = 0.12
+	env.glow_intensity = 0.6
+	env.glow_bloom = 0.1
 	await _step(progress, 0.08, "Dağlar yükseliyor")
 	_bolge_terrain()
 	await _step(progress, 0.3, "Nehir ve göl")
@@ -55,8 +70,9 @@ func build(progress: Callable = Callable()) -> void:
 	_bolge_clouds()
 	await _step(progress, 0.62, "Ağaçlar ve kayalar")
 	_bolge_trees()
-	await _step(progress, 0.78, "Çimenler ve çiçekler")
-	_bolge_grass()
+	await _step(progress, 0.78, "Çimenler ve çalılar")
+	_bolge_calilar()
+	_cayir_ot()
 	await _step(progress, 0.9, "Son dokunuşlar")
 	update_time(Game.time_of_day, true)
 
@@ -398,7 +414,7 @@ func _rock_mesh(seed: int) -> ArrayMesh:
 	return st.commit()
 
 
-func _mm_inst(mesh: Mesh, xfs: Array, center: Vector3, vbegin: float, vend: float, shadow := true) -> void:
+func _mm_inst(mesh: Mesh, xfs: Array, center: Vector3, vbegin: float, vend: float, shadow := true, ovr := true) -> void:
 	if xfs.is_empty():
 		return
 	var mm := MultiMesh.new()
@@ -409,7 +425,8 @@ func _mm_inst(mesh: Mesh, xfs: Array, center: Vector3, vbegin: float, vend: floa
 		mm.set_instance_transform(i, xfs[i])
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
-	mi.material_override = _vmat
+	if ovr:
+		mi.material_override = _vmat
 	mi.visibility_range_begin = vbegin
 	mi.visibility_range_end = vend
 	mi.visibility_range_begin_margin = 20.0 if vbegin > 0.0 else 0.0
@@ -430,8 +447,13 @@ func _bolge_trees() -> void:
 	var near_m := {}
 	var far_m := {}
 	for k in kinds:
-		near_m[k] = _tree_mesh(k, true)
-		far_m[k] = _tree_mesh(k, false)
+		for v in VARYANT:
+			if k == "bambu":
+				near_m[[k, v]] = _tree_mesh(k, true)
+				far_m[[k, v]] = _tree_mesh(k, false)
+			else:
+				near_m[[k, v]] = Puf.agac(k, true, 101 + v * 37 + k.length() * 7, _vmat)
+				far_m[[k, v]] = Puf.agac(k, false, 101 + v * 37 + k.length() * 7, _vmat)
 	var cells := {}
 	var body := StaticBody3D.new()
 	body.name = "AgacGovdeleri"
@@ -441,11 +463,12 @@ func _bolge_trees() -> void:
 		var s: float = a[4]
 		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(float(a[5]))).scaled(Vector3(s, s, s)), p)
 		var c := Vector2i(int(floor(p.x / VCELL)), int(floor(p.z / VCELL)))
-		var key := [c, String(a[3])]
+		var key := [c, [String(a[3]), int(absf(a[0] * 7.0 + a[2] * 3.0)) % VARYANT]]
 		if not cells.has(key):
 			cells[key] = []
 		cells[key].append(xf)
 		if String(a[3]) != "bambu":
+			_agac_yerleri.append([p, String(a[3]), s])
 			var cs := CollisionShape3D.new()
 			var cy := CylinderShape3D.new()
 			cy.radius = 0.5 * s
@@ -457,8 +480,9 @@ func _bolge_trees() -> void:
 		var c: Vector2i = key[0]
 		var ctr := Vector3((c.x + 0.5) * VCELL, 0, (c.y + 0.5) * VCELL)
 		ctr.y = terrain_h(ctr.x, ctr.z)
-		_mm_inst(near_m[key[1]], cells[key], ctr, 0.0, TREE_NEAR, true)
-		_mm_inst(far_m[key[1]], cells[key], ctr, TREE_NEAR, TREE_FAR, false)
+		var pf: bool = key[1][0] != "bambu"
+		_mm_inst(near_m[key[1]], cells[key], ctr, 0.0, TREE_NEAR, true, not pf)
+		_mm_inst(far_m[key[1]], cells[key], ctr, TREE_NEAR, TREE_FAR, false, not pf)
 	# kayalar
 	var rocks := [_rock_mesh(1), _rock_mesh(2), _rock_mesh(3)]
 	var rc := {}
@@ -651,3 +675,113 @@ func _bolge_clouds() -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+
+# ---------------------------------------------------------------- pofuduk çalılar ve oyuncuyu izleyen çimen
+func _zemin_tur(x: float, z: float) -> int:
+	var gi := clampi(int((x - x0) / step + 0.5), 0, hw - 1)
+	var gj := clampi(int((z - z0) / step + 0.5), 0, hh - 1)
+	return int(round(colors[(gj * hw + gi) * 4 + 3] / 16.0))
+
+
+func _egim(x: float, z: float) -> float:
+	var y := terrain_h(x, z)
+	return Vector2(terrain_h(x + 1.0, z) - y, terrain_h(x, z + 1.0) - y).length()
+
+
+func _bolge_calilar() -> void:
+	var meshes := [Puf.agac("cali", true, 11, _vmat), Puf.agac("cali", true, 23, _vmat), Puf.agac("cali", true, 37, _vmat)]
+	var rr := RandomNumberGenerator.new()
+	rr.seed = 404
+	var cells := {}
+	var pts := []
+	# ağaç diplerinde 0-3 çalı (koru kenarı hissi)
+	for t in _agac_yerleri:
+		if t[1] == "cam":
+			continue
+		var p: Vector3 = t[0]
+		for k in rr.randi_range(0, 3):
+			var a := rr.randf() * TAU
+			var d: float = rr.randf_range(2.5, 6.0) * float(t[2])
+			pts.append(Vector2(p.x + cos(a) * d, p.z + sin(a) * d))
+	# çayırlarda lekeler hâlinde öbekler
+	var nz := FastNoiseLite.new()
+	nz.seed = 7
+	nz.frequency = 0.012
+	var area := (hw - 1) * step
+	for i in 2600:
+		var x := x0 + rr.randf() * area
+		var z := z0 + rr.randf() * area
+		if nz.get_noise_2d(x, z) < 0.28:
+			continue
+		for k in rr.randi_range(2, 6):
+			pts.append(Vector2(x + rr.randf_range(-6, 6), z + rr.randf_range(-6, 6)))
+	for q in pts:
+		if _zemin_tur(q.x, q.y) > 1 or _egim(q.x, q.y) > 0.45:
+			continue
+		var y := terrain_h(q.x, q.y)
+		var s := rr.randf_range(0.8, 1.6)
+		var xf := Transform3D(Basis(Vector3.UP, rr.randf() * TAU).scaled(Vector3(s, s * rr.randf_range(0.8, 1.1), s)), Vector3(q.x, y - 0.15, q.y))
+		var key := [Vector2i(int(floor(q.x / VCELL)), int(floor(q.y / VCELL))), rr.randi() % 3]
+		if not cells.has(key):
+			cells[key] = []
+		cells[key].append(xf)
+	for key in cells.keys():
+		var c: Vector2i = key[0]
+		var ctr := Vector3((c.x + 0.5) * VCELL, 0, (c.y + 0.5) * VCELL)
+		ctr.y = terrain_h(ctr.x, ctr.z)
+		_mm_inst(meshes[key[1]], cells[key], ctr, 0.0, 240.0, true, false)
+
+
+func _cayir_ot() -> void:
+	var himg := Image.create_from_data(hw, hh, false, Image.FORMAT_RF, heights.to_byte_array())
+	var cimg := Image.create_from_data(hw, hh, false, Image.FORMAT_RGBA8, colors)
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/cayir_ot.gdshader")
+	mat.set_shader_parameter("hmap", ImageTexture.create_from_image(himg))
+	mat.set_shader_parameter("ctex", ImageTexture.create_from_image(cimg))
+	mat.set_shader_parameter("map_origin", Vector2(x0 - step * 0.5, z0 - step * 0.5))
+	mat.set_shader_parameter("map_size", Vector2(hw * step, hh * step))
+	mat.set_shader_parameter("texel", Vector2(1.0 / hw, 1.0 / hh))
+	mat.set_shader_parameter("cell_m", step)
+	mat.set_shader_parameter("spacing", OT_ARALIK)
+	mat.set_shader_parameter("radius", OT_R)
+	var xfs := []
+	var n := int(OT_R / OT_ARALIK)
+	for j in range(-n, n + 1):
+		for i in range(-n, n + 1):
+			var o := Vector3(i * OT_ARALIK, 0, j * OT_ARALIK)
+			if o.length() <= OT_R:
+				xfs.append(Transform3D(Basis(), o))
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = Puf.ot_obegi()
+	mm.instance_count = xfs.size()
+	for i in xfs.size():
+		mm.set_instance_transform(i, xfs[i])
+	_ot = MultiMeshInstance3D.new()
+	_ot.name = "Cayir"
+	_ot.multimesh = mm
+	_ot.material_override = mat
+	_ot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ot.custom_aabb = AABB(Vector3(-OT_R - 2, -500, -OT_R - 2), Vector3(OT_R * 2 + 4, 2000, OT_R * 2 + 4))
+	add_child(_ot)
+	print("ÇAYIR ot öbeği: ", xfs.size())
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	if _ot:
+		var cam := get_viewport().get_camera_3d()
+		if cam:
+			var p := cam.global_position
+			_ot.global_position = Vector3(snappedf(p.x, OT_ARALIK), 0.0, snappedf(p.z, OT_ARALIK))
+
+
+# Bölge ışığı: daha az ortam ışığı, biraz daha güçlü güneş → belirgin gölge/ışık ayrımı (Fortnite çayırları)
+func update_time(h: float, force := false) -> void:
+	super(h, force)
+	if env:
+		env.ambient_light_energy *= 0.62
+	if sun:
+		sun.light_energy *= 1.18

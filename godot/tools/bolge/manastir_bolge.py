@@ -53,7 +53,7 @@ def terrace(h, T, flat=0.72, seed=0):
     return (np.floor(q) + sstep(flat, 1.0, f)) * T
 
 # ---------------- 1) yumuşak taban: çayır vadisi
-H = 9.0 + 3.5 * fbm(X, Y, 4, 1/240, 1)
+H = 9.0 + 3.5 * fbm(X, Y, 4, 1/240, 1) + 6.5 * fbm(X, Y, 3, 1/115, 41)   # dalgalı çayır tepecikleri
 # ---------------- 2) İmkânsız Yükseklikteki Dağlar (Ninjago Legacy): dik, dar kaya kuleleri
 # Merdiven iki kuleye oyulmuş: önce Birinci Kule (pirinç tarlalarından çıkar), tepesinden kaya köprüyle
 # en yüksek kuleye geçilir, oradan dolanarak manastıra varılır.
